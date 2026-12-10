@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CommunityOS — Club & Community Management SaaS
 
-## Getting Started
+Multi-organization SaaS for clubs, associations and communities, built with **Next.js 16 (App Router) + MySQL/MariaDB (Prisma 7)** and **local file storage**.
 
-First, run the development server:
+Three areas:
+
+| Area | URL | Who |
+| --- | --- | --- |
+| SaaS Super Admin | `/admin` | Platform owner: organizations, subscriptions, payments history, reports |
+| Organization Admin | `/o/{slug}/admin` | Org admins (roles: Org Admin, Treasurer, Secretary, Viewer) |
+| Member App (PWA) | `/o/{slug}/app` | Members, mobile-first, installable |
+
+## Features
+
+- **Super Admin** — organizations (logo, slug, monthly amount, activation window, first admin account), activate/deactivate, monthly subscription payments (Paid / Pending / Overdue), payment history, revenue reports, reset org-admin passwords.
+- **Org Admin** — dashboard (KPIs, membership donut, activities, quick actions); members (full profile, photo, categories, CSV export, PIN reset); membership fees (fee plans, assign, record/undo payments) and contributions; notices (rich text, attachments, drafts, audience = all / category / committee, validity window); finance (summary with monthly chart, ledger with running balance, income & expense with attachments, FY filters, CSV); committees (tenure, members & designations); meetings (agendas, response modes, invitees, response tracking, minutes with resolution visibility, attendance, attachments, print); events (banner, registration window, admin registration, cash/GPay payments, verify member-submitted UPI references, CSV); reports; settings (profile, UPI ID, FY start, ledger visibility, admin users & roles, categories, opening balances).
+- **Member App** — mobile + PIN login (forced PIN change on first login), home with member card + QR, club banner, quick tiles; events (register, pay via GPay/UPI deep link + QR, submit reference → admin verifies); notices with priority filter and downloads; meetings (accept / reject / tentative with reason, resolutions shared with you); committees; directory (medical/emergency details hidden from others); my payments; membership; financial ledger (if enabled); profile.
+- **Finance integration** — every confirmed fee, contribution or event payment auto-posts an income entry (Bank, or Cash for cash payments); undoing removes it.
+- **Subscription gate** — when an organization is deactivated or its activation period has ended, its admins and members cannot sign in.
+- **Security** — bcrypt-hashed passwords/PINs, signed httpOnly session cookies per realm, captcha + rate limiting on web logins, all queries scoped to the signed-in organization, role checks in every server action, uploads type/size-checked and served only through an authorization-checked route, CSV formula-injection escaping, sanitized notice HTML.
+
+## Requirements
+
+- Node.js 20+ (developed on Node 26) and npm
+- MySQL 8 or MariaDB 10.4+ (e.g. XAMPP)
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env          # then set AUTH_SECRET to a long random value
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create the database (XAMPP: `C:\xampp\mysql\bin\mysql -uroot -e "CREATE DATABASE club_community CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`), then:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx prisma migrate deploy     # create tables
+npx prisma generate           # generate the Prisma client
+npm run db:seed               # optional: demo data (wipes existing data)
+npm run dev                   # http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Production: `npm run build && npm start`. Uploaded files go to `storage/uploads/` (configurable with `UPLOAD_DIR`); back this folder up together with the database.
 
-## Learn More
+## Demo data & test logins (seed only — change before real use)
 
-To learn more about Next.js, take a look at the following resources:
+| Login | URL | Username | Password |
+| --- | --- | --- | --- |
+| Super Admin | `/admin/login` | `superadmin` | `Super@123` |
+| Org Admin (all access) | `/o/demo/admin/login` | `admin` | `Admin@123` |
+| Treasurer / Secretary / Viewer | `/o/demo/admin/login` | `treasurer` / `secretary` / `viewer` | `Admin@123` |
+| Member | `/o/demo/app/login` | any member's mobile number (see Members list) | PIN `1234` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Seeded organizations: `demo` (rich data), `riverside` (expiring soon, one month overdue), `alumni` (expired → logins blocked), `arts` (deactivated → logins blocked).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Dev server |
+| `npm run build` / `npm start` | Production build / server |
+| `npm run lint` | ESLint |
+| `npm test` | Unit tests (Vitest) for subscription status, FY ranges, ledger balances, event phases, permissions |
+| `npm run db:migrate` | Apply migrations |
+| `npm run db:seed` | Load demo data |
+| `npm run db:reset` | Drop, re-migrate and re-seed |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project layout
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+prisma/schema.prisma, prisma/seed.ts
+src/proxy.ts                         # realm cookie gate (Next 16 "proxy", formerly middleware)
+src/lib/                             # db, auth (jwt/session/captcha/ratelimit), domain rules, storage, formatting
+src/server/                          # server actions per module (all org-scoped + role-checked)
+src/components/                      # admin shell, mobile shell, UI kit, charts, forms
+src/app/admin/...                    # Super Admin
+src/app/o/[slug]/admin/...           # Organization Admin
+src/app/o/[slug]/app/...             # Member PWA (+ /o/[slug]/manifest.webmanifest)
+src/app/api/{files,captcha,export}   # file download, captcha image, CSV exports
+public/sw.js                         # service worker (static assets only; pages are never cached)
+tests/domain.test.ts
+```
+
+## Notes
+
+- Forgot password: there is no email service. Super Admin resets org-admin passwords; org admins reset member PINs.
+- GPay/UPI: no payment gateway. Members pay through their UPI app using the org's UPI ID, then submit the transaction reference; a Treasurer/Org Admin verifies it, which marks the registration Paid and posts the income.
+- The service worker registers only in production builds (`npm run build && npm start`).
+- Automated UI testing: setting `CAPTCHA_BYPASS=1` (e.g. in `.env.local`) skips the login captcha, but only when `NODE_ENV` is not `production`. Leave it unset normally.

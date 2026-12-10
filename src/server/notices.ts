@@ -1,0 +1,100 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { requireOrgAdmin } from "@/lib/auth/session";
+import { errMsg, fieldErrors, formObject, zDate, zReq, type ActionResult } from "@/lib/action";
+import { parseDateInput } from "@/lib/format";
+import { logActivity } from "@/lib/org";
+import { cleanHtml } from "@/lib/sanitize";
+import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
+
+const schema = z
+  .object({
+    title: zReq("Title", 200),
+    bodyHtml: zReq("Notice details", 100000),
+    priority: z.enum(["HIGH", "MEDIUM", "LOW"]),
+    noticeDate: zDate("Notice date"),
+    publishDate: zDate("Publish date"),
+    validFrom: zDate("Valid from"),
+    validTo: zDate("Valid to"),
+    audience: z.string().regex(/^(ALL|CATEGORY:\d+|COMMITTEE:\d+)$/, "Select who to publish to"),
+    intent: z.enum(["draft", "publish"]),
+  })
+  .refine((v) => v.validTo >= v.validFrom, { message: "Valid-to must be on or after valid-from", path: ["validTo"] });
+
+export async function saveNotice(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  const { org, user } = await requireOrgAdmin(slug, "notices:write");
+  const p = schema.safeParse(formObject(fd));
+  if (!p.success) return fieldErrors(p.error);
+  const v = p.data;
+  const body = cleanHtml(v.bodyHtml);
+  if (!body.replace(/<[^>]+>/g, "").trim()) return { error: "Notice details are required.", fieldErrors: { bodyHtml: "Required" } };
+  const [aType, aRef] = v.audience.split(":");
+  if (aType === "CATEGORY" && !(await db.memberCategory.count({ where: { id: Number(aRef), orgId: org.id } }))) return { error: "Invalid audience." };
+  if (aType === "COMMITTEE" && !(await db.committee.count({ where: { id: Number(aRef), orgId: org.id } }))) return { error: "Invalid audience." };
+  const data = {
+    title: v.title,
+    bodyHtml: body,
+    priority: v.priority,
+    noticeDate: parseDateInput(v.noticeDate)!,
+    publishDate: parseDateInput(v.publishDate)!,
+    validFrom: parseDateInput(v.validFrom)!,
+    validTo: parseDateInput(v.validTo)!,
+    audienceType: aType as "ALL" | "CATEGORY" | "COMMITTEE",
+    audienceRefId: aRef ? Number(aRef) : null,
+    status: v.intent === "publish" ? ("PUBLISHED" as const) : ("DRAFT" as const),
+  };
+  try {
+    let noticeId = id;
+    if (id) {
+      const r = await db.notice.updateMany({ where: { id, orgId: org.id }, data });
+      if (!r.count) return { error: "Notice not found." };
+    } else {
+      noticeId = (await db.notice.create({ data: { ...data, orgId: org.id, createdBy: user.name } })).id;
+    }
+    for (const f of fd.getAll("attachments")) {
+      if (!isFile(f)) continue;
+      const fileId = await saveUpload(f, { orgId: org.id, module: "notices", kind: "notice", by: user.name });
+      await db.noticeAttachment.create({ data: { noticeId: noticeId!, fileId } });
+    }
+    if (v.intent === "publish") await logActivity(org.id, "notice", `New notice: ${v.title}`);
+  } catch (e) {
+    return { error: errMsg(e) };
+  }
+  revalidatePath(`/o/${slug}/admin/notices`);
+  redirect(`/o/${slug}/admin/notices`);
+}
+
+export async function noticeAction(slug: string, fd: FormData) {
+  const { org, user } = await requireOrgAdmin(slug, "notices:write");
+  const id = Number(fd.get("id"));
+  const op = String(fd.get("op"));
+  const n = await db.notice.findFirst({ where: { id, orgId: org.id }, include: { attachments: true } });
+  if (!n) return;
+  if (op === "delete") {
+    for (const a of n.attachments) await deleteUpload(a.fileId);
+    await db.notice.delete({ where: { id } });
+  } else if (op === "duplicate") {
+    const { id: _id, createdAt: _c, updatedAt: _u, attachments: _a, ...rest } = n;
+    void _id; void _c; void _u; void _a;
+    await db.notice.create({ data: { ...rest, title: `${n.title} (copy)`, status: "DRAFT", createdBy: user.name } });
+  } else if (op === "publish") {
+    await db.notice.update({ where: { id }, data: { status: "PUBLISHED" } });
+    await logActivity(org.id, "notice", `New notice: ${n.title}`);
+  } else if (op === "archive") {
+    await db.notice.update({ where: { id }, data: { status: "ARCHIVED" } });
+  }
+  revalidatePath(`/o/${slug}/admin/notices`);
+}
+
+export async function removeNoticeAttachment(slug: string, fd: FormData) {
+  const { org } = await requireOrgAdmin(slug, "notices:write");
+  const a = await db.noticeAttachment.findFirst({ where: { id: Number(fd.get("id")), notice: { orgId: org.id } } });
+  if (!a) return;
+  await db.noticeAttachment.delete({ where: { id: a.id } });
+  await deleteUpload(a.fileId);
+  revalidatePath(`/o/${slug}/admin/notices/${a.noticeId}/edit`);
+}

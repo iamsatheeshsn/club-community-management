@@ -1,0 +1,78 @@
+import { Banknote, Landmark, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { IncomeExpenseBars } from "@/components/charts";
+import { FilterBar, FilterSelect, sp } from "@/components/list-tools";
+import { Card, CardHeader, MiniStat } from "@/components/ui";
+import { requireOrgAdmin } from "@/lib/auth/session";
+import { addMonths, fmtMonth, inr, toNum } from "@/lib/format";
+import { fyOptions, ledgerFor } from "@/lib/finance-data";
+
+export const metadata = { title: "Finance" };
+
+export default async function FinanceSummaryPage({ params, searchParams }: PageProps<"/o/[slug]/admin/finance">) {
+  const { slug } = await params;
+  const q = await searchParams;
+  const { org } = await requireOrgAdmin(slug);
+  const fyKey = sp(q, "fy");
+  const [opts, l] = await Promise.all([fyOptions(org), ledgerFor(org, fyKey)]);
+  const months = Array.from({ length: 12 }, (_, i) => addMonths(l.fy.start, i));
+  const monthly = months.map((m) => {
+    const end = addMonths(m, 1);
+    const rows = l.rows.filter((r) => r.date >= m && r.date < end);
+    return {
+      month: fmtMonth(m).split(" ")[0],
+      income: rows.filter((r) => r.type === "INCOME").reduce((a, r) => a + toNum(r.amount), 0),
+      expense: rows.filter((r) => r.type === "EXPENSE").reduce((a, r) => a + toNum(r.amount), 0),
+    };
+  });
+  const byCat = (type: "INCOME" | "EXPENSE") => {
+    const m = new Map<string, number>();
+    for (const r of l.rows) if (r.type === type) m.set(r.category.name, (m.get(r.category.name) ?? 0) + toNum(r.amount));
+    const total = [...m.values()].reduce((a, b) => a + b, 0);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([name, v]) => ({ name, v, pct: total ? (v / total) * 100 : 0 }));
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <FilterBar base={`/o/${slug}/admin/finance`}>
+          <FilterSelect name="fy" label="Financial Year" value={l.fy.key} options={opts} />
+        </FilterBar>
+        <div className="h-5" />
+      </Card>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <MiniStat icon={TrendingUp} tone="green" label="Total Income" value={inr(l.totals.income)} />
+          <MiniStat icon={TrendingDown} tone="rose" label="Total Expense" value={inr(l.totals.expense)} />
+          <MiniStat icon={Wallet} tone="blue" label="Balance" value={inr(l.totals.balance)} sub={`Opening ${inr(l.totals.opening)}`} />
+          <MiniStat icon={Landmark} tone="sky" label="Total in Bank" value={inr(l.totals.bank)} />
+          <MiniStat icon={Banknote} tone="amber" label="Money in Hand" value={inr(l.totals.cash)} />
+      </div>
+      <Card>
+        <CardHeader title={`Monthly Overview · FY ${l.fy.label}`} />
+        <div className="p-5">
+          <IncomeExpenseBars data={monthly} />
+        </div>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-2">
+        {(["INCOME", "EXPENSE"] as const).map((t) => (
+          <Card key={t}>
+            <CardHeader title={t === "INCOME" ? "Income by Category" : "Expense by Category"} />
+            <ul className="space-y-3 p-5">
+              {byCat(t).length === 0 && <li className="text-sm text-muted">No records in this year.</li>}
+              {byCat(t).map((c) => (
+                <li key={c.name}>
+                  <div className="mb-1 flex justify-between text-sm">
+                    <span className="font-medium">{c.name}</span>
+                    <span className="font-semibold">{inr(c.v)}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-100">
+                    <div className={`h-2 rounded-full ${t === "INCOME" ? "bg-teal-500" : "bg-brand-500"}`} style={{ width: `${Math.max(2, c.pct)}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}

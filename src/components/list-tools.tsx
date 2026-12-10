@@ -1,0 +1,134 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCw, Search } from "lucide-react";
+import { cn } from "@/lib/format";
+
+export type SP = Record<string, string | string[] | undefined>;
+
+export function sp(params: SP, key: string): string | undefined {
+  const v = params[key];
+  return Array.isArray(v) ? v[0] : v || undefined;
+}
+
+export function pageOf(params: SP, size = 10) {
+  const page = Math.max(1, Number(sp(params, "page")) || 1);
+  return { page, size, skip: (page - 1) * size, take: size };
+}
+
+function hrefWith(base: string, params: SP, patch: Record<string, string | number | undefined>) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    const val = Array.isArray(v) ? v[0] : v;
+    if (val) q.set(k, val);
+  }
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined || v === "") q.delete(k);
+    else q.set(k, String(v));
+  }
+  const s = q.toString();
+  return s ? `${base}?${s}` : base;
+}
+
+export function Pagination({ base, params, total, page, size, noun = "records" }: { base: string; params: SP; total: number; page: number; size: number; noun?: string }) {
+  const pages = Math.max(1, Math.ceil(total / size));
+  const from = total === 0 ? 0 : (page - 1) * size + 1;
+  const to = Math.min(total, page * size);
+  const nums: (number | "…")[] = [];
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - page) <= 1) nums.push(i);
+    else if (nums[nums.length - 1] !== "…") nums.push("…");
+  }
+  const cell = "flex h-8 min-w-8 items-center justify-center rounded-lg border border-line bg-white px-2 text-xs font-semibold text-ink hover:bg-brand-50";
+  const go = (p: number) => hrefWith(base, params, { page: p === 1 ? undefined : p });
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm text-muted">
+      <span>
+        Showing {from} – {to} of {total} {noun}
+      </span>
+      {pages > 1 && (
+        <div className="flex items-center gap-1.5">
+          <Link className={cn(cell, page === 1 && "pointer-events-none opacity-40")} href={go(1)} aria-label="First">
+            <ChevronsLeft className="h-3.5 w-3.5" />
+          </Link>
+          <Link className={cn(cell, page === 1 && "pointer-events-none opacity-40")} href={go(page - 1)} aria-label="Previous">
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </Link>
+          {nums.map((n, i) =>
+            n === "…" ? (
+              <span key={`e${i}`} className="px-1">
+                …
+              </span>
+            ) : (
+              <Link key={n} href={go(n)} className={cn(cell, n === page && "border-brand-600 bg-brand-600 text-white hover:bg-brand-600")}>
+                {n}
+              </Link>
+            ),
+          )}
+          <Link className={cn(cell, page === pages && "pointer-events-none opacity-40")} href={go(page + 1)} aria-label="Next">
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link className={cn(cell, page === pages && "pointer-events-none opacity-40")} href={go(pages)} aria-label="Last">
+            <ChevronsRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** GET filter bar: children are named inputs/selects; submits to the same URL. */
+export function FilterBar({ base, children, q, qPlaceholder = "Search…", extra }: { base: string; children?: ReactNode; q?: string; qPlaceholder?: string; extra?: ReactNode }) {
+  return (
+    <form action={base} method="get" className="flex flex-wrap items-end gap-3 px-5 pt-5">
+      {q !== undefined && (
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          <input name="q" defaultValue={q} placeholder={qPlaceholder} className="h-10 w-full rounded-xl border border-line bg-white pl-10 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100" />
+        </div>
+      )}
+      {children}
+      <button className="h-10 rounded-xl bg-brand-50 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-100">Apply</button>
+      <Link href={base} className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-muted hover:bg-slate-50" title="Reset filters">
+        <RotateCw className="h-4 w-4" />
+      </Link>
+      {extra}
+    </form>
+  );
+}
+
+export function FilterSelect({ name, label, value, options }: { name: string; label: string; value?: string; options: { value: string; label: string }[] }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-xs font-semibold text-muted">{label}</span>
+      <select name={name} defaultValue={value ?? ""} className="h-10 min-w-[150px] rounded-xl border border-line bg-white px-3 text-sm focus:border-brand-500 focus:outline-none">
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function FilterDate({ name, label, value }: { name: string; label: string; value?: string }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-xs font-semibold text-muted">{label}</span>
+      <input type="date" name={name} defaultValue={value} className="h-10 rounded-xl border border-line bg-white px-3 text-sm focus:border-brand-500 focus:outline-none" />
+    </label>
+  );
+}
+
+export function Tabs({ items }: { items: { href: string; label: string; active: boolean; count?: number }[] }) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
+      {items.map((t) => (
+        <Link key={t.href} href={t.href} className={cn("rounded-lg px-3.5 py-1.5 text-sm font-semibold transition", t.active ? "bg-white text-brand-700 shadow-sm" : "text-muted hover:text-ink")}>
+          {t.label}
+          {t.count !== undefined && <span className="ml-1.5 text-xs opacity-70">({t.count})</span>}
+        </Link>
+      ))}
+    </div>
+  );
+}

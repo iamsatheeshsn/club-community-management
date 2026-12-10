@@ -1,0 +1,61 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { requireMember } from "@/lib/auth/session";
+import type { ActionResult } from "@/lib/action";
+import { eventPhase } from "@/lib/domain";
+import { todayUTC } from "@/lib/format";
+import { logActivity } from "@/lib/org";
+
+export async function respondMeeting(slug: string, meetingId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  const { org, member } = await requireMember(slug);
+  const inv = await db.meetingInvitee.findFirst({ where: { meetingId, memberId: member.id, meeting: { orgId: org.id } }, include: { meeting: true } });
+  if (!inv) return { error: "You are not invited to this meeting." };
+  const m = inv.meeting;
+  if (m.status !== "SCHEDULED") return { error: "This meeting is no longer open for responses." };
+  if (m.date < todayUTC()) return { error: "This meeting has already taken place." };
+  const response = String(fd.get("response"));
+  const allowed = m.responseMode === "ACCEPT_REJECT_TENTATIVE" ? ["ACCEPTED", "REJECTED", "TENTATIVE"] : m.responseMode === "ACCEPT_REJECT" ? ["ACCEPTED", "REJECTED"] : [];
+  if (!allowed.includes(response)) return { error: "Please choose a valid response." };
+  const reason = String(fd.get("reason") ?? "").trim().slice(0, 255);
+  if (response !== "ACCEPTED" && !reason) return { error: "Please give a short reason.", fieldErrors: { reason: "Required" } };
+  await db.meetingInvitee.update({
+    where: { id: inv.id },
+    data: { response: response as "ACCEPTED", reason: response === "ACCEPTED" ? null : reason, respondedAt: new Date(), viewedAt: inv.viewedAt ?? new Date() },
+  });
+  revalidatePath(`/o/${slug}/app`, "layout");
+  revalidatePath(`/o/${slug}/admin/meetings`, "layout");
+  return { ok: true, message: "Your response has been recorded." };
+}
+
+export async function registerForEvent(slug: string, eventId: number): Promise<ActionResult> {
+  const { org, member } = await requireMember(slug);
+  if (member.status !== "ACTIVE") return { error: "Only active members can register for events." };
+  const e = await db.event.findFirst({ where: { id: eventId, orgId: org.id } });
+  if (!e) return { error: "Event not found." };
+  if (eventPhase(e, todayUTC()) !== "OPEN") return { error: "Registration is not open for this event." };
+  const exists = await db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId, memberId: member.id } } });
+  if (exists) return { ok: true, message: "You are already registered." };
+  await db.eventRegistration.create({ data: { orgId: org.id, eventId, memberId: member.id, paymentStatus: Number(e.amount) === 0 ? "PAID" : "UNPAID" } });
+  await logActivity(org.id, "event", `${member.name} registered for ${e.name}`);
+  revalidatePath(`/o/${slug}/app`, "layout");
+  revalidatePath(`/o/${slug}/admin/events`, "layout");
+  return { ok: true, message: Number(e.amount) === 0 ? "You are registered!" : "Registered! Complete the payment below." };
+}
+
+export async function submitEventPayment(slug: string, eventId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  const { org, member } = await requireMember(slug);
+  const reg = await db.eventRegistration.findFirst({ where: { eventId, memberId: member.id, orgId: org.id } });
+  if (!reg) return { error: "Please register first." };
+  if (reg.paymentStatus === "PAID") return { error: "Payment is already confirmed." };
+  const ref = String(fd.get("reference") ?? "").trim();
+  if (!/^[A-Za-z0-9-]{6,40}$/.test(ref)) return { error: "Enter the UPI transaction / reference number (6–40 letters or digits).", fieldErrors: { reference: "Invalid" } };
+  const dup = await db.eventRegistration.findFirst({ where: { orgId: org.id, referenceNo: ref, NOT: { id: reg.id } } });
+  if (dup) return { error: "This reference number has already been used.", fieldErrors: { reference: "Already used" } };
+  await db.eventRegistration.update({ where: { id: reg.id }, data: { paymentStatus: "PENDING_VERIFICATION", mode: "GPAY", referenceNo: ref } });
+  await logActivity(org.id, "payment", `${member.name} submitted GPay reference ${ref} for verification`);
+  revalidatePath(`/o/${slug}/app`, "layout");
+  revalidatePath(`/o/${slug}/admin`, "layout");
+  return { ok: true, message: "Reference submitted. The treasurer will verify and confirm your payment." };
+}

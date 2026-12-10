@@ -1,0 +1,162 @@
+import Link from "next/link";
+import { CalendarCheck2, CalendarClock, CalendarX2, CalendarDays, Eye, NotebookPen, Pencil, Plus } from "lucide-react";
+import { FilterBar, FilterDate, FilterSelect, Pagination, Tabs, pageOf, sp } from "@/components/list-tools";
+import { Card, EmptyState, LinkButton, MiniStat, PageHeader, StatusPill, Table, Td, Th } from "@/components/ui";
+import { requireOrgAdmin } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { fmtDate, fmtTime, parseDateInput, todayUTC } from "@/lib/format";
+import type { Prisma } from "@/generated/prisma/client";
+
+export const metadata = { title: "Meetings" };
+
+export default async function MeetingsPage({ params, searchParams }: PageProps<"/o/[slug]/admin/meetings">) {
+  const { slug } = await params;
+  const q = await searchParams;
+  const { org, can } = await requireOrgAdmin(slug);
+  const base = `/o/${slug}/admin`;
+  const today = todayUTC();
+  const status = sp(q, "status");
+  const committee = sp(q, "committee");
+  const from = parseDateInput(sp(q, "from"));
+  const to = parseDateInput(sp(q, "to"));
+  const search = sp(q, "q") ?? "";
+  const where: Prisma.MeetingWhereInput = {
+    orgId: org.id,
+    status: status ? (status as "SCHEDULED") : undefined,
+    committeeId: committee === "general" ? null : Number(committee) || undefined,
+    date: from || to ? { gte: from ?? undefined, lte: to ?? undefined } : undefined,
+    ...(search ? { OR: [{ title: { contains: search } }, { venue: { contains: search } }] } : {}),
+  };
+  const { page, size, skip, take } = pageOf(q, 10);
+  const [total, meetings, committees, counts, upcoming] = await Promise.all([
+    db.meeting.count({ where }),
+    db.meeting.findMany({
+      where,
+      include: { committee: true, invitees: { select: { response: true, viewedAt: true } } },
+      orderBy: [{ date: "desc" }, { startTime: "desc" }],
+      skip,
+      take,
+    }),
+    db.committee.findMany({ where: { orgId: org.id }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    db.meeting.groupBy({ by: ["status"], where: { orgId: org.id }, _count: true }),
+    db.meeting.count({ where: { orgId: org.id, status: "SCHEDULED", date: { gte: today } } }),
+  ]);
+  const c = (s: string) => counts.find((x) => x.status === s)?._count ?? 0;
+  const write = can("meetings:write");
+
+  return (
+    <>
+      <PageHeader
+        title="Committees & Meetings"
+        subtitle="Schedule meetings, collect responses and record minutes."
+        actions={
+          write && (
+            <LinkButton href={`${base}/meetings/new`}>
+              <Plus className="h-4 w-4" /> Create Meeting
+            </LinkButton>
+          )
+        }
+      />
+      <div className="mb-5">
+        <Tabs
+          items={[
+            { href: `${base}/committees`, label: "Committees", active: false },
+            { href: `${base}/meetings`, label: "Meetings", active: true, count: c("SCHEDULED") + c("COMPLETED") + c("CANCELLED") },
+          ]}
+        />
+      </div>
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MiniStat icon={CalendarDays} tone="blue" label="Total Meetings" value={c("SCHEDULED") + c("COMPLETED") + c("CANCELLED")} />
+        <MiniStat icon={CalendarClock} tone="amber" label="Upcoming" value={upcoming} />
+        <MiniStat icon={CalendarCheck2} tone="green" label="Completed" value={c("COMPLETED")} />
+        <MiniStat icon={CalendarX2} tone="rose" label="Cancelled" value={c("CANCELLED")} />
+      </div>
+      <Card>
+        <FilterBar base={`${base}/meetings`} q={search} qPlaceholder="Search title or venue…">
+          <FilterSelect name="committee" label="Committee" value={committee} options={[{ value: "", label: "All" }, { value: "general", label: "General Body" }, ...committees.map((x) => ({ value: String(x.id), label: x.name }))]} />
+          <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "SCHEDULED", label: "Scheduled" }, { value: "COMPLETED", label: "Completed" }, { value: "CANCELLED", label: "Cancelled" }]} />
+          <FilterDate name="from" label="From" value={sp(q, "from")} />
+          <FilterDate name="to" label="To" value={sp(q, "to")} />
+        </FilterBar>
+        <div className="p-5">
+          {meetings.length === 0 ? (
+            <EmptyState icon={CalendarDays} title="No meetings found" text="Create a meeting to invite committee members or the general body." />
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Date & Time</Th>
+                  <Th>Meeting</Th>
+                  <Th>Committee</Th>
+                  <Th>Venue</Th>
+                  <Th>Responses</Th>
+                  <Th>Status</Th>
+                  <Th className="text-right">Actions</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {meetings.map((m) => {
+                  const acc = m.invitees.filter((i) => i.response === "ACCEPTED").length;
+                  const rej = m.invitees.filter((i) => i.response === "REJECTED").length;
+                  const ten = m.invitees.filter((i) => i.response === "TENTATIVE").length;
+                  return (
+                    <tr key={m.id} className="hover:bg-slate-50/60">
+                      <Td className="whitespace-nowrap">
+                        <div className="font-semibold">{fmtDate(m.date)}</div>
+                        <div className="text-xs text-muted">{m.startTime ? `${fmtTime(m.startTime)}${m.endTime ? ` – ${fmtTime(m.endTime)}` : ""}` : "–"}</div>
+                      </Td>
+                      <Td>
+                        <Link href={`${base}/meetings/${m.id}`} className="font-semibold hover:text-brand-600">
+                          {m.title}
+                        </Link>
+                      </Td>
+                      <Td>{m.committee?.name ?? <span className="text-muted">General Body</span>}</Td>
+                      <Td className="max-w-[180px] truncate">{m.venue}</Td>
+                      <Td className="whitespace-nowrap text-xs">
+                        {m.responseMode === "NONE" ? (
+                          <span className="text-muted">{m.invitees.length} invited · not required</span>
+                        ) : (
+                          <>
+                            <span className="font-semibold text-emerald-600">{acc}✓</span> · <span className="font-semibold text-rose-600">{rej}✗</span>
+                            {m.responseMode === "ACCEPT_REJECT_TENTATIVE" && (
+                              <>
+                                {" "}
+                                · <span className="font-semibold text-amber-600">{ten}?</span>
+                              </>
+                            )}
+                            <span className="text-muted"> / {m.invitees.length}</span>
+                          </>
+                        )}
+                      </Td>
+                      <Td>
+                        <StatusPill status={m.status} />
+                      </Td>
+                      <Td>
+                        <div className="flex justify-end gap-1">
+                          <LinkButton href={`${base}/meetings/${m.id}`} variant="ghost" size="sm" title="View">
+                            <Eye className="h-4 w-4" />
+                          </LinkButton>
+                          {write && (
+                            <>
+                              <LinkButton href={`${base}/meetings/${m.id}/edit`} variant="ghost" size="sm" title="Edit">
+                                <Pencil className="h-4 w-4" />
+                              </LinkButton>
+                              <LinkButton href={`${base}/meetings/${m.id}/minutes`} variant="ghost" size="sm" title="Agendas & Resolutions">
+                                <NotebookPen className="h-4 w-4" />
+                              </LinkButton>
+                            </>
+                          )}
+                        </div>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          )}
+        </div>
+        <Pagination base={`${base}/meetings`} params={q} total={total} page={page} size={size} noun="meetings" />
+      </Card>
+    </>
+  );
+}

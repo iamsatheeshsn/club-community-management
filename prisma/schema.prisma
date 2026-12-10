@@ -1,0 +1,521 @@
+// CommunityOS — Club & Community Management SaaS
+// Every organization-owned table carries orgId; all queries are scoped by the session's orgId.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ───────────── Platform (SaaS Super Admin) ─────────────
+
+model SuperAdmin {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(60)
+  passwordHash String   @db.VarChar(100)
+  name         String   @db.VarChar(120)
+  createdAt    DateTime @default(now())
+}
+
+model Organization {
+  id                     Int      @id @default(autoincrement())
+  slug                   String   @unique @db.VarChar(60)
+  name                   String   @db.VarChar(160)
+  regNo                  String?  @db.VarChar(80)
+  tagline                String?  @db.VarChar(160)
+  logoFileId             Int?
+  bannerFileId           Int?
+  monthlyAmount          Decimal  @db.Decimal(12, 2)
+  startDate              DateTime @db.Date
+  endDate                DateTime @db.Date
+  isActive               Boolean  @default(true)
+  upiId                  String?  @db.VarChar(100)
+  upiPayeeName           String?  @db.VarChar(120)
+  fyStartMonth           Int      @default(4)
+  ledgerVisibleToMembers Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  subscriptionPayments SubscriptionPayment[]
+  users                OrgUser[]
+  members              Member[]
+  categories           MemberCategory[]
+  files                FileAsset[]
+  notices              Notice[]
+  financeCategories    FinanceCategory[]
+  openingBalances      OpeningBalance[]
+  transactions         Transaction[]
+  feePlans             FeePlan[]
+  memberFees           MemberFee[]
+  contributions        Contribution[]
+  committees           Committee[]
+  meetings             Meeting[]
+  events               Event[]
+  activities           Activity[]
+}
+
+model SubscriptionPayment {
+  id         Int          @id @default(autoincrement())
+  orgId      Int
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  month      DateTime     @db.Date // first day of month
+  amount     Decimal      @db.Decimal(12, 2)
+  paidOn     DateTime     @db.Date
+  mode       String       @db.VarChar(20)
+  reference  String?      @db.VarChar(100)
+  notes      String?      @db.VarChar(255)
+  recordedBy String       @db.VarChar(120)
+  createdAt  DateTime     @default(now())
+
+  @@unique([orgId, month])
+}
+
+// ───────────── Organization users & members ─────────────
+
+enum OrgRole {
+  ORG_ADMIN
+  TREASURER
+  SECRETARY
+  VIEWER
+}
+
+model OrgUser {
+  id           Int          @id @default(autoincrement())
+  orgId        Int
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  username     String       @db.VarChar(60)
+  passwordHash String       @db.VarChar(100)
+  name         String       @db.VarChar(120)
+  role         OrgRole      @default(ORG_ADMIN)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+
+  @@unique([orgId, username])
+}
+
+model MemberCategory {
+  id      Int          @id @default(autoincrement())
+  orgId   Int
+  org     Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name    String       @db.VarChar(80)
+  members Member[]
+
+  @@unique([orgId, name])
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+  PENDING
+}
+
+model Member {
+  id                     Int             @id @default(autoincrement())
+  orgId                  Int
+  org                    Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  membershipCode         String          @db.VarChar(40)
+  name                   String          @db.VarChar(120)
+  nickname               String?         @db.VarChar(80)
+  photoFileId            Int?
+  dob                    DateTime?       @db.Date
+  gender                 String?         @db.VarChar(20)
+  bloodGroup             String?         @db.VarChar(5)
+  maritalStatus          String?         @db.VarChar(20)
+  spouseName             String?         @db.VarChar(120)
+  children               Int?
+  mobile                 String          @db.VarChar(20)
+  whatsapp               String?         @db.VarChar(20)
+  email                  String?         @db.VarChar(160)
+  address                String?         @db.Text
+  locality               String?         @db.VarChar(120)
+  emergencyContactName   String?         @db.VarChar(120)
+  emergencyContactNumber String?         @db.VarChar(20)
+  occupation             String?         @db.VarChar(120)
+  company                String?         @db.VarChar(160)
+  qualification          String?         @db.VarChar(120)
+  skills                 String?         @db.VarChar(255)
+  medicalCondition       String?         @db.Text
+  allergy                String?         @db.Text
+  medication             String?         @db.Text
+  status                 MemberStatus    @default(ACTIVE)
+  validTill              DateTime?       @db.Date
+  categoryId             Int?
+  category               MemberCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  notes                  String?         @db.Text
+  pinHash                String?         @db.VarChar(100)
+  mustChangePin          Boolean         @default(true)
+  joinedAt               DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  fees            MemberFee[]
+  contributions   Contribution[]
+  committeeRoles  CommitteeMember[]
+  invitations     MeetingInvitee[]
+  registrations   EventRegistration[]
+
+  @@unique([orgId, membershipCode])
+  @@unique([orgId, mobile])
+  @@index([orgId, status])
+}
+
+model FileAsset {
+  id           Int           @id @default(autoincrement())
+  orgId        Int?
+  org          Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  module       String        @db.VarChar(30)
+  originalName String        @db.VarChar(255)
+  storedPath   String        @db.VarChar(400)
+  mime         String        @db.VarChar(120)
+  size         Int
+  isPublic     Boolean       @default(false) // logos, photos, banners: visible to any signed-in user of the org
+  uploadedBy   String?       @db.VarChar(120)
+  createdAt    DateTime      @default(now())
+
+  @@index([orgId])
+}
+
+model Activity {
+  id        Int          @id @default(autoincrement())
+  orgId     Int
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kind      String       @db.VarChar(30) // member | event | payment | notice | meeting | finance
+  message   String       @db.VarChar(255)
+  createdAt DateTime     @default(now())
+
+  @@index([orgId, createdAt])
+}
+
+// ───────────── Notices ─────────────
+
+enum Priority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum NoticeStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AudienceType {
+  ALL
+  CATEGORY
+  COMMITTEE
+}
+
+model Notice {
+  id            Int                @id @default(autoincrement())
+  orgId         Int
+  org           Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  title         String             @db.VarChar(200)
+  bodyHtml      String             @db.Text
+  priority      Priority           @default(MEDIUM)
+  noticeDate    DateTime           @db.Date
+  publishDate   DateTime           @db.Date
+  validFrom     DateTime           @db.Date
+  validTo       DateTime           @db.Date
+  status        NoticeStatus       @default(DRAFT)
+  audienceType  AudienceType       @default(ALL)
+  audienceRefId Int?
+  createdBy     String             @db.VarChar(120)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  attachments   NoticeAttachment[]
+
+  @@index([orgId, status])
+}
+
+model NoticeAttachment {
+  id       Int    @id @default(autoincrement())
+  noticeId Int
+  notice   Notice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  fileId   Int
+}
+
+// ───────────── Finance ─────────────
+
+enum TxnType {
+  INCOME
+  EXPENSE
+}
+
+enum PayMode {
+  CASH
+  UPI
+  GPAY
+  BANK
+  CHEQUE
+}
+
+enum Account {
+  BANK
+  CASH
+}
+
+enum TxnSource {
+  MANUAL
+  MEMBERSHIP_FEE
+  EVENT
+  CONTRIBUTION
+}
+
+model FinanceCategory {
+  id           Int           @id @default(autoincrement())
+  orgId        Int
+  org          Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  type         TxnType
+  name         String        @db.VarChar(80)
+  transactions Transaction[]
+
+  @@unique([orgId, type, name])
+}
+
+model OpeningBalance {
+  id      Int          @id @default(autoincrement())
+  orgId   Int
+  org     Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fyStart DateTime     @db.Date
+  bank    Decimal      @default(0) @db.Decimal(12, 2)
+  cash    Decimal      @default(0) @db.Decimal(12, 2)
+
+  @@unique([orgId, fyStart])
+}
+
+model Transaction {
+  id               Int             @id @default(autoincrement())
+  orgId            Int
+  org              Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  type             TxnType
+  date             DateTime        @db.Date
+  refNo            String          @db.VarChar(40)
+  categoryId       Int
+  category         FinanceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  party            String          @db.VarChar(160)
+  amount           Decimal         @db.Decimal(12, 2)
+  mode             PayMode
+  account          Account
+  description      String?         @db.Text
+  attachmentFileId Int?
+  source           TxnSource       @default(MANUAL)
+  sourceId         Int?
+  createdBy        String          @db.VarChar(120)
+  createdAt        DateTime        @default(now())
+
+  @@unique([orgId, type, refNo])
+  @@index([orgId, date])
+}
+
+model FeePlan {
+  id          Int          @id @default(autoincrement())
+  orgId       Int
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name        String       @db.VarChar(120)
+  periodStart DateTime     @db.Date
+  periodEnd   DateTime     @db.Date
+  amount      Decimal      @db.Decimal(12, 2)
+  fees        MemberFee[]
+}
+
+enum DueStatus {
+  PENDING
+  PAID
+}
+
+model MemberFee {
+  id            Int          @id @default(autoincrement())
+  orgId         Int
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  memberId      Int
+  member        Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  feePlanId     Int
+  feePlan       FeePlan      @relation(fields: [feePlanId], references: [id], onDelete: Cascade)
+  amount        Decimal      @db.Decimal(12, 2)
+  status        DueStatus    @default(PENDING)
+  paidOn        DateTime?    @db.Date
+  mode          PayMode?
+  reference     String?      @db.VarChar(100)
+  transactionId Int?
+
+  @@unique([memberId, feePlanId])
+  @@index([orgId, status])
+}
+
+model Contribution {
+  id            Int          @id @default(autoincrement())
+  orgId         Int
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  memberId      Int
+  member        Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  title         String       @db.VarChar(160)
+  purpose       String?      @db.VarChar(160)
+  amount        Decimal      @db.Decimal(12, 2)
+  date          DateTime     @db.Date
+  status        DueStatus    @default(PENDING)
+  mode          PayMode?
+  reference     String?      @db.VarChar(100)
+  transactionId Int?
+
+  @@index([orgId])
+}
+
+// ───────────── Committees & meetings ─────────────
+
+model Committee {
+  id          Int               @id @default(autoincrement())
+  orgId       Int
+  org         Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name        String            @db.VarChar(120)
+  description String?           @db.Text
+  fromDate    DateTime          @db.Date
+  toDate      DateTime          @db.Date
+  isActive    Boolean           @default(true)
+  members     CommitteeMember[]
+  meetings    Meeting[]
+}
+
+model CommitteeMember {
+  id          Int       @id @default(autoincrement())
+  committeeId Int
+  committee   Committee @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  memberId    Int
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  designation String    @db.VarChar(60)
+
+  @@unique([committeeId, memberId])
+}
+
+enum ResponseMode {
+  ACCEPT_REJECT
+  ACCEPT_REJECT_TENTATIVE
+  NONE
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum Visibility {
+  COMMITTEE
+  ALL_COMMITTEES
+  ALL_MEMBERS
+}
+
+enum InviteResponse {
+  ACCEPTED
+  REJECTED
+  TENTATIVE
+}
+
+model Meeting {
+  id               Int               @id @default(autoincrement())
+  orgId            Int
+  org              Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  committeeId      Int?
+  committee        Committee?        @relation(fields: [committeeId], references: [id], onDelete: SetNull)
+  title            String            @db.VarChar(200)
+  date             DateTime          @db.Date
+  startTime        String?           @db.VarChar(5)
+  endTime          String?           @db.VarChar(5)
+  venue            String            @db.VarChar(160)
+  description      String?           @db.Text
+  responseMode     ResponseMode      @default(ACCEPT_REJECT)
+  status           MeetingStatus     @default(SCHEDULED)
+  discussionPoints String?           @db.Text
+  createdAt        DateTime          @default(now())
+  agendas          AgendaItem[]
+  invitees         MeetingInvitee[]
+  attachments      MeetingAttachment[]
+
+  @@index([orgId, date])
+}
+
+model AgendaItem {
+  id         Int        @id @default(autoincrement())
+  meetingId  Int
+  meeting    Meeting    @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  seq        Int
+  title      String     @db.VarChar(255)
+  resolution String?    @db.Text
+  visibility Visibility @default(COMMITTEE)
+}
+
+model MeetingInvitee {
+  id          Int             @id @default(autoincrement())
+  meetingId   Int
+  meeting     Meeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  memberId    Int
+  member      Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  designation String?         @db.VarChar(60)
+  response    InviteResponse?
+  reason      String?         @db.VarChar(255)
+  respondedAt DateTime?
+  viewedAt    DateTime?
+  attended    Boolean         @default(false)
+
+  @@unique([meetingId, memberId])
+}
+
+model MeetingAttachment {
+  id        Int     @id @default(autoincrement())
+  meetingId Int
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  fileId    Int
+}
+
+// ───────────── Events ─────────────
+
+enum RegPayStatus {
+  UNPAID
+  PENDING_VERIFICATION
+  PAID
+}
+
+model Event {
+  id               Int                 @id @default(autoincrement())
+  orgId            Int
+  org              Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name             String              @db.VarChar(160)
+  code             String?             @db.VarChar(40)
+  eventType        String?             @db.VarChar(80)
+  venue            String?             @db.VarChar(160)
+  fromDate         DateTime            @db.Date
+  toDate           DateTime            @db.Date
+  regStart         DateTime?           @db.Date
+  regEnd           DateTime?           @db.Date
+  amount           Decimal             @default(0) @db.Decimal(12, 2)
+  regOpen          Boolean             @default(true)
+  description      String?             @db.Text
+  bannerFileId     Int?
+  attachmentFileId Int?
+  createdAt        DateTime            @default(now())
+  registrations    EventRegistration[]
+
+  @@index([orgId, fromDate])
+}
+
+model EventRegistration {
+  id            Int          @id @default(autoincrement())
+  orgId         Int
+  eventId       Int
+  event         Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  memberId      Int
+  member        Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  registeredAt  DateTime     @default(now())
+  paymentStatus RegPayStatus @default(UNPAID)
+  mode          PayMode?
+  referenceNo   String?      @db.VarChar(100)
+  paidAt        DateTime?
+  verifiedBy    String?      @db.VarChar(120)
+  transactionId Int?
+
+  @@unique([eventId, memberId])
+  @@index([orgId])
+}

@@ -1,0 +1,119 @@
+import "server-only";
+import { db } from "@/lib/db";
+import { accountForMode, fyRange } from "@/lib/domain";
+import { todayUTC } from "@/lib/format";
+import type { PayMode, TxnSource, TxnType } from "@/generated/prisma/client";
+
+export async function logActivity(orgId: number, kind: string, message: string) {
+  await db.activity.create({ data: { orgId, kind, message: message.slice(0, 250) } }).catch(() => null);
+}
+
+/** Next receipt (RCPT-1234) or voucher (VCH-0123) number for the org. */
+export async function nextRefNo(orgId: number, type: TxnType) {
+  const prefix = type === "INCOME" ? "RCPT-" : "VCH-";
+  const recent = await db.transaction.findMany({
+    where: { orgId, type, refNo: { startsWith: prefix } },
+    select: { refNo: true },
+    orderBy: { id: "desc" },
+    take: 200,
+  });
+  const max = recent.reduce((m, r) => Math.max(m, Number(r.refNo.slice(prefix.length)) || 0), type === "INCOME" ? 1000 : 0);
+  return `${prefix}${String(max + 1).padStart(4, "0")}`;
+}
+
+export async function categoryId(orgId: number, type: TxnType, name: string) {
+  const c = await db.financeCategory.upsert({
+    where: { orgId_type_name: { orgId, type, name } },
+    update: {},
+    create: { orgId, type, name },
+  });
+  return c.id;
+}
+
+/** Creates the income transaction for a confirmed fee / event / contribution payment. */
+export async function postAutoIncome(p: {
+  orgId: number;
+  date: Date;
+  categoryName: string;
+  party: string;
+  amount: number;
+  mode: PayMode;
+  description: string;
+  source: TxnSource;
+  sourceId: number;
+  by: string;
+}) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const t = await db.transaction.create({
+        data: {
+          orgId: p.orgId,
+          type: "INCOME",
+          date: p.date,
+          refNo: await nextRefNo(p.orgId, "INCOME"),
+          categoryId: await categoryId(p.orgId, "INCOME", p.categoryName),
+          party: p.party,
+          amount: p.amount,
+          mode: p.mode,
+          account: accountForMode(p.mode),
+          description: p.description,
+          source: p.source,
+          sourceId: p.sourceId,
+          createdBy: p.by,
+        },
+      });
+      return t.id;
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002" || attempt === 2) throw e;
+    }
+  }
+  return null;
+}
+
+export async function removeTransaction(orgId: number, id: number | null | undefined) {
+  if (!id) return;
+  await db.transaction.deleteMany({ where: { id, orgId } });
+}
+
+/** Fee plan whose period covers today (latest first), falling back to the most recent plan. */
+export async function currentFeePlan(orgId: number) {
+  const today = todayUTC();
+  return (
+    (await db.feePlan.findFirst({ where: { orgId, periodStart: { lte: today }, periodEnd: { gte: today } }, orderBy: { periodStart: "desc" } })) ??
+    (await db.feePlan.findFirst({ where: { orgId }, orderBy: { periodStart: "desc" } }))
+  );
+}
+
+export async function openingFor(orgId: number, fyStart: Date) {
+  const ob = await db.openingBalance.findUnique({ where: { orgId_fyStart: { orgId, fyStart } } });
+  return { bank: Number(ob?.bank ?? 0), cash: Number(ob?.cash ?? 0) };
+}
+
+/** Opening balance for an FY = stored opening (if set) else carried forward from all earlier transactions. */
+export async function fyOpening(orgId: number, fyStart: Date) {
+  const stored = await db.openingBalance.findUnique({ where: { orgId_fyStart: { orgId, fyStart } } });
+  if (stored) return { bank: Number(stored.bank), cash: Number(stored.cash) };
+  const earliest = await db.openingBalance.findFirst({ where: { orgId, fyStart: { lt: fyStart } }, orderBy: { fyStart: "desc" } });
+  const base = { bank: Number(earliest?.bank ?? 0), cash: Number(earliest?.cash ?? 0) };
+  const sums = await db.transaction.groupBy({
+    by: ["type", "account"],
+    where: { orgId, date: { lt: fyStart, gte: earliest?.fyStart } },
+    _sum: { amount: true },
+  });
+  for (const s of sums) {
+    const v = Number(s._sum.amount ?? 0) * (s.type === "INCOME" ? 1 : -1);
+    if (s.account === "BANK") base.bank += v;
+    else base.cash += v;
+  }
+  return base;
+}
+
+export function currentFy(org: { fyStartMonth: number }) {
+  return fyRange(todayUTC(), org.fyStartMonth);
+}
+
+export async function nextMembershipCode(orgId: number, prefix: string) {
+  const all = await db.member.findMany({ where: { orgId, membershipCode: { startsWith: prefix } }, select: { membershipCode: true } });
+  const max = all.reduce((m, r) => Math.max(m, Number(r.membershipCode.slice(prefix.length)) || 0), 0);
+  return `${prefix}${String(max + 1).padStart(3, "0")}`;
+}
