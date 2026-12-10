@@ -17,9 +17,10 @@ const db = new PrismaClient({
 });
 
 // Test credentials (documented in README.md)
-const SUPER = { username: "superadmin", password: "Super@123" };
-const ORG_PASSWORD = "Admin@123";
-const MEMBER_PIN = "1234";
+// Demo credentials. Override them with env vars when seeding a publicly reachable database.
+const SUPER = { username: "superadmin", password: process.env.SEED_SUPERADMIN_PASSWORD || "Super@123" };
+const ORG_PASSWORD = process.env.SEED_ORG_PASSWORD || "Admin@123";
+const MEMBER_PIN = process.env.SEED_MEMBER_PIN || "1234";
 
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const today = new Date();

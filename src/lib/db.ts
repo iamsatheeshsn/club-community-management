@@ -10,9 +10,16 @@ function makeClient() {
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, ""),
-    connectionLimit: 10,
+    connectionLimit: Number(process.env.DB_POOL_SIZE || 5),
+    // Hosted MySQL (TiDB Cloud, Aiven, PlanetScale…) requires TLS: add ?ssl=true (or sslaccept=strict) to DATABASE_URL.
+    ...(ssl(url) ? { ssl: { rejectUnauthorized: true } } : {}),
   });
   return new PrismaClient({ adapter });
+}
+
+function ssl(url: URL) {
+  const v = (url.searchParams.get("ssl") ?? url.searchParams.get("sslaccept") ?? "").toLowerCase();
+  return v === "true" || v === "1" || v === "strict" || v === "required";
 }
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };

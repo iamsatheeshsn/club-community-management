@@ -1,7 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
 import { getMemberSession, getOrgSession, getSuperSession } from "@/lib/auth/session";
-import { resolveStored } from "@/lib/storage";
+import { readUpload } from "@/lib/storage";
 
 // Serves uploaded files. Public assets (org logos/banners) are open; everything else
 // requires a session belonging to the same organization (or the platform super admin).
@@ -18,15 +17,11 @@ export async function GET(req: Request, ctx: RouteContext<"/api/files/[id]">) {
     if (!allowed) return new Response("Not found", { status: 404 });
   }
 
-  let bytes: Buffer;
-  try {
-    bytes = await readFile(resolveStored(asset.storedPath));
-  } catch {
-    return new Response("File missing", { status: 404 });
-  }
+  const bytes = await readUpload(asset.storedPath);
+  if (!bytes) return new Response("File missing", { status: 404 });
   const download = new URL(req.url).searchParams.has("download");
   const inline = !download && (asset.mime.startsWith("image/") || asset.mime === "application/pdf");
-  return new Response(new Uint8Array(bytes), {
+  return new Response(bytes as Uint8Array<ArrayBuffer>, {
     headers: {
       "Content-Type": asset.mime,
       "Content-Length": String(bytes.length),

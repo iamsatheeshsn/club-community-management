@@ -1,8 +1,16 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { del, get, put } from "@vercel/blob";
 import { db } from "@/lib/db";
+
+// Uploads go to local disk (storage/uploads) by default. When a Vercel Blob store is
+// connected (BLOB_READ_WRITE_TOKEN is set, e.g. on Vercel) they go to Blob instead;
+// those rows are stored as "blob:<pathname>" so both kinds can coexist.
+const BLOB_PREFIX = "blob:";
+const BLOB_ACCESS = process.env.BLOB_ACCESS === "public" ? "public" : "private";
+const blobEnabled = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 
 export const UPLOAD_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.UPLOAD_DIR || "storage/uploads");
 
@@ -48,17 +56,25 @@ export async function saveUpload(
   const bytes = Buffer.from(await file.arrayBuffer());
   if (opts.kind === "image" && !looksLikeImage(bytes)) throw new UploadError(`${file.name}: not a valid image`);
 
-  const rel = path.join(/* turbopackIgnore: true */ String(opts.orgId ?? "platform"), opts.module, `${randomUUID()}.${ext}`);
-  const abs = path.join(/* turbopackIgnore: true */ UPLOAD_ROOT, rel);
-  await mkdir(path.dirname(abs), { recursive: true });
-  await writeFile(abs, bytes);
+  const rel = `${opts.orgId ?? "platform"}/${opts.module}/${randomUUID()}.${ext}`;
+  const mime = MIME[ext] ?? "application/octet-stream";
+  let storedPath: string;
+  if (blobEnabled()) {
+    const blob = await put(`uploads/${rel}`, bytes, { access: BLOB_ACCESS, contentType: mime, addRandomSuffix: false });
+    storedPath = BLOB_PREFIX + blob.pathname;
+  } else {
+    const abs = resolveStored(rel);
+    await mkdir(path.dirname(abs), { recursive: true });
+    await writeFile(abs, bytes);
+    storedPath = rel;
+  }
   const asset = await db.fileAsset.create({
     data: {
       orgId: opts.orgId,
       module: opts.module,
       originalName: file.name.slice(0, 250),
-      storedPath: rel.replace(/\\/g, "/"),
-      mime: MIME[ext] ?? "application/octet-stream",
+      storedPath,
+      mime,
       size: file.size,
       isPublic: opts.isPublic ?? false,
       uploadedBy: opts.by,
@@ -72,7 +88,25 @@ export async function deleteUpload(id: number | null | undefined) {
   const asset = await db.fileAsset.findUnique({ where: { id } });
   if (!asset) return;
   await db.fileAsset.delete({ where: { id } });
-  await unlink(resolveStored(asset.storedPath)).catch(() => {});
+  if (asset.storedPath.startsWith(BLOB_PREFIX)) {
+    await del(asset.storedPath.slice(BLOB_PREFIX.length)).catch(() => {});
+  } else {
+    await unlink(resolveStored(asset.storedPath)).catch(() => {});
+  }
+}
+
+/** Reads a stored file's bytes from disk or Blob; null when it no longer exists. */
+export async function readUpload(storedPath: string): Promise<Uint8Array | null> {
+  try {
+    if (storedPath.startsWith(BLOB_PREFIX)) {
+      const res = await get(storedPath.slice(BLOB_PREFIX.length), { access: BLOB_ACCESS });
+      if (!res || res.statusCode !== 200) return null;
+      return new Uint8Array(await new Response(res.stream).arrayBuffer());
+    }
+    return new Uint8Array(await readFile(resolveStored(storedPath)));
+  } catch {
+    return null;
+  }
 }
 
 export function resolveStored(rel: string) {
