@@ -43,7 +43,7 @@ export default async function MemberNotices({ params, searchParams }: PageProps<
           </div>
         )}
         {notices.map((n) => (
-          <Link key={n.id} href={`${base}/${n.id}`} className="flex gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line/60">
+          <Link key={n.id} href={`${base}/${n.id}`} className="flex gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
             <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${n.priority === "HIGH" ? "bg-rose-500" : n.priority === "MEDIUM" ? "bg-amber-500" : "bg-sky-500"}`} />
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">

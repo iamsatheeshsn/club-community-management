@@ -42,12 +42,20 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
           const reg = e.registrations[0];
           const ph = eventPhase(e, today);
           return (
-            <Link key={e.id} href={`${base}/${e.id}`} className="block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-line/60">
+            <Link key={e.id} href={`${base}/${e.id}`} className="block overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50 transition active:scale-[0.98]">
               {e.bannerFileId ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={fileUrl(e.bannerFileId)!} alt="" className="h-36 w-full object-cover" />
               ) : (
-                <div className="flex h-24 items-end bg-gradient-to-r from-brand-600 to-sky-500 p-4 text-sm font-semibold text-white">{e.eventType ?? "Event"}</div>
+                <div className="relative flex h-24 items-end justify-between overflow-hidden bg-gradient-to-br from-navy-900 via-brand-600 to-sky-500 p-4 text-white">
+                  <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent)]" />
+                  <span className="glow-orb -right-6 -top-8 h-28 w-28 bg-violet-400/40" />
+                  <span className="relative rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-inset ring-white/25 backdrop-blur">{e.eventType ?? "Event"}</span>
+                  <span className="relative flex flex-col items-center rounded-xl bg-white/95 px-3 py-1 text-navy-900 shadow-lg">
+                    <span className="text-lg font-extrabold leading-none">{e.fromDate.getUTCDate()}</span>
+                    <span className="text-[10px] font-bold uppercase text-brand-600">{e.fromDate.toLocaleString("en-IN", { month: "short", timeZone: "UTC" })}</span>
+                  </span>
+                </div>
               )}
               <div className="p-4">
                 <div className="flex items-start justify-between gap-2">

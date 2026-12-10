@@ -14,22 +14,23 @@ export default async function MemberLoginPage({ params, searchParams }: PageProp
   const org = await getOrgBySlug(slug);
   if (!org) notFound();
   const s = await getMemberSession();
-  if (s?.slug === slug && !q.blocked) redirect(`/o/${slug}/app`);
+  if (s?.slug === slug && !q.blocked && !q.reauth) redirect(`/o/${slug}/app`);
   return (
     <div className="min-h-dvh bg-slate-100">
       <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-white shadow-xl">
-        <div className="relative overflow-hidden rounded-b-[2.5rem] bg-gradient-to-br from-navy-900 via-brand-700 to-sky-500 px-6 pb-16 pt-14 text-center text-white">
-          <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
-          <div className="absolute -bottom-12 -left-8 h-36 w-36 rounded-full bg-white/10" />
-          <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-white p-3 shadow-lg">
+        <div className="relative overflow-hidden rounded-b-[2.5rem] bg-gradient-to-br from-navy-950 via-brand-700 to-sky-500 px-6 pb-16 pt-14 text-center text-white">
+          <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+          <span className="glow-orb -right-10 -top-10 h-44 w-44 bg-sky-300/40" />
+          <span className="glow-orb -bottom-12 -left-8 h-40 w-40 bg-violet-500/40" />
+          <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-white p-3 shadow-2xl shadow-navy-950/40 ring-4 ring-white/30">
             <BrandMark logo={fileUrl(org.logoFileId)} />
           </div>
           <h1 className="relative mt-5 text-2xl font-extrabold">{org.name}</h1>
           <p className="relative mt-1 text-sm text-blue-100">{org.tagline || "Connect • Manage • Grow"}</p>
         </div>
         <div className="relative z-10 -mt-8 flex-1 px-6">
-          <div className="rounded-3xl bg-white p-6 shadow-[0_10px_40px_rgba(15,27,61,0.12)]">
-            <h2 className="text-xl font-bold text-navy-900">Welcome back!</h2>
+          <div className="animate-rise rounded-3xl bg-white p-6 shadow-[0_18px_50px_-12px_rgba(15,27,61,0.25)] ring-1 ring-line/60">
+            <h2 className="text-xl font-extrabold tracking-tight text-navy-900">Welcome back!</h2>
             <p className="mb-5 mt-1 text-sm text-muted">Login with your registered mobile number and PIN.</p>
             {q.blocked && (
               <div className="mb-4">

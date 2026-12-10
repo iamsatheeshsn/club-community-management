@@ -20,7 +20,7 @@ export default async function MemberNotice({ params }: PageProps<"/o/[slug]/app/
   return (
     <>
       <MobileTitle title="Notice" back={`/o/${slug}/app/notices`} />
-      <article className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line/60">
+      <article className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
         <div className="mb-2 flex items-center gap-2">
           <StatusPill status={n.priority} label={`${n.priority === "HIGH" ? "High" : n.priority === "MEDIUM" ? "Medium" : "Low"} priority`} />
           <span className="text-xs text-muted">{fmtDate(n.noticeDate, "long")}</span>
@@ -33,7 +33,7 @@ export default async function MemberNotice({ params }: PageProps<"/o/[slug]/app/
         <div className="mt-4 space-y-2">
           <h3 className="text-sm font-bold text-navy-900">Attachments</h3>
           {files.map((f) => (
-            <a key={f.id} href={`${fileUrl(f.id)}?download=1`} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-line/60">
+            <a key={f.id} href={`${fileUrl(f.id)}?download=1`} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
               <FileText className="h-5 w-5 shrink-0 text-brand-600" />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{f.originalName}</span>
               <Download className="h-4 w-4 text-muted" />

@@ -31,12 +31,15 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
   return (
     <>
       <MobileTitle title="Event Details" back={`/o/${slug}/app/events`} />
-      <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-line/60">
+      <div className="overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line/50">
         {e.bannerFileId ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={fileUrl(e.bannerFileId)!} alt="" className="h-44 w-full object-cover" />
         ) : (
-          <div className="h-24 bg-gradient-to-r from-brand-600 to-sky-500" />
+          <div className="relative h-28 overflow-hidden bg-gradient-to-br from-navy-900 via-brand-600 to-sky-500">
+            <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent)]" />
+            <span className="glow-orb -right-6 -top-8 h-32 w-32 bg-violet-400/40" />
+          </div>
         )}
         <div className="space-y-3 p-5">
           <div className="flex items-start justify-between gap-3">
@@ -94,7 +97,7 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
           </div>
         )}
         {reg && reg.paymentStatus !== "PAID" && amount > 0 && (
-          <div className="space-y-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line/60">
+          <div className="space-y-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
             <h3 className="flex items-center gap-2 font-bold text-navy-900">
               <Smartphone className="h-5 w-5 text-brand-600" /> Pay with GPay / UPI
             </h3>
@@ -122,7 +125,7 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
           </div>
         )}
 
-        <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line/60">
+        <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
           <h3 className="mb-3 flex items-center gap-2 font-bold text-navy-900">
             <Users className="h-5 w-5 text-brand-600" /> Registered Members ({registered.length})
           </h3>

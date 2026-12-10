@@ -67,10 +67,11 @@ export async function requireOrgAdmin(slug: string, cap?: Capability) {
   const s = await getOrgSession();
   if (!s || s.slug !== slug) redirect(`/o/${slug}/admin/login`);
   const org = await getOrgBySlug(slug);
-  if (!org || org.id !== s.orgId) redirect(`/o/${slug}/admin/login`);
+  // ?reauth=1 stops the login page bouncing a still-signed but stale session straight back here.
+  if (!org || org.id !== s.orgId) redirect(`/o/${slug}/admin/login?reauth=1`);
   if (!orgAccessAllowed(org, todayUTC())) redirect(`/o/${slug}/admin/login?blocked=1`);
   const user = await db.orgUser.findFirst({ where: { id: s.uid, orgId: org.id, isActive: true } });
-  if (!user) redirect(`/o/${slug}/admin/login`);
+  if (!user) redirect(`/o/${slug}/admin/login?reauth=1`);
   const role = user.role as OrgRoleName;
   if (cap && !can(role, cap)) throw new Error("You do not have permission to perform this action.");
   return { org, user, role, can: (c: Capability) => can(role, c) };
@@ -80,11 +81,11 @@ export async function requireMember(slug: string) {
   const s = await getMemberSession();
   if (!s || s.slug !== slug) redirect(`/o/${slug}/app/login`);
   const org = await getOrgBySlug(slug);
-  if (!org || org.id !== s.orgId) redirect(`/o/${slug}/app/login`);
+  if (!org || org.id !== s.orgId) redirect(`/o/${slug}/app/login?reauth=1`);
   if (!orgAccessAllowed(org, todayUTC())) redirect(`/o/${slug}/app/login?blocked=1`);
   const member = await db.member.findFirst({
     where: { id: s.uid, orgId: org.id, status: { in: ["ACTIVE", "EXPIRED", "PENDING"] } },
   });
-  if (!member) redirect(`/o/${slug}/app/login`);
+  if (!member) redirect(`/o/${slug}/app/login?reauth=1`);
   return { org, member };
 }

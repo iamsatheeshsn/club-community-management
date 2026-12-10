@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Bell, ChevronDown, ChevronRight, LogOut, Menu, Search, X } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Menu, Search, X } from "lucide-react";
 import { ICONS, type IconName } from "./icons";
 import { Avatar } from "./ui";
 import { cn } from "@/lib/format";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
-export type NavItem = { href: string; label: string; icon: IconName; exact?: boolean };
+export type NavItem = { href: string; label: string; icon: IconName; exact?: boolean; section?: string };
 
 export function AdminShell({
   nav,
@@ -36,48 +36,63 @@ export function AdminShell({
   const isActive = (n: NavItem) => (n.exact ? pathname === n.href : pathname === n.href || pathname.startsWith(n.href + "/"));
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-gradient-to-b from-navy-900 via-navy-900 to-navy-950 text-white">
-      <div className="flex items-center gap-3 px-6 pb-6 pt-7">
-        <BrandMark logo={brand.logo} />
+    <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-navy-900 via-navy-950 to-[#050e29] text-white">
+      <div className="bg-grid-white pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_45%)]" />
+      <span className="glow-orb -left-16 top-24 h-48 w-48 bg-brand-500/25" />
+      <span className="glow-orb -right-20 bottom-28 h-56 w-56 bg-violet-500/20" />
+      <div className="relative flex items-center gap-3 px-5 pb-4 pt-5">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur">
+          <BrandMark logo={brand.logo} />
+        </span>
         <div className="min-w-0">
           <p className="truncate text-lg font-extrabold leading-tight tracking-tight">{brand.name}</p>
-          <p className="truncate text-[11px] text-blue-200/80">{brand.sub ?? APP_TAGLINE}</p>
+          <p className="truncate text-[11px] font-medium text-blue-200/80">{brand.sub ?? APP_TAGLINE}</p>
         </div>
       </div>
-      <nav className="thin-scroll flex-1 space-y-1 overflow-y-auto px-4">
-        {nav.map((n) => {
+      <div className="relative mx-5 mb-3 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+      <nav className="thin-scroll relative flex-1 overflow-y-auto px-3 pb-3">
+        {nav.map((n, i) => {
           const Icon = ICONS[n.icon];
           const active = isActive(n);
+          const heading = n.section && n.section !== nav[i - 1]?.section ? n.section : null;
           return (
-            <Link
-              key={n.href}
-              href={n.href}
-              onClick={() => setOpen(false)}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-4 py-2.5 text-[15px] font-medium transition",
-                active ? "bg-brand-600 text-white shadow-lg shadow-brand-900/40" : "text-blue-100/85 hover:bg-white/8 hover:text-white",
-              )}
-            >
-              <Icon className="h-5 w-5 shrink-0" />
-              {n.label}
-            </Link>
+            <div key={n.href}>
+              {heading && <p className={cn("mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-200/50", i === 0 ? "mt-0" : "mt-3")}>{heading}</p>}
+              <Link
+                href={n.href}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "group relative mb-0.5 flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-[14px] font-medium transition duration-200",
+                  active
+                    ? "bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-lg shadow-brand-900/50 ring-1 ring-inset ring-white/15"
+                    : "text-blue-100/80 hover:bg-white/[0.07] hover:text-white",
+                )}
+              >
+                {active && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-sky-300" />}
+                <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition", active ? "bg-white/20" : "bg-white/[0.06] group-hover:bg-white/10")}>
+                  <Icon className="h-4 w-4" />
+                </span>
+                {n.label}
+              </Link>
+            </div>
           );
         })}
       </nav>
-      <div className="space-y-3 p-4">
-        <Link href={user.href ?? "#"} className="flex items-center gap-3 rounded-2xl bg-white/8 p-3 hover:bg-white/12">
-          <Avatar name={user.name} size={40} className="ring-white/20" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs text-blue-200/80">{user.role}</p>
-          </div>
-          <ChevronRight className="h-4 w-4 text-blue-200/70" />
-        </Link>
-        <form action={logout}>
-          <button className="flex items-center gap-2 px-3 text-sm text-blue-100/85 hover:text-white">
-            <LogOut className="h-4 w-4" /> Logout
-          </button>
-        </form>
+      <div className="relative p-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-2.5 ring-1 ring-white/10 backdrop-blur">
+          <Link href={user.href ?? "#"} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-0.5 hover:opacity-90">
+            <Avatar name={user.name} size={40} className="ring-white/20" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{user.name}</p>
+              <p className="truncate text-xs text-blue-200/80">{user.role}</p>
+            </div>
+          </Link>
+          <form action={logout}>
+            <button className="flex h-9 w-9 items-center justify-center rounded-xl text-blue-100/80 transition hover:bg-rose-500/20 hover:text-rose-200" title="Logout" aria-label="Logout">
+              <LogOut className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );
@@ -95,13 +110,12 @@ export function AdminShell({
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line/70 bg-white/90 px-4 backdrop-blur sm:px-6">
-          <button className="rounded-lg p-2 text-ink hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-white/60 bg-white/70 px-4 shadow-[0_1px_0_rgba(15,27,61,0.04)] backdrop-blur-xl sm:px-6">
+          <button className="rounded-xl p-2 text-ink hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
-          <Menu className="hidden h-5 w-5 text-ink lg:block" />
           {orgChip && (
-            <div className="hidden items-center gap-2 rounded-xl border border-line bg-white px-3 py-1.5 shadow-sm sm:flex">
+            <div className="hidden items-center gap-2 rounded-xl border border-line bg-white/90 px-3 py-1.5 shadow-sm sm:flex">
               <BrandMark logo={orgChip.logo} small />
               <span className="max-w-[180px] truncate text-sm font-semibold">{orgChip.name}</span>
               <ChevronDown className="h-4 w-4 text-muted" />
@@ -118,23 +132,30 @@ export function AdminShell({
             >
               <div className="relative">
                 <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-                <input name="q" placeholder="Search members…" className="h-10 w-full rounded-full border border-line bg-slate-50 pl-10 pr-4 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100" />
+                <input name="q" placeholder="Search members…" className="h-10 w-full rounded-full border border-line bg-slate-50/80 pl-10 pr-16 text-sm transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
+                <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-line bg-white px-1.5 py-0.5 text-[10px] font-semibold text-muted">Enter</kbd>
               </div>
             </form>
           )}
-          <div className="ml-auto flex items-center gap-3">
-            <span className="relative rounded-full p-2 text-ink">
-              <Bell className="h-5 w-5" />
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink shadow-sm">
+              <Bell className="h-[18px] w-[18px]" />
               {notifications > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
                   {notifications > 9 ? "9+" : notifications}
                 </span>
               )}
             </span>
-            <Avatar name={user.name} size={36} />
+            <Link href={user.href ?? "#"} className="flex items-center gap-2.5 rounded-xl border border-line bg-white py-1 pl-1 pr-3 shadow-sm transition hover:border-brand-200">
+              <Avatar name={user.name} size={32} className="ring-0" />
+              <span className="hidden text-left leading-tight md:block">
+                <span className="block max-w-[140px] truncate text-sm font-semibold text-ink">{user.name}</span>
+                <span className="block text-[11px] text-muted">{user.role}</span>
+              </span>
+            </Link>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main key={pathname} className="flex-1 animate-rise px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

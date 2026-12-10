@@ -65,7 +65,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
                     <span className="font-semibold">{inr(c.v)}</span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100">
-                    <div className={`h-2 rounded-full ${t === "INCOME" ? "bg-teal-500" : "bg-brand-500"}`} style={{ width: `${Math.max(2, c.pct)}%` }} />
+                    <div className={`h-2 rounded-full bg-gradient-to-r ${t === "INCOME" ? "from-emerald-400 to-teal-600" : "from-brand-400 to-indigo-600"}`} style={{ width: `${Math.max(2, c.pct)}%` }} />
                   </div>
                 </li>
               ))}

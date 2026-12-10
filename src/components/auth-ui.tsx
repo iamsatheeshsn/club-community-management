@@ -11,7 +11,7 @@ function IconInput({ icon, ...rest }: { icon: ReactNode } & React.ComponentProps
   return (
     <div className="relative">
       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">{icon}</span>
-      <input {...rest} className="h-12 w-full rounded-xl border border-line bg-slate-50/80 pl-11 pr-11 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
+      <input {...rest} className="h-12 w-full rounded-xl border border-line bg-slate-50/80 pl-11 pr-11 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
     </div>
   );
 }
@@ -21,7 +21,7 @@ function PasswordInput({ name, placeholder, icon }: { name: string; placeholder:
   return (
     <div className="relative">
       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">{icon ?? <Lock className="h-4.5 w-4.5" />}</span>
-      <input name={name} type={show ? "text" : "password"} placeholder={placeholder} required autoComplete="current-password" className="h-12 w-full rounded-xl border border-line bg-slate-50/80 pl-11 pr-11 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
+      <input name={name} type={show ? "text" : "password"} placeholder={placeholder} required autoComplete="current-password" className="h-12 w-full rounded-xl border border-line bg-slate-50/80 pl-11 pr-11 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
       <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ink" aria-label="Toggle password">
         {show ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
       </button>
@@ -56,7 +56,7 @@ export function CredentialLoginForm({ action, remember, extra }: { action: Act; 
           <input type="checkbox" name="remember" className="h-4 w-4 rounded border-line accent-brand-600" /> Remember me
         </label>
       )}
-      <SubmitButton size="lg" className="h-12 w-full rounded-xl bg-navy-900 hover:bg-navy-800" pendingText="Signing in…">
+      <SubmitButton size="lg" className="h-12 w-full rounded-xl" pendingText="Signing in…">
         Sign In <LogIn className="h-4.5 w-4.5" />
       </SubmitButton>
       {extra}
@@ -83,7 +83,7 @@ export function MemberLoginForm({ action }: { action: Act }) {
     <ActionForm action={action} className="space-y-4">
       <IconInput icon={<Phone className="h-4.5 w-4.5" />} name="mobile" inputMode="tel" placeholder="Mobile Number" required autoComplete="tel" />
       <PasswordInput name="pin" placeholder="PIN" />
-      <SubmitButton size="lg" className="h-12 w-full rounded-xl bg-gradient-to-r from-sky-500 to-brand-600" pendingText="Logging in…">
+      <SubmitButton size="lg" className="h-12 w-full rounded-xl" pendingText="Logging in…">
         Login
       </SubmitButton>
     </ActionForm>

@@ -22,7 +22,7 @@ export default async function MemberCommittees({ params }: PageProps<"/o/[slug]/
       <div className="space-y-4">
         {committees.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">No active committees.</p>}
         {committees.map((c) => (
-          <details key={c.id} className="group rounded-2xl bg-white shadow-sm ring-1 ring-line/60" open={c.members.some((m) => m.memberId === member.id)}>
+          <details key={c.id} className="group rounded-2xl bg-white shadow-card ring-1 ring-line/50" open={c.members.some((m) => m.memberId === member.id)}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4">
               <div>
                 <div className="font-bold text-navy-900">{c.name}</div>

@@ -17,7 +17,7 @@ export default async function OrgLoginPage({ params, searchParams }: PageProps<"
   const org = await getOrgBySlug(slug);
   if (!org) notFound();
   const s = await getOrgSession();
-  if (s?.slug === slug && !q.blocked) redirect(`/o/${slug}/admin/dashboard`);
+  if (s?.slug === slug && !q.blocked && !q.reauth) redirect(`/o/${slug}/admin/dashboard`);
   const mode = q.mode === "password" ? "password" : q.mode === "forgot" ? "forgot" : "login";
 
   return (
@@ -28,11 +28,11 @@ export default async function OrgLoginPage({ params, searchParams }: PageProps<"
       right={
         <div>
           <div className="mb-6 flex flex-col items-center text-center">
-            <div className="flex h-20 w-20 items-center justify-center">
+            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-50 to-violet-50 shadow-inner ring-1 ring-brand-100">
               <BrandMark logo={fileUrl(org.logoFileId)} />
             </div>
-            <h2 className="mt-2 text-xl font-extrabold text-navy-900">{org.name}</h2>
-            <span className="mt-2 rounded-full bg-brand-50 px-4 py-1 text-xs font-semibold text-navy-900">Organization Admin</span>
+            <h2 className="mt-3 text-xl font-extrabold tracking-tight text-navy-900">{org.name}</h2>
+            <span className="mt-2 rounded-full bg-brand-50 px-4 py-1 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-100">Organization Admin</span>
           </div>
           {q.blocked && (
             <div className="mb-4">

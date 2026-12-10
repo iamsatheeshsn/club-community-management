@@ -64,16 +64,19 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
   return (
     <>
       <MobileTitle title="My Profile" />
-      <div className="flex flex-col items-center rounded-3xl bg-gradient-to-br from-navy-900 via-brand-700 to-brand-500 p-6 text-center text-white">
-        <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={88} className="ring-4 ring-white/30" />
-        <h2 className="mt-3 text-lg font-bold">{m.name}</h2>
-        <p className="text-xs text-blue-100">
+      <div className="relative flex flex-col items-center overflow-hidden rounded-[28px] bg-gradient-to-br from-navy-950 via-brand-700 to-violet-600 p-6 text-center text-white shadow-xl shadow-brand-900/25">
+        <div className="bg-dots-white absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+        <span className="glow-orb -right-10 -top-10 h-40 w-40 bg-sky-400/40" />
+        <span className="glow-orb -bottom-14 -left-10 h-40 w-40 bg-fuchsia-500/30" />
+        <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={88} className="relative shadow-xl ring-4 ring-white/25" />
+        <h2 className="relative mt-3 text-xl font-extrabold tracking-tight">{m.name}</h2>
+        <p className="relative text-xs text-blue-100">
           {m.membershipCode}
           {category && ` · ${category.name}`}
         </p>
-        {roles.length > 0 && <p className="mt-1 text-xs font-semibold text-amber-200">{roles.map((r) => `${r.designation}, ${r.committee.name}`).join(" · ")}</p>}
+        {roles.length > 0 && <p className="relative mt-1 text-xs font-semibold text-amber-200">{roles.map((r) => `${r.designation}, ${r.committee.name}`).join(" · ")}</p>}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={qr} alt="Member QR code" className="mt-4 h-28 w-28 rounded-xl bg-white p-1.5" />
+        <img src={qr} alt="Member QR code" className="relative mt-4 h-28 w-28 rounded-2xl bg-white p-1.5 shadow-lg" />
       </div>
       {sections.map(([title, rows]) => {
         const shown = rows.filter(([, v]) => v !== null && v !== undefined && v !== "");
@@ -81,7 +84,7 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
         return (
           <section key={title} className="mt-4">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">{title}</h3>
-            <dl className="divide-y divide-line rounded-2xl bg-white px-4 shadow-sm ring-1 ring-line/60">
+            <dl className="divide-y divide-line rounded-2xl bg-white px-4 shadow-card ring-1 ring-line/50">
               {shown.map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 py-3 text-sm">
                   <dt className="text-muted">{k}</dt>
@@ -93,7 +96,7 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
         );
       })}
       <p className="mt-3 text-xs text-muted">To update your details, contact your organization admin.</p>
-      <div className="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-line/60">
+      <div className="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
         <Link href={`/o/${slug}/app/pin`} className="flex items-center gap-3 p-4 text-sm font-semibold text-navy-900">
           <KeyRound className="h-5 w-5 text-brand-600" /> <span className="flex-1">Change PIN</span> <ChevronRight className="h-4 w-4 text-muted" />
         </Link>

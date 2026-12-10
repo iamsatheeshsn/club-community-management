@@ -29,7 +29,7 @@ export default async function Membership({ params }: PageProps<"/o/[slug]/app/me
       <MobileTitle title="Membership" back={`/o/${slug}/app`} />
       <div className="grid grid-cols-2 gap-3">
         {items.map((i) => (
-          <div key={i.label} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line/60">
+          <div key={i.label} className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
             <i.icon className="h-5 w-5 text-brand-600" />
             <div className="mt-2 text-xs text-muted">{i.label}</div>
             <div className="mt-0.5 text-sm font-bold text-navy-900">{i.value}</div>
@@ -37,7 +37,7 @@ export default async function Membership({ params }: PageProps<"/o/[slug]/app/me
         ))}
       </div>
       {plan && (
-        <div className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line/60">
+        <div className="mt-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
           <h3 className="font-bold text-navy-900">{plan.name}</h3>
           <p className="text-xs text-muted">
             {fmtDate(plan.periodStart)} – {fmtDate(plan.periodEnd)}
@@ -57,7 +57,7 @@ export default async function Membership({ params }: PageProps<"/o/[slug]/app/me
       <div className="space-y-2">
         {fees.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-muted">No fee records.</p>}
         {fees.map((f) => (
-          <div key={f.id} className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line/60">
+          <div key={f.id} className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
             <div>
               <div className="text-sm font-semibold">{f.feePlan.name}</div>
               <div className="text-xs text-muted">{f.paidOn ? `Paid ${fmtDate(f.paidOn)}` : "Not paid"}</div>

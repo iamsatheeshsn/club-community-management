@@ -38,7 +38,7 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
         <div className="space-y-3">
           {list.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">No resolutions shared with you yet.</p>}
           {list.map(({ m, items }) => (
-            <div key={m.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line/60">
+            <div key={m.id} className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
               <div className="text-xs font-semibold uppercase tracking-wide text-brand-600">{m.committee?.name ?? "General Body"}</div>
               <div className="font-semibold text-navy-900">{m.title}</div>
               <div className="text-xs text-muted">{fmtDate(m.date)}</div>
@@ -70,7 +70,7 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
       <div className="space-y-3">
         {invites.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">No meetings here.</p>}
         {invites.map(({ meeting: m, ...i }) => (
-          <Link key={i.id} href={`${base}/${m.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line/60">
+          <Link key={i.id} href={`${base}/${m.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-brand-600">{m.committee?.name ?? "General Body"}</div>
               <div className="font-semibold text-navy-900">{m.title}</div>

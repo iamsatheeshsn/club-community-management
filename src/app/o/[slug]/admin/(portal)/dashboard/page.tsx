@@ -78,28 +78,46 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Welcome back, {firstName}!</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            Welcome back, <span className="text-gradient-brand">{firstName}</span>
+          </h1>
           <p className="mt-1 text-muted">Here&apos;s what&apos;s happening with your club today.</p>
         </div>
-        <span className="flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold shadow-sm">
+        <span className="flex items-center gap-2 rounded-xl border border-line bg-white/90 px-4 py-2 text-sm font-semibold shadow-sm backdrop-blur">
           <CalendarDays className="h-4 w-4 text-brand-600" />
           {new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date())}
         </span>
       </div>
 
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-navy-900 via-navy-800 to-brand-600 text-white shadow-lg">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-950 via-navy-800 to-brand-600 text-white shadow-xl shadow-brand-900/20">
+        <div className="bg-grid-white absolute inset-0 [mask-image:radial-gradient(ellipse_at_left,black,transparent_70%)]" />
+        <span className="glow-orb -left-10 -top-16 h-56 w-56 bg-sky-400/30" />
+        <span className="glow-orb right-1/4 -bottom-20 h-56 w-56 bg-violet-500/30" />
         {banner ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={banner} alt="" className="absolute inset-y-0 right-0 h-full w-2/3 object-cover opacity-90 [mask-image:linear-gradient(to_right,transparent,black_35%)]" />
         ) : (
-          <CommunityScene className="absolute bottom-0 right-0 h-full w-2/3 text-sky-200/80" />
+          <CommunityScene className="absolute bottom-0 right-0 h-full w-2/3 text-sky-200/70" />
         )}
-        <div className="relative flex min-h-44 flex-col justify-center gap-2 p-8">
-          <h2 className="text-3xl font-extrabold sm:text-4xl">Stronger Together</h2>
+        <div className="relative flex min-h-48 flex-col justify-center gap-3 p-8">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-inset ring-white/20 backdrop-blur">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" /> {org.name}
+          </span>
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Stronger Together</h2>
           <p className="max-w-md text-blue-100">{org.tagline || "A vibrant community, a brighter future"}</p>
-          <Link href={`${base}/events`} className="absolute bottom-6 right-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow hover:bg-blue-50">
-            View Events <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-inset ring-white/15">{counts.active} active members</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-inset ring-white/15">{upcoming} upcoming events</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-inset ring-white/15">FY {fy.label}</span>
+          </div>
+          <div className="absolute bottom-6 right-6 flex gap-2">
+            <Link href={`${base}/members/new`} className="hidden items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/25 backdrop-blur transition hover:bg-white/25 sm:inline-flex">
+              <UserPlus className="h-4 w-4" /> Add Member
+            </Link>
+            <Link href={`${base}/events`} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-lg transition hover:-translate-y-px hover:bg-blue-50">
+              View Events <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -148,7 +166,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
             {activities.map((a) => {
               const meta = ACT[a.kind] ?? ACT.member;
               return (
-                <li key={a.id} className="flex items-start gap-3">
+                <li key={a.id} className="relative flex items-start gap-3 before:absolute before:left-[17px] before:top-10 before:h-[calc(100%-12px)] before:w-px before:bg-line last:before:hidden">
                   <IconTile icon={meta.icon} tone={meta.tone} soft size="sm" />
                   <div>
                     <p className="text-sm text-ink">{a.message}</p>
@@ -163,8 +181,10 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
           <CardHeader title="Quick Actions" />
           <div className="grid grid-cols-2 gap-3 p-5">
             {quick.map((q) => (
-              <Link key={q.label} href={q.href} className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-slate-50 px-3 py-5 text-center text-sm font-semibold text-ink transition hover:-translate-y-0.5 hover:bg-brand-50">
-                <IconTile icon={q.icon} tone={q.tone} soft />
+              <Link key={q.label} href={q.href} className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-line/70 bg-gradient-to-b from-white to-slate-50 px-3 py-5 text-center text-sm font-semibold text-ink transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift">
+                <span className="transition duration-200 group-hover:scale-110">
+                  <IconTile icon={q.icon} tone={q.tone} />
+                </span>
                 {q.label}
               </Link>
             ))}

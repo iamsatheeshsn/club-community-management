@@ -32,7 +32,7 @@ export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app
   return (
     <>
       <MobileTitle title="Meeting" back={`/o/${slug}/app/meetings`} />
-      <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line/60">
+      <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
         <div className="text-xs font-semibold uppercase tracking-wide text-brand-600">{m.committee?.name ?? "General Body"}</div>
         <h2 className="mt-1 text-xl font-bold text-navy-900">{m.title}</h2>
         <div className="mt-3 space-y-1.5 text-sm">
@@ -56,7 +56,7 @@ export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app
       </div>
 
       {canRespond && (
-        <div className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line/60">
+        <div className="mt-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
           <h3 className="mb-1 font-bold text-navy-900">Your Response</h3>
           {me.response && (
             <p className="mb-3 text-xs text-muted">
@@ -75,7 +75,7 @@ export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app
         </div>
       )}
 
-      <div className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line/60">
+      <div className="mt-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
         <h3 className="mb-3 font-bold text-navy-900">Agenda</h3>
         <ol className="space-y-2">
           {m.agendas.map((a) => {
@@ -101,7 +101,7 @@ export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app
       {files.length > 0 && (
         <div className="mt-4 space-y-2">
           {files.map((f) => (
-            <a key={f.id} href={`${fileUrl(f.id)}?download=1`} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-line/60">
+            <a key={f.id} href={`${fileUrl(f.id)}?download=1`} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
               <FileText className="h-5 w-5 text-brand-600" />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{f.originalName}</span>
             </a>
@@ -109,7 +109,7 @@ export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app
         </div>
       )}
 
-      <div className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line/60">
+      <div className="mt-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
         <h3 className="mb-3 flex items-center gap-2 font-bold text-navy-900">
           <Users className="h-5 w-5 text-brand-600" /> Attending ({accepted.length} of {m.invitees.length})
         </h3>

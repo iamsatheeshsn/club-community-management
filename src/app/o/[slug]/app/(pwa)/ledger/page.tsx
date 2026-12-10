@@ -40,7 +40,7 @@ export default async function MemberLedger({ params, searchParams }: PageProps<"
           ["In Bank", inr(l.totals.bank), "text-sky-700"],
           ["In Hand", inr(l.totals.cash), "text-amber-600"],
         ].map(([k, v, c]) => (
-          <div key={k} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line/60">
+          <div key={k} className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
             <div className="text-xs text-muted">{k}</div>
             <div className={`text-lg font-extrabold ${c}`}>{v}</div>
           </div>
@@ -50,7 +50,7 @@ export default async function MemberLedger({ params, searchParams }: PageProps<"
         <span className="text-sm">Closing Balance</span>
         <span className="text-lg font-extrabold">{inr(l.totals.balance)}</span>
       </div>
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-line/60">
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
         {rows.map((r) => (
           <li key={r.id} className="flex items-center gap-3 p-3">
             <div className="min-w-0 flex-1">

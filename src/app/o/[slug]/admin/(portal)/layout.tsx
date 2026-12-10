@@ -12,16 +12,16 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
   const base = `/o/${slug}/admin`;
   const pendingVerify = await db.eventRegistration.count({ where: { orgId: org.id, paymentStatus: "PENDING_VERIFICATION" } });
   const nav: NavItem[] = [
-    { href: `${base}/dashboard`, label: "Dashboard", icon: "dashboard" },
-    { href: `${base}/members`, label: "Members", icon: "members" },
-    { href: `${base}/membership-fees`, label: "Membership Fees", icon: "fees" },
-    { href: `${base}/notices`, label: "Notices", icon: "notices" },
-    { href: `${base}/events`, label: "Events", icon: "events" },
-    { href: `${base}/meetings`, label: "Meetings", icon: "meetings" },
-    { href: `${base}/committees`, label: "Committees", icon: "committees" },
-    { href: `${base}/finance`, label: "Finance", icon: "finance" },
-    { href: `${base}/reports`, label: "Reports", icon: "reports" },
-    { href: `${base}/settings`, label: "Settings", icon: "settings" },
+    { href: `${base}/dashboard`, label: "Dashboard", icon: "dashboard", section: "Overview" },
+    { href: `${base}/members`, label: "Members", icon: "members", section: "People" },
+    { href: `${base}/membership-fees`, label: "Membership Fees", icon: "fees", section: "People" },
+    { href: `${base}/committees`, label: "Committees", icon: "committees", section: "People" },
+    { href: `${base}/notices`, label: "Notices", icon: "notices", section: "Engage" },
+    { href: `${base}/events`, label: "Events", icon: "events", section: "Engage" },
+    { href: `${base}/meetings`, label: "Meetings", icon: "meetings", section: "Engage" },
+    { href: `${base}/finance`, label: "Finance", icon: "finance", section: "Money" },
+    { href: `${base}/reports`, label: "Reports", icon: "reports", section: "Money" },
+    { href: `${base}/settings`, label: "Settings", icon: "settings", section: "Admin" },
   ];
   return (
     <AdminShell

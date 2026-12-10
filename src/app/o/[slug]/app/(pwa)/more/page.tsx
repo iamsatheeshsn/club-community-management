@@ -22,7 +22,7 @@ export default async function More({ params }: PageProps<"/o/[slug]/app/more">) 
   return (
     <>
       <MobileTitle title="More" back={base} />
-      <div className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-line/60">
+      <div className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
         {items.map((i) => (
           <Link key={i.href} href={i.href} className="flex items-center gap-3 p-4">
             <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${i.cls}`}>

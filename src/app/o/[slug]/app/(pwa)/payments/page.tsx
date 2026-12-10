@@ -38,13 +38,15 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
     <>
       <MobileTitle title="My Payments" back={`/o/${slug}/app`} />
       <div className="mb-4 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 p-4 text-white">
-          <div className="text-xs text-emerald-50">Total Paid</div>
-          <div className="text-xl font-extrabold">{inr(paid)}</div>
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 p-4 text-white shadow-lg shadow-emerald-500/25">
+          <span className="glow-orb -right-6 -top-6 h-20 w-20 bg-white/30" />
+          <div className="relative text-xs font-semibold text-emerald-50">Total Paid</div>
+          <div className="relative mt-1 text-xl font-extrabold">{inr(paid)}</div>
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 text-white">
-          <div className="text-xs text-amber-50">Pending</div>
-          <div className="text-xl font-extrabold">{inr(due)}</div>
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 text-white shadow-lg shadow-amber-500/25">
+          <span className="glow-orb -right-6 -top-6 h-20 w-20 bg-white/30" />
+          <div className="relative text-xs font-semibold text-amber-50">Pending</div>
+          <div className="relative mt-1 text-xl font-extrabold">{inr(due)}</div>
         </div>
       </div>
       <div className="mb-4 overflow-x-auto">
@@ -62,7 +64,7 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
         {list.map((r) => {
           const Icon = icon[r.kind];
           return (
-            <div key={r.key} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line/60">
+            <div key={r.key} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
                 <Icon className="h-5 w-5" />
               </span>

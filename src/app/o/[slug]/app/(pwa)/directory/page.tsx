@@ -32,7 +32,7 @@ export default async function Directory({ params, searchParams }: PageProps<"/o/
         <input name="q" defaultValue={search} placeholder="Search name, ID, place, blood group…" className="h-11 w-full rounded-2xl border border-line bg-white pl-10 pr-3 text-sm focus:border-brand-500 focus:outline-none" />
       </form>
       <p className="mb-2 text-xs text-muted">{members.length} members</p>
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-line/60">
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
         {members.map((m) => (
           <li key={m.id} className="flex items-center gap-3 p-3">
             <Link href={`/o/${slug}/app/directory/${m.id}`} className="flex min-w-0 flex-1 items-center gap-3">
