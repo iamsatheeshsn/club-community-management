@@ -1,13 +1,13 @@
 import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { COOKIE } from "./jwt";
+import { COOKIE, authSecret } from "./jwt";
 
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TTL_MS = 5 * 60 * 1000;
 
 function sign(answer: string, exp: number) {
-  return createHmac("sha256", process.env.AUTH_SECRET ?? "")
+  return createHmac("sha256", authSecret())
     .update(`${answer.toUpperCase()}|${exp}`)
     .digest("hex");
 }

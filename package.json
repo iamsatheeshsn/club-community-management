@@ -15,6 +15,7 @@
     "vercel-build": "node scripts/vercel-build.mjs"
   },
   "dependencies": {
+    "@prisma/adapter-libsql": "^7.10.1",
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tiptap/pm": "^3.35.2",

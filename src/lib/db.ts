@@ -1,25 +1,28 @@
 import "server-only";
+import { copyFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { PrismaClient } from "@/generated/prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { makeAdapter } from "@/lib/db-adapter";
 
-function makeClient() {
-  const url = new URL(process.env.DATABASE_URL ?? "mysql://root:@localhost:3306/club_community");
-  const adapter = new PrismaMariaDb({
-    host: url.hostname,
-    port: Number(url.port || 3306),
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-    database: url.pathname.replace(/^\//, ""),
-    connectionLimit: Number(process.env.DB_POOL_SIZE || 5),
-    // Hosted MySQL (TiDB Cloud, Aiven, PlanetScale…) requires TLS: add ?ssl=true (or sslaccept=strict) to DATABASE_URL.
-    ...(ssl(url) ? { ssl: { rejectUnauthorized: true } } : {}),
-  });
-  return new PrismaClient({ adapter });
+/** True when this build is the self-contained demo (SQLite file bundled into the deployment). */
+export const DEMO_MODE = process.env.DEMO_MODE === "1";
+
+function databaseUrl() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  if (DEMO_MODE) {
+    // The bundled file is read-only on Vercel, so each server instance works on its own copy in /tmp.
+    // Changes last until that instance is recycled.
+    const bundled = path.join(/* turbopackIgnore: true */ process.cwd(), "prisma", "demo", "demo.db");
+    const working = path.join(/* turbopackIgnore: true */ tmpdir(), "communityos-demo.db");
+    if (!existsSync(working)) copyFileSync(bundled, working);
+    return `file:${working}`;
+  }
+  return "mysql://root:@localhost:3306/club_community";
 }
 
-function ssl(url: URL) {
-  const v = (url.searchParams.get("ssl") ?? url.searchParams.get("sslaccept") ?? "").toLowerCase();
-  return v === "true" || v === "1" || v === "strict" || v === "required";
+function makeClient() {
+  return new PrismaClient({ adapter: makeAdapter(databaseUrl()) });
 }
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };

@@ -51,7 +51,7 @@ export async function assignFeePlan(slug: string, fd: FormData) {
   if (!plan) return;
   const members = await db.member.findMany({ where: { orgId: org.id, status: "ACTIVE", fees: { none: { feePlanId: plan.id } } }, select: { id: true } });
   if (members.length) {
-    await db.memberFee.createMany({ data: members.map((m) => ({ orgId: org.id, memberId: m.id, feePlanId: plan.id, amount: plan.amount })), skipDuplicates: true });
+    await db.memberFee.createMany({ data: members.map((m) => ({ orgId: org.id, memberId: m.id, feePlanId: plan.id, amount: plan.amount })) });
     await logActivity(org.id, "fees", `${plan.name} assigned to ${members.length} active member(s)`);
   }
   refresh(slug);

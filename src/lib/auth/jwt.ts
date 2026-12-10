@@ -13,10 +13,15 @@ export type OrgSession = { realm: "org"; uid: number; orgId: number; slug: strin
 export type MemberSession = { realm: "member"; uid: number; orgId: number; slug: string; name: string };
 export type AnySession = SuperSession | OrgSession | MemberSession;
 
-function key() {
-  const s = process.env.AUTH_SECRET;
+/** Signing secret: AUTH_SECRET, or in demo builds a random one generated at build time. */
+export function authSecret() {
+  const s = process.env.AUTH_SECRET || process.env.DEMO_AUTH_SECRET;
   if (!s || s.length < 16) throw new Error("AUTH_SECRET is missing or too short (set it in .env)");
-  return new TextEncoder().encode(s);
+  return s;
+}
+
+function key() {
+  return new TextEncoder().encode(authSecret());
 }
 
 export async function signToken(payload: Record<string, unknown>, maxAgeSec: number) {

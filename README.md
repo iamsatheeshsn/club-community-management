@@ -53,6 +53,15 @@ Production: `npm run build && npm start`. Uploaded files go to `storage/uploads/
 
 Seeded organizations: `demo` (rich data), `riverside` (expiring soon, one month overdue), `alumni` (expired → logins blocked), `arts` (deactivated → logins blocked).
 
+## Deploying to Vercel
+
+The `vercel-build` script (`scripts/vercel-build.mjs`) picks the mode from the project's environment variables:
+
+- **With `DATABASE_URL`** (hosted MySQL, e.g. TiDB Cloud; add `?sslaccept=strict`): runs `prisma migrate deploy`, then builds. Also set `AUTH_SECRET`.
+- **Without `DATABASE_URL` — demo mode:** `scripts/demo-db.mjs` derives a SQLite schema from `prisma/schema.prisma`, seeds `prisma/demo/demo.db`, and bundles it into the deployment. Each server instance works on its own copy in `/tmp`, so **changes are temporary** and reset when the instance is recycled. A banner on every page says so. Sessions are signed with a random per-build secret unless `AUTH_SECRET` is set.
+
+Uploads go to Vercel Blob (private) when a Blob store is connected (`BLOB_READ_WRITE_TOKEN`), otherwise to `UPLOAD_DIR`. Vercel limits request bodies to about 4.5 MB.
+
 ## Scripts
 
 | Command | Purpose |

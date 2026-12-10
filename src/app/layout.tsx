@@ -17,7 +17,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        {process.env.DEMO_MODE === "1" && (
+          <div className="relative z-50 bg-amber-400 px-4 py-1.5 text-center text-xs font-medium text-amber-950">
+            Demo mode: sample data only. Changes are temporary and reset automatically. Do not enter real information.
+          </div>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

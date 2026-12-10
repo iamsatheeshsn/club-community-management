@@ -2,21 +2,11 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { makeAdapter } from "../src/lib/db-adapter";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "../src/lib/constants";
 
-const url = new URL(process.env.DATABASE_URL!);
-const db = new PrismaClient({
-  adapter: new PrismaMariaDb({
-    host: url.hostname,
-    port: Number(url.port || 3306),
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-    database: url.pathname.slice(1),
-  }),
-});
+const db = new PrismaClient({ adapter: makeAdapter(process.env.DATABASE_URL!) });
 
-// Test credentials (documented in README.md)
 // Demo credentials. Override them with env vars when seeding a publicly reachable database.
 const SUPER = { username: "superadmin", password: process.env.SEED_SUPERADMIN_PASSWORD || "Super@123" };
 const ORG_PASSWORD = process.env.SEED_ORG_PASSWORD || "Admin@123";
