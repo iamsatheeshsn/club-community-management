@@ -5,6 +5,7 @@ import { createPortal, useFormStatus } from "react-dom";
 import { AlertTriangle, CheckCircle2, CircleAlert, HelpCircle, Loader2, X } from "lucide-react";
 import { buttonClass, type BtnVariant } from "./ui";
 import { cn } from "@/lib/format";
+import { toast } from "./toaster";
 import type { ActionResult } from "@/lib/action";
 
 /** Provided by <Modal>; lets forms inside close it after a successful submit. */
@@ -137,7 +138,13 @@ export function ActionForm({
   onSuccess?: () => void;
   closeOnSuccess?: boolean;
 }) {
-  const [state, formAction] = useActionState(action, undefined);
+  // Toast straight from the submit handler: the form (e.g. a "Record" pop-up) is often removed by the refresh
+  // that follows a successful save, so it can't wait for its own re-render to announce success.
+  const [state, formAction] = useActionState(async (prev: ActionResult, fd: FormData) => {
+    const res = await action(prev, fd);
+    if (res?.ok) toast(res.message ?? "Saved successfully.");
+    return res;
+  }, undefined);
   const ref = useRef<HTMLFormElement>(null);
   const closeModal = useContext(ModalCloseContext);
   const [clientErrors, setClientErrors] = useState(0);
@@ -183,7 +190,8 @@ export function ActionForm({
           onClose={() => setClientErrors(0)}
         />
       ) : (
-        <FormMessage state={state} />
+        // success is shown as a toast (it survives modals closing and page changes); errors stay inline
+        <FormMessage state={state?.ok ? undefined : state} />
       )}
       {typeof children === "function" ? children(state) : children}
     </form>

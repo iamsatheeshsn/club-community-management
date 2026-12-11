@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -80,6 +81,7 @@ export async function saveOrganization(id: number | null, _: ActionResult, fd: F
     return { error: errMsg(e) };
   }
   revalidatePath("/admin/organizations");
+  await flash(id ? "Organization updated." : "Organization created.");
   redirect(id ? `/admin/organizations/${id}` : "/admin/organizations");
 }
 
@@ -91,6 +93,7 @@ export async function toggleOrganization(fd: FormData) {
   await db.organization.update({ where: { id }, data: { isActive: !org.isActive } });
   revalidatePath("/admin/organizations");
   revalidatePath(`/admin/organizations/${id}`);
+  await flash(org.isActive ? `${org.name} deactivated.` : `${org.name} activated.`);
 }
 
 const paySchema = z.object({
@@ -123,6 +126,7 @@ export async function undoSubscriptionPayment(fd: FormData) {
   await requireSuper();
   await db.subscriptionPayment.delete({ where: { id: Number(fd.get("id")) } }).catch(() => null);
   revalidatePath("/admin/subscriptions");
+  await flash("Payment undone.");
 }
 
 export async function resetOrgUserPassword(_: ActionResult, fd: FormData): Promise<ActionResult> {

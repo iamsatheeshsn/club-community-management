@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -116,6 +117,7 @@ export async function saveMember(slug: string, id: number | null, _: ActionResul
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/members`);
+  await flash(id ? "Member details updated." : "Member added successfully.");
   redirect(`/o/${slug}/admin/members/${memberId}`);
 }
 
@@ -127,6 +129,7 @@ export async function setMemberStatus(slug: string, fd: FormData) {
   await db.member.updateMany({ where: { id, orgId: org.id }, data: { status: status as "ACTIVE" } });
   revalidatePath(`/o/${slug}/admin/members`);
   revalidatePath(`/o/${slug}/admin/members/${id}`);
+  await flash(status === "ACTIVE" ? "Member activated." : `Member marked ${status.toLowerCase()}.`);
 }
 
 export async function resetMemberPin(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {

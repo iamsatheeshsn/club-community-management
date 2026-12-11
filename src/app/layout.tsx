@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { Toaster } from "@/components/toaster";
 import { APP_NAME } from "@/lib/constants";
 import "./globals.css";
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         )}
         {children}
+        <Toaster />
       </body>
     </html>
   );

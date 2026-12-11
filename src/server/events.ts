@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -89,6 +90,7 @@ export async function saveEvent(slug: string, id: number | null, _: ActionResult
     return { error: errMsg(e) };
   }
   refresh(slug);
+  await flash(id ? "Event updated." : "Event created.");
   redirect(`/o/${slug}/admin/events/${eid}`);
 }
 
@@ -98,6 +100,7 @@ export async function toggleEventRegistration(slug: string, fd: FormData) {
   if (!e) return;
   await db.event.update({ where: { id: e.id }, data: { regOpen: !e.regOpen } });
   refresh(slug);
+  await flash(e.regOpen ? "Registration closed." : "Registration opened.");
 }
 
 export async function deleteEvent(slug: string, fd: FormData) {
@@ -112,6 +115,7 @@ export async function deleteEvent(slug: string, fd: FormData) {
   await deleteUpload(e.bannerFileId);
   await deleteUpload(e.attachmentFileId);
   refresh(slug);
+  await flash(`Event “${e.name}” deleted.`);
   redirect(`/o/${slug}/admin/events`);
 }
 
@@ -201,6 +205,7 @@ export async function verifyEventPayment(slug: string, fd: FormData) {
   await pushEventPaid(slug, org.id, r.memberId, r.eventId);
   refresh(slug);
   revalidatePath(`/o/${slug}/admin`, "layout");
+  await flash("Payment verified and added to income.");
 }
 
 export async function rejectEventPayment(slug: string, fd: FormData) {
@@ -216,6 +221,7 @@ export async function rejectEventPayment(slug: string, fd: FormData) {
   });
   refresh(slug);
   revalidatePath(`/o/${slug}/admin`, "layout");
+  await flash("Payment reference rejected. The member has been notified.");
 }
 
 export async function undoEventPayment(slug: string, fd: FormData) {
@@ -225,6 +231,7 @@ export async function undoEventPayment(slug: string, fd: FormData) {
   await removeTransaction(org.id, r.transactionId);
   await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", mode: null, referenceNo: null, paidAt: null, verifiedBy: null, transactionId: null } });
   refresh(slug);
+  await flash("Payment undone.");
 }
 
 export async function removeRegistration(slug: string, fd: FormData) {
@@ -234,4 +241,5 @@ export async function removeRegistration(slug: string, fd: FormData) {
   await removeTransaction(org.id, r.transactionId);
   await db.eventRegistration.delete({ where: { id: r.id } });
   refresh(slug);
+  await flash("Registration removed.");
 }

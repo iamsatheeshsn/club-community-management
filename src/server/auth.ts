@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -28,6 +29,7 @@ export async function superLogin(_: ActionResult, fd: FormData): Promise<ActionR
   if (!user || !(await bcrypt.compare(f.password ?? "", user.passwordHash))) return { error: "Invalid username or password." };
   clearAttempts(key);
   await startSession("super", { uid: user.id, name: user.name });
+  await flash("Signed in successfully. Welcome back!");
   redirect("/admin/organizations");
 }
 
@@ -44,6 +46,7 @@ export async function orgLogin(slug: string, _: ActionResult, fd: FormData): Pro
   if (!orgAccessAllowed(org, todayUTC())) return { error: BLOCKED_MSG };
   clearAttempts(key);
   await startSession("org", { uid: user.id, orgId: org.id, slug, role: user.role, name: user.name }, f.remember === "on");
+  await flash("Signed in successfully. Welcome back!");
   redirect(`/o/${slug}/admin/dashboard`);
 }
 
@@ -60,23 +63,27 @@ export async function memberLogin(slug: string, _: ActionResult, fd: FormData): 
   if (!orgAccessAllowed(org, todayUTC())) return { error: BLOCKED_MSG };
   clearAttempts(key);
   await startSession("member", { uid: member.id, orgId: org.id, slug, name: member.name });
+  await flash("Signed in successfully. Welcome back!");
   redirect(member.mustChangePin ? `/o/${slug}/app/pin` : `/o/${slug}/app`);
 }
 
 export async function superLogout() {
   await endSession("super");
+  await flash("You have been signed out.");
   redirect("/admin/login");
 }
 
 export async function orgLogout() {
   const s = await getOrgSession();
   await endSession("org");
+  await flash("You have been signed out.");
   redirect(s ? `/o/${s.slug}/admin/login` : "/");
 }
 
 export async function memberLogout() {
   const s = await getMemberSession();
   await endSession("member");
+  await flash("You have been signed out.");
   redirect(s ? `/o/${s.slug}/app/login` : "/");
 }
 
@@ -140,5 +147,6 @@ export async function changeMemberPin(_: ActionResult, fd: FormData): Promise<Ac
     where: { id: s.uid, orgId: s.orgId },
     data: { pinHash: await bcrypt.hash(p.data.pin, 10), mustChangePin: false },
   });
+  await flash("Your PIN has been updated.");
   redirect(`/o/${s.slug}/app`);
 }

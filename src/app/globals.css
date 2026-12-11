@@ -210,3 +210,9 @@ body {
   10%, 30% { transform: rotate(14deg); }
   20%, 40% { transform: rotate(-14deg); }
 }
+
+@keyframes toast-timer {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+.toast-timer { animation: toast-timer linear forwards; opacity: 0.6; }

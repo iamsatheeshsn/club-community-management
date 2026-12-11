@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -87,6 +88,7 @@ export async function toggleOrgUser(slug: string, fd: FormData) {
   if (!u) return;
   await db.orgUser.update({ where: { id }, data: { isActive: !u.isActive } });
   revalidatePath(`/o/${slug}/admin/settings`);
+  await flash(u.isActive ? `${u.name} deactivated.` : `${u.name} activated.`);
 }
 
 export async function addCategory(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -110,10 +112,13 @@ export async function deleteCategory(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "settings:write");
   const id = Number(fd.get("id"));
   const kind = String(fd.get("kind"));
-  if (kind === "MEMBER") await db.memberCategory.deleteMany({ where: { id, orgId: org.id } });
-  else {
+  if (kind === "MEMBER") {
+    await db.memberCategory.deleteMany({ where: { id, orgId: org.id } });
+    await flash("Category deleted.");
+  } else {
     const used = await db.transaction.count({ where: { categoryId: id, orgId: org.id } });
     if (!used) await db.financeCategory.deleteMany({ where: { id, orgId: org.id } });
+    await flash(used ? `This category is used by ${used} finance entr${used === 1 ? "y" : "ies"} and can't be deleted.` : "Category deleted.", used ? "error" : "success");
   }
   revalidatePath(`/o/${slug}/admin/settings`);
 }

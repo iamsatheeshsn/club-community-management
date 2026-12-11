@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -59,7 +60,8 @@ export async function assignFeePlan(slug: string, fd: FormData) {
       members.map((m) => m.id),
       { title: `Membership fee due: ${plan.name}`, body: `${inr(plan.amount)} for ${fmtDate(plan.periodStart)} – ${fmtDate(plan.periodEnd)}.`, url: `/o/${slug}/app/membership`, tag: `fee-plan-${plan.id}` },
     );
-  }
+    await flash(`${plan.name} assigned to ${members.length} member${members.length === 1 ? "" : "s"}.`);
+  } else await flash("Every active member already has this fee plan.", "info");
   refresh(slug);
 }
 
@@ -105,6 +107,7 @@ export async function undoFeePayment(slug: string, fd: FormData) {
   await removeTransaction(org.id, fee.transactionId);
   await db.memberFee.update({ where: { id: fee.id }, data: { status: "PENDING", paidOn: null, mode: null, reference: null, transactionId: null } });
   refresh(slug);
+  await flash("Payment undone.");
 }
 
 export async function removeMemberFee(slug: string, fd: FormData) {
@@ -113,6 +116,7 @@ export async function removeMemberFee(slug: string, fd: FormData) {
   if (!fee || fee.status === "PAID") return;
   await db.memberFee.delete({ where: { id: fee.id } });
   refresh(slug);
+  await flash("Fee removed.");
 }
 
 /* ---------------- Contributions ---------------- */
@@ -200,4 +204,5 @@ export async function deleteContribution(slug: string, fd: FormData) {
   await removeTransaction(org.id, c.transactionId);
   await db.contribution.delete({ where: { id: c.id } });
   refresh(slug);
+  await flash("Contribution deleted.");
 }

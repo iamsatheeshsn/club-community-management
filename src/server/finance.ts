@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -62,6 +63,7 @@ export async function saveTransaction(slug: string, type: "INCOME" | "EXPENSE", 
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/finance`, "layout");
+  await flash(id ? "Entry updated." : `${type === "INCOME" ? "Income" : "Expense"} added.`);
   redirect(`/o/${slug}/admin/finance/${type === "INCOME" ? "income" : "expense"}`);
 }
 
@@ -72,4 +74,5 @@ export async function deleteTransaction(slug: string, fd: FormData) {
   await db.transaction.delete({ where: { id: t.id } });
   await deleteUpload(t.attachmentFileId);
   revalidatePath(`/o/${slug}/admin/finance`, "layout");
+  await flash("Entry deleted.");
 }

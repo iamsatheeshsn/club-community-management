@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -69,6 +70,7 @@ export async function saveNotice(slug: string, id: number | null, _: ActionResul
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/notices`);
+  await flash(v.intent === "publish" ? "Notice published." : "Draft saved.");
   redirect(`/o/${slug}/admin/notices`);
 }
 
@@ -93,16 +95,20 @@ export async function noticeAction(slug: string, fd: FormData) {
   if (op === "delete") {
     for (const a of n.attachments) await deleteUpload(a.fileId);
     await db.notice.delete({ where: { id } });
+    await flash("Notice deleted.");
   } else if (op === "duplicate") {
     const { id: _id, createdAt: _c, updatedAt: _u, attachments: _a, ...rest } = n;
     void _id; void _c; void _u; void _a;
     await db.notice.create({ data: { ...rest, title: `${n.title} (copy)`, status: "DRAFT", createdBy: user.name } });
+    await flash("Draft copy created.");
   } else if (op === "publish") {
     await db.notice.update({ where: { id }, data: { status: "PUBLISHED" } });
     await logActivity(org.id, "notice", `New notice: ${n.title}`);
     if (n.status !== "PUBLISHED") pushNotice(slug, org.id, n);
+    await flash("Notice published.");
   } else if (op === "archive") {
     await db.notice.update({ where: { id }, data: { status: "ARCHIVED" } });
+    await flash("Notice archived.");
   }
   revalidatePath(`/o/${slug}/admin/notices`);
 }
@@ -114,4 +120,5 @@ export async function removeNoticeAttachment(slug: string, fd: FormData) {
   await db.noticeAttachment.delete({ where: { id: a.id } });
   await deleteUpload(a.fileId);
   revalidatePath(`/o/${slug}/admin/notices/${a.noticeId}/edit`);
+  await flash("Attachment removed.");
 }

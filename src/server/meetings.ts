@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -111,6 +112,7 @@ export async function saveMeeting(slug: string, id: number | null, _: ActionResu
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
+  await flash(id ? "Meeting updated." : "Meeting scheduled. Invitations sent.");
   redirect(`/o/${slug}/admin/meetings/${mid}`);
 }
 
@@ -143,6 +145,7 @@ export async function saveMinutes(slug: string, id: number, _: ActionResult, fd:
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
+  await flash("Minutes saved.");
   redirect(`/o/${slug}/admin/meetings/${id}`);
 }
 
@@ -156,6 +159,7 @@ export async function setMeetingStatus(slug: string, fd: FormData) {
   if (status === "CANCELLED" && m.status !== "CANCELLED")
     queuePush(org.id, m.invitees.map((i) => i.memberId), { title: `Meeting cancelled: ${m.title}`, body: `The meeting on ${fmtDate(m.date)} at ${m.venue} has been cancelled.`, url: `/o/${slug}/app/meetings/${m.id}`, tag: `meeting-${m.id}` });
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
+  await flash(`Meeting marked ${status.toLowerCase()}.`);
 }
 
 export async function deleteMeeting(slug: string, fd: FormData) {
@@ -165,6 +169,7 @@ export async function deleteMeeting(slug: string, fd: FormData) {
   await db.meeting.delete({ where: { id: m.id } });
   for (const a of m.attachments) await deleteUpload(a.fileId);
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
+  await flash("Meeting deleted.");
   redirect(`/o/${slug}/admin/meetings`);
 }
 
@@ -175,4 +180,5 @@ export async function removeMeetingAttachment(slug: string, fd: FormData) {
   await db.meetingAttachment.delete({ where: { id: a.id } });
   await deleteUpload(a.fileId);
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
+  await flash("Attachment removed.");
 }

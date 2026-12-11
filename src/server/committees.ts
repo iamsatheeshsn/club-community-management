@@ -1,5 +1,6 @@
 "use server";
 
+import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -47,6 +48,7 @@ export async function saveCommittee(slug: string, id: number | null, _: ActionRe
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/committees`);
+  await flash(id ? "Committee updated." : "Committee created.");
   redirect(`/o/${slug}/admin/committees`);
 }
 
@@ -56,4 +58,5 @@ export async function deleteCommittee(slug: string, fd: FormData) {
   if (!c) return;
   await db.committee.delete({ where: { id: c.id } });
   revalidatePath(`/o/${slug}/admin/committees`);
+  await flash(`Committee “${c.name}” deleted.`);
 }
