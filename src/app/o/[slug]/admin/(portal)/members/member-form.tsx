@@ -44,7 +44,7 @@ export function MemberForm({
           </Field>
         );
         return (
-          <Card className="p-6">
+          <Card className="p-5">
             <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2">
               <div className="space-y-8">
                 <section>
@@ -195,7 +195,7 @@ export function MemberForm({
                 </section>
               </div>
             </div>
-            <div className="mt-8 flex justify-end gap-3 border-t border-line pt-5">
+            <div className="mt-8 flex justify-end gap-3 border-t border-line pt-4">
               <LinkButton href={cancelHref} variant="outline">
                 Cancel
               </LinkButton>

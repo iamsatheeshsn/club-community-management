@@ -47,10 +47,10 @@ export function MeetingForm({
       {(s) => {
         const fe = s?.fieldErrors ?? {};
         return (
-          <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-            <Card className="space-y-5 p-6">
+          <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+            <Card className="space-y-4 p-5">
               <h2 className="text-base font-bold">Meeting Details</h2>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Committee" error={fe.committeeId} hint={sel ? `${sel.count} committee members will be invited` : "All active members will be invited"}>
                   <Select name="committeeId" value={committee} onChange={(e) => setCommittee(e.target.value)}>
                     <option value="">General Body (all members)</option>
@@ -105,8 +105,8 @@ export function MeetingForm({
                 </div>
               </div>
             </Card>
-            <div className="space-y-6">
-              <Card className="space-y-3 p-6">
+            <div className="space-y-4">
+              <Card className="space-y-3 p-5">
                 <h2 className="text-base font-bold">Member Response</h2>
                 {MODES.map((m) => (
                   <label key={m.v} className={cn("flex cursor-pointer gap-3 rounded-xl border p-3 transition", mode === m.v ? "border-brand-500 bg-brand-50/60" : "border-line hover:bg-slate-50")}>
@@ -118,7 +118,7 @@ export function MeetingForm({
                   </label>
                 ))}
               </Card>
-              <Card className="space-y-3 p-6">
+              <Card className="space-y-3 p-5">
                 <h2 className="text-base font-bold">Attachments</h2>
                 <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" hint="PDF, DOC, XLS, JPG, PNG · Max 10 MB each" />
               </Card>

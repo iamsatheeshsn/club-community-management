@@ -60,7 +60,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
             </a>
             {write && (
               <>
-                <InlineAction action={toggleEventRegistration.bind(null, slug)} hidden={{ id: e.id }} btn={buttonClass("outline")}>
+                <InlineAction action={toggleEventRegistration.bind(null, slug)} hidden={{ id: e.id }} btn={buttonClass("outline")} confirm={e.regOpen ? "Close registration for this event? Members will no longer be able to register." : "Open registration for this event so members can register?"}>
                   {e.regOpen ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />} {e.regOpen ? "Close Registration" : "Open Registration"}
                 </InlineAction>
                 <LinkButton href={`${base}/edit`} variant="outline">
@@ -76,13 +76,13 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
           </div>
         }
       />
-      <div className="mb-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="mb-4 grid gap-4 xl:grid-cols-[1fr_380px]">
         <Card className="overflow-hidden">
           {e.bannerFileId && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={fileUrl(e.bannerFileId)!} alt="" className="h-52 w-full object-cover" />
           )}
-          <div className="space-y-4 p-6">
+          <div className="space-y-4 p-5">
             <div className="flex flex-wrap gap-2">
               <StatusPill status={phase} label={phase === "UPCOMING" ? "Registration not started" : phase === "OPEN" ? "Registration open" : undefined} />
               <Pill tone="blue">{free ? "Free event" : `${inr(e.amount)} per member`}</Pill>
@@ -115,7 +115,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
       </div>
 
       <Card>
-        <div className="px-5 pt-5">
+        <div className="px-4 pt-4">
           <h2 className="text-base font-bold">Registrations</h2>
         </div>
         <FilterBar base={base} q={search} qPlaceholder="Search member name, ID, mobile…">
@@ -133,7 +133,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
             />
           )}
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           <Table>
             <thead>
               <tr>

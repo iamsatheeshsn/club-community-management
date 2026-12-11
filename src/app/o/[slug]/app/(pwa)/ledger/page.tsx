@@ -1,5 +1,5 @@
 import { MobileTitle } from "@/components/mobile-shell";
-import { sp } from "@/components/list-tools";
+import { Pagination, paginate, sp } from "@/components/list-tools";
 import { Notice } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { fyOptions, ledgerFor } from "@/lib/finance-data";
@@ -19,39 +19,36 @@ export default async function MemberLedger({ params, searchParams }: PageProps<"
       </>
     );
   const [opts, l] = await Promise.all([fyOptions(org), ledgerFor(org, sp(q, "fy"))]);
-  const rows = [...l.rows].reverse();
+  const pg = paginate([...l.rows].reverse(), q, 15);
   return (
     <>
-      <MobileTitle title="Financial Ledger" back={`/o/${slug}/app/more`} />
-      <form className="mb-4 flex gap-2">
-        <select name="fy" defaultValue={l.fy.key} className="h-10 flex-1 rounded-xl border border-line bg-white px-3 text-sm">
-          {opts.map((o) => (
-            <option key={o.value} value={o.value}>
-              FY {o.label}
-            </option>
+      <MobileTitle title="Financial Ledger" subtitle={`Closing balance ${inr(l.totals.balance)}`} back={`/o/${slug}/app/more`}>
+        <form className="mb-2.5 flex gap-2">
+          <select name="fy" defaultValue={l.fy.key} className="h-8 flex-1 rounded-lg border-0 bg-white/95 px-2.5 text-xs font-semibold text-ink">
+            {opts.map((o) => (
+              <option key={o.value} value={o.value}>
+                FY {o.label}
+              </option>
+            ))}
+          </select>
+          <button className="h-8 rounded-lg bg-white px-3 text-xs font-bold text-navy-900">Go</button>
+        </form>
+        <div className="grid grid-cols-4 gap-1.5">
+          {[
+            ["Income", inr(l.totals.income), "text-emerald-200"],
+            ["Expense", inr(l.totals.expense), "text-rose-200"],
+            ["In Bank", inr(l.totals.bank), "text-sky-200"],
+            ["In Hand", inr(l.totals.cash), "text-amber-200"],
+          ].map(([k, v, c]) => (
+            <div key={k} className="min-w-0 rounded-lg bg-white/12 px-2 py-1.5 ring-1 ring-inset ring-white/20">
+              <div className={`text-[9px] font-bold uppercase tracking-wide ${c}`}>{k}</div>
+              <div className="truncate text-[11px] font-extrabold">{v}</div>
+            </div>
           ))}
-        </select>
-        <button className="h-10 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white">Go</button>
-      </form>
-      <div className="mb-4 grid grid-cols-2 gap-3">
-        {[
-          ["Income", inr(l.totals.income), "text-emerald-600"],
-          ["Expense", inr(l.totals.expense), "text-rose-600"],
-          ["In Bank", inr(l.totals.bank), "text-sky-700"],
-          ["In Hand", inr(l.totals.cash), "text-amber-600"],
-        ].map(([k, v, c]) => (
-          <div key={k} className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
-            <div className="text-xs text-muted">{k}</div>
-            <div className={`text-lg font-extrabold ${c}`}>{v}</div>
-          </div>
-        ))}
-      </div>
-      <div className="mb-2 flex items-center justify-between rounded-2xl bg-navy-900 px-4 py-3 text-white">
-        <span className="text-sm">Closing Balance</span>
-        <span className="text-lg font-extrabold">{inr(l.totals.balance)}</span>
-      </div>
+        </div>
+      </MobileTitle>
       <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
-        {rows.map((r) => (
+        {pg.items.map((r) => (
           <li key={r.id} className="flex items-center gap-3 p-3">
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold">{r.category.name}</div>
@@ -69,11 +66,12 @@ export default async function MemberLedger({ params, searchParams }: PageProps<"
             </div>
           </li>
         ))}
-        <li className="flex justify-between p-3 text-sm">
+        {pg.page === Math.max(1, Math.ceil(pg.total / pg.size)) && <li className="flex justify-between p-3 text-sm">
           <span className="text-muted">Opening balance · {fmtDate(l.fy.start)}</span>
           <span className="font-bold">{inr(l.totals.opening)}</span>
-        </li>
+        </li>}
       </ul>
+      <Pagination compact base={`/o/${slug}/app/ledger`} params={q} total={pg.total} page={pg.page} size={pg.size} noun="entries" />
     </>
   );
 }

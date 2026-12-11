@@ -8,14 +8,14 @@ export function StatCard({ icon, tone, label, value, trend, trendLabel, spark }:
   const up = (trend ?? 0) >= 0;
   const long = String(value).length > 9;
   return (
-    <Card className="group relative overflow-hidden p-5 pb-3 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift">
+    <Card className="group relative overflow-hidden p-4 pb-2.5 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift">
       <span className={cn("glow-orb -right-8 -top-8 h-28 w-28", TONES[tone].glow)} />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-muted">{label}</p>
-          <p className={cn("mt-1 font-extrabold tracking-tight text-ink", long ? "text-[22px]" : "text-3xl")}>{value}</p>
+          <p className="text-xs font-semibold text-muted">{label}</p>
+          <p className={cn("mt-1 font-extrabold tracking-tight text-ink", long ? "text-lg" : "text-2xl")}>{value}</p>
         </div>
-        <IconTile icon={icon} tone={tone} />
+        <IconTile icon={icon} tone={tone} size="sm" />
       </div>
       <div className="relative mt-1 flex items-end gap-3">
         {trend !== undefined ? (

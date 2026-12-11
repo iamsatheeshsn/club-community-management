@@ -20,7 +20,7 @@ export default async function MemberNotice({ params }: PageProps<"/o/[slug]/app/
   return (
     <>
       <MobileTitle title="Notice" back={`/o/${slug}/app/notices`} />
-      <article className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
+      <article className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-line/50">
         <div className="mb-2 flex items-center gap-2">
           <StatusPill status={n.priority} label={`${n.priority === "HIGH" ? "High" : n.priority === "MEDIUM" ? "Medium" : "Low"} priority`} />
           <span className="text-xs text-muted">{fmtDate(n.noticeDate, "long")}</span>

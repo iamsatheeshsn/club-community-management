@@ -43,7 +43,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/admin/su
             <input type="month" name="to" defaultValue={to} className="h-10 rounded-xl border border-line px-3 text-sm" />
           </label>
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {rows.length === 0 ? (
             <EmptyState icon={ReceiptText} title="No payments recorded" />
           ) : (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConfirmForm } from "@/components/form";
 import { BadgeCheck, BookOpen, CalendarClock, ChevronRight, KeyRound, LogOut, Users, UsersRound, Wallet } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
 import { requireMember } from "@/lib/auth/session";
@@ -32,14 +33,14 @@ export default async function More({ params }: PageProps<"/o/[slug]/app/more">) 
             <ChevronRight className="h-4 w-4 text-muted" />
           </Link>
         ))}
-        <form action={memberLogout}>
+        <ConfirmForm action={memberLogout} title="Log out?" message="You will need your mobile number and PIN to sign in again." confirmLabel="Log out" tone="primary">
           <button className="flex w-full items-center gap-3 p-4 text-left">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
               <LogOut className="h-5 w-5" />
             </span>
             <span className="flex-1 text-sm font-semibold text-rose-600">Logout</span>
           </button>
-        </form>
+        </ConfirmForm>
       </div>
     </>
   );

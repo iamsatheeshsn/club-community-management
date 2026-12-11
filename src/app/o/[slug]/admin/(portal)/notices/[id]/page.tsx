@@ -20,7 +20,7 @@ export default async function NoticeViewPage({ params }: PageProps<"/o/[slug]/ad
         back={{ href: `/o/${slug}/admin/notices`, label: "Notices & Announcements" }}
         actions={can("notices:write") && <LinkButton href={`/o/${slug}/admin/notices/${n.id}/edit`}><Pencil className="h-4 w-4" /> Edit</LinkButton>}
       />
-      <Card className="max-w-3xl p-6">
+      <Card className="max-w-3xl p-5">
         <div className="flex flex-wrap items-start justify-between gap-3 border-l-4 border-brand-600 pl-4">
           <h2 className="text-xl font-bold">{n.title}</h2>
           <div className="flex gap-2">
@@ -34,9 +34,9 @@ export default async function NoticeViewPage({ params }: PageProps<"/o/[slug]/ad
           <p>Valid: <b className="text-ink">{fmtDate(n.validFrom)} – {fmtDate(n.validTo)}</b></p>
           <p>Publish to: <b className="text-ink">{audienceLabel(audiences, n.audienceType, n.audienceRefId)}</b></p>
         </div>
-        <div className="prose-notice mt-6 border-t border-line pt-5 text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: n.bodyHtml }} />
+        <div className="prose-notice mt-4 border-t border-line pt-4 text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: n.bodyHtml }} />
         {files.length > 0 && (
-          <div className="mt-6 rounded-2xl bg-brand-50/60 p-4">
+          <div className="mt-4 rounded-2xl bg-brand-50/60 p-4">
             <p className="mb-2 text-sm font-bold">Attachments ({files.length})</p>
             {files.map((f) => (
               <a key={f.id} href={`/api/files/${f.id}?download=1`} className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-sm hover:bg-slate-50">

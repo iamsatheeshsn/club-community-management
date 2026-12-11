@@ -32,7 +32,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card>
         <FilterBar base={`/o/${slug}/admin/finance`}>
           <FilterSelect name="fy" label="Financial Year" value={l.fy.key} options={opts} />
@@ -48,15 +48,15 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
       </div>
       <Card>
         <CardHeader title={`Monthly Overview · FY ${l.fy.label}`} />
-        <div className="p-5">
+        <div className="p-4">
           <IncomeExpenseBars data={monthly} />
         </div>
       </Card>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {(["INCOME", "EXPENSE"] as const).map((t) => (
           <Card key={t}>
             <CardHeader title={t === "INCOME" ? "Income by Category" : "Expense by Category"} />
-            <ul className="space-y-3 p-5">
+            <ul className="space-y-3 p-4">
               {byCat(t).length === 0 && <li className="text-sm text-muted">No records in this year.</li>}
               {byCat(t).map((c) => (
                 <li key={c.name}>

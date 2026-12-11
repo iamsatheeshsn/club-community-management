@@ -12,7 +12,7 @@ export default async function SuperLayout({ children }: LayoutProps<"/admin">) {
     { href: "/admin/settings", label: "Settings", icon: "settings", section: "Admin" },
   ];
   return (
-    <AdminShell nav={nav} brand={{ name: APP_NAME }} user={{ name: s.name, role: "SaaS Admin", href: "/admin/settings" }} logout={superLogout}>
+    <AdminShell theme="platform" nav={nav} brand={{ name: APP_NAME }} user={{ name: s.name, role: "SaaS Admin", href: "/admin/settings" }} logout={superLogout}>
       {children}
     </AdminShell>
   );

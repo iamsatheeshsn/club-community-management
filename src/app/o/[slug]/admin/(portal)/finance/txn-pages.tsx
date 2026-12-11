@@ -49,7 +49,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
   const count = sums.reduce((x, s) => x + s._count, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={inc ? TrendingUp : TrendingDown} tone={inc ? "green" : "rose"} label={inc ? "Total Income" : "Total Expense"} value={inr(sum())} sub={`FY ${fy.label}`} />
         <MiniStat icon={Receipt} tone="violet" label="Entries" value={count} />
@@ -85,7 +85,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
             options={[{ value: "", label: "All Modes" }, ...["CASH", "UPI", "GPAY", "BANK", "CHEQUE"].map((m) => ({ value: m, label: payModeLabel(m) }))]}
           />
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {rows.length === 0 ? (
             <EmptyState icon={Receipt} title={`No ${inc ? "income" : "expense"} records`} text="Try a different financial year or filter." />
           ) : (

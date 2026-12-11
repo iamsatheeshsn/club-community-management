@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, Send, Trash2 } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/form";
+import { ActionForm, SubmitButton, ConfirmForm } from "@/components/form";
 import { FilesDrop } from "@/components/client-bits";
 import { RichText } from "@/components/rich-text";
 import { Card, Field, Input, LinkButton, Select } from "@/components/ui";
@@ -39,8 +39,8 @@ export function NoticeForm({
         {(state) => {
           const fe = state?.fieldErrors ?? {};
           return (
-            <Card className="space-y-5 p-6">
-              <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
+            <Card className="space-y-4 p-5">
+              <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
                 <Field label="Title" required error={fe.title}>
                   <Input name="title" required defaultValue={values.title} placeholder="Enter notice title" />
                 </Field>
@@ -52,7 +52,7 @@ export function NoticeForm({
                   </Select>
                 </Field>
               </div>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Field label="Notice Date" required error={fe.noticeDate}>
                   <Input name="noticeDate" type="date" required defaultValue={values.noticeDate} />
                 </Field>
@@ -69,7 +69,7 @@ export function NoticeForm({
               <Field label="Notice Details" required error={fe.bodyHtml}>
                 <RichText name="bodyHtml" defaultValue={values.bodyHtml} placeholder="Enter notice details…" />
               </Field>
-              <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
+              <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
                 <Field label="Attachments (Optional)">
                   <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" hint="PDF, DOC, DOCX, XLS, XLSX, JPG, PNG · Max 10 MB per file" />
                 </Field>
@@ -83,7 +83,7 @@ export function NoticeForm({
                   </Select>
                 </Field>
               </div>
-              <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-5">
+              <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-4">
                 <LinkButton href={cancelHref} variant="outline">
                   Cancel
                 </LinkButton>
@@ -99,7 +99,7 @@ export function NoticeForm({
         }}
       </ActionForm>
       {attachments && attachments.length > 0 && (
-        <Card className="mt-4 p-5">
+        <Card className="mt-4 p-4">
           <p className="mb-3 text-sm font-bold">Current Attachments</p>
           <ul className="space-y-2">
             {attachments.map((a) => (
@@ -108,12 +108,12 @@ export function NoticeForm({
                   <FileText className="h-4 w-4" /> {a.name}
                 </a>
                 {removeAttachment && (
-                  <form action={removeAttachment} onSubmit={(e) => !confirm("Remove this attachment?") && e.preventDefault()}>
+                  <ConfirmForm action={removeAttachment} message={`Remove the attachment “${a.name}”? This cannot be undone.`}>
                     <input type="hidden" name="id" value={a.id} />
                     <button className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50" title="Remove">
                       <Trash2 className="h-4 w-4" />
                     </button>
-                  </form>
+                  </ConfirmForm>
                 )}
               </li>
             ))}

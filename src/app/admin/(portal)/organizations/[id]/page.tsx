@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Pagination, paginate } from "@/components/list-tools";
 import { notFound } from "next/navigation";
 import { ExternalLink, KeyRound, Pencil, Smartphone } from "lucide-react";
 import { BrandMark } from "@/components/admin-shell";
@@ -12,8 +13,9 @@ import { ROLE_LABELS, type OrgRoleName } from "@/lib/permissions";
 import { fileUrl } from "@/lib/storage";
 import { resetOrgUserPassword } from "@/server/super";
 
-export default async function OrgDetailPage({ params }: PageProps<"/admin/organizations/[id]">) {
+export default async function OrgDetailPage({ params, searchParams }: PageProps<"/admin/organizations/[id]">) {
   const { id } = await params;
+  const q = await searchParams;
   const org = await db.organization.findUnique({
     where: { id: Number(id) || 0 },
     include: { users: { orderBy: { id: "asc" } }, subscriptionPayments: true, _count: { select: { members: true, events: true, notices: true } } },
@@ -24,6 +26,8 @@ export default async function OrgDetailPage({ params }: PageProps<"/admin/organi
   const paid = new Map(org.subscriptionPayments.map((p) => [p.month.getTime(), p]));
   const months = billingMonths(org.startDate, org.endDate).filter((m) => m <= today || paid.has(m.getTime()));
   const totalPaid = org.subscriptionPayments.reduce((a, p) => a + Number(p.amount), 0);
+  const pgM = paginate(months.slice().reverse(), q, 12, "mpage");
+  const pgU = paginate(org.users, q, 5, "upage");
 
   return (
     <>
@@ -37,9 +41,9 @@ export default async function OrgDetailPage({ params }: PageProps<"/admin/organi
           </LinkButton>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="p-6 xl:col-span-2">
-          <div className="mb-6 flex items-center gap-4">
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card className="p-5 xl:col-span-2">
+          <div className="mb-4 flex items-center gap-4">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">
               <BrandMark logo={fileUrl(org.logoFileId)} />
             </div>
@@ -60,7 +64,7 @@ export default async function OrgDetailPage({ params }: PageProps<"/admin/organi
               ["Created", fmtDate(org.createdAt)],
             ]}
           />
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-3">
             <Link href={`/o/${org.slug}/admin/login`} target="_blank" className="inline-flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100">
               <ExternalLink className="h-4 w-4" /> Admin portal: /o/{org.slug}/admin
             </Link>
@@ -71,8 +75,8 @@ export default async function OrgDetailPage({ params }: PageProps<"/admin/organi
         </Card>
         <Card>
           <CardHeader title="Admin Users" />
-          <ul className="divide-y divide-line p-5 pt-3">
-            {org.users.map((u) => (
+          <ul className="divide-y divide-line p-4 pt-3">
+            {pgU.items.map((u) => (
               <li key={u.id} className="flex items-center justify-between gap-3 py-3">
                 <div>
                   <p className="text-sm font-semibold">{u.name}</p>
@@ -93,11 +97,12 @@ export default async function OrgDetailPage({ params }: PageProps<"/admin/organi
               </li>
             ))}
           </ul>
+          <Pagination base={`/admin/organizations/${org.id}`} params={q} total={pgU.total} page={pgU.page} size={pgU.size} param="upage" noun="users" />
         </Card>
       </div>
-      <Card className="mt-6">
+      <Card className="mt-4">
         <CardHeader title="Subscription Months" action={<Link href={`/admin/subscriptions/history?org=${org.id}`} className="text-sm font-semibold text-brand-600">Payment history →</Link>} />
-        <div className="p-5">
+        <div className="p-4">
           <Table>
             <thead>
               <tr>
@@ -109,10 +114,7 @@ export default async function OrgDetailPage({ params }: PageProps<"/admin/organi
               </tr>
             </thead>
             <tbody>
-              {months
-                .slice()
-                .reverse()
-                .map((m) => {
+              {pgM.items.map((m) => {
                   const p = paid.get(m.getTime());
                   return (
                     <tr key={m.getTime()}>
@@ -129,6 +131,7 @@ export default async function OrgDetailPage({ params }: PageProps<"/admin/organi
             </tbody>
           </Table>
         </div>
+        <Pagination base={`/admin/organizations/${org.id}`} params={q} total={pgM.total} page={pgM.page} size={pgM.size} param="mpage" noun="months" />
       </Card>
     </>
   );

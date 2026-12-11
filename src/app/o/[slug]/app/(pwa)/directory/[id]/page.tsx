@@ -36,7 +36,7 @@ export default async function DirectoryMember({ params }: PageProps<"/o/[slug]/a
   return (
     <>
       <MobileTitle title="Member Profile" back={`/o/${slug}/app/directory`} />
-      <div className="flex flex-col items-center rounded-3xl bg-white p-6 text-center shadow-card ring-1 ring-line/50">
+      <div className="flex flex-col items-center rounded-3xl bg-white p-5 text-center shadow-card ring-1 ring-line/50">
         <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={88} />
         <h2 className="mt-3 text-lg font-bold text-navy-900">{m.name}</h2>
         {m.committeeRoles.length > 0 && <p className="text-xs font-semibold text-brand-600">{m.committeeRoles.map((r) => `${r.designation}, ${r.committee.name}`).join(" · ")}</p>}
@@ -58,7 +58,7 @@ export default async function DirectoryMember({ params }: PageProps<"/o/[slug]/a
           )}
         </div>
       </div>
-      <dl className="mt-4 divide-y divide-line rounded-3xl bg-white px-5 shadow-card ring-1 ring-line/50">
+      <dl className="mt-4 divide-y divide-line rounded-3xl bg-white px-4 shadow-card ring-1 ring-line/50">
         {rows
           .filter(([, v]) => v !== null && v !== undefined && v !== "")
           .map(([k, v]) => (

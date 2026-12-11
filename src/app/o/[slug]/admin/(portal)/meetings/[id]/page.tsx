@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { CalendarDays, CheckCircle2, CircleHelp, Clock, Eye, FileText, MapPin, NotebookPen, Pencil, Printer, Trash2, Users, XCircle } from "lucide-react";
 import { PrintButton } from "@/components/client-bits";
 import { InlineAction } from "@/components/form";
-import { Tabs, sp } from "@/components/list-tools";
+import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { Avatar, Card, CardHeader, LinkButton, MiniStat, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -36,6 +36,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
   const list =
     tab === "accepted" ? by("ACCEPTED") : tab === "rejected" ? by("REJECTED") : tab === "tentative" ? by("TENTATIVE") : tab === "pending" ? by(null) : tab === "attended" ? m.invitees.filter((i) => i.attended) : m.invitees;
   const tentative = m.responseMode === "ACCEPT_REJECT_TENTATIVE";
+  const pg = paginate(list, q, 10);
 
   return (
     <>
@@ -61,9 +62,9 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
           </div>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-        <div className="space-y-6">
-          <Card className="p-6">
+      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+        <div className="space-y-4">
+          <Card className="p-5">
             <div className="flex flex-wrap items-center gap-3">
               <StatusPill status={m.status} />
               <Pill tone="blue">{m.responseMode === "NONE" ? "No response needed" : tentative ? "Accept / Reject / Tentative" : "Accept / Reject"}</Pill>
@@ -84,7 +85,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
 
           <Card>
             <CardHeader title="Agendas & Resolutions" />
-            <ol className="space-y-3 p-5">
+            <ol className="space-y-3 p-4">
               {m.agendas.map((a) => (
                 <li key={a.id} className="rounded-xl border border-line p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -98,7 +99,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
               ))}
             </ol>
             {m.discussionPoints && (
-              <div className="border-t border-line p-5">
+              <div className="border-t border-line p-4">
                 <h3 className="mb-2 text-sm font-bold">Discussion Points</h3>
                 <p className="whitespace-pre-line text-sm text-muted">{m.discussionPoints}</p>
               </div>
@@ -106,7 +107,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
           </Card>
 
           <Card>
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
               <h2 className="text-base font-bold">Invitees</h2>
               <div className="no-print">
                 <Tabs
@@ -125,7 +126,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
                 />
               </div>
             </div>
-            <div className="p-5">
+            <div className="p-4">
               <Table>
                 <thead>
                   <tr>
@@ -138,7 +139,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
                   </tr>
                 </thead>
                 <tbody>
-                  {list.map((i) => (
+                  {pg.items.map((i) => (
                     <tr key={i.id}>
                       <Td>
                         <div className="flex items-center gap-3">
@@ -165,11 +166,12 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
                   )}
                 </tbody>
               </Table>
+            <Pagination base={base} params={q} total={pg.total} page={pg.page} size={pg.size} noun="invitees" />
             </div>
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <MiniStat icon={Users} tone="blue" label="Invited" value={m.invitees.length} />
             {m.responseMode !== "NONE" && <MiniStat icon={CheckCircle2} tone="green" label="Accepted" value={by("ACCEPTED").length} />}
@@ -179,7 +181,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
           </div>
           <Card>
             <CardHeader title="Attachments" />
-            <ul className="space-y-2 p-5">
+            <ul className="space-y-2 p-4">
               {files.length === 0 && <li className="text-sm text-muted">No attachments.</li>}
               {m.attachments.map((a) => {
                 const f = files.find((x) => x.id === a.fileId);
@@ -201,7 +203,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
             </ul>
           </Card>
           {write && (
-            <Card className="no-print p-5">
+            <Card className="no-print p-4">
               <InlineAction action={deleteMeeting.bind(null, slug)} hidden={{ id: m.id }} confirm="Delete this meeting with its agendas, responses and attachments?" btn="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:underline">
                 <Trash2 className="h-4 w-4" /> Delete meeting
               </InlineAction>

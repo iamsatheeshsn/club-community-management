@@ -22,7 +22,7 @@ export function ProfileForm({
       {(state) => {
         const fe = state?.fieldErrors ?? {};
         return (
-          <fieldset disabled={readOnly} className="grid gap-6 lg:grid-cols-2">
+          <fieldset disabled={readOnly} className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-4">
               <Field label="Organization Name" required error={fe.name}>
                 <Input name="name" defaultValue={v.name} required />

@@ -31,9 +31,9 @@ export function MinutesForm({
     });
   return (
     <ActionForm action={action}>
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-        <div className="space-y-6">
-          <Card className="space-y-5 p-6">
+      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+        <div className="space-y-4">
+          <Card className="space-y-4 p-5">
             <h2 className="text-base font-bold">Agendas & Resolutions</h2>
             {agendas.map((a) => (
               <div key={a.id} className="rounded-xl border border-line p-4">
@@ -51,7 +51,7 @@ export function MinutesForm({
               </div>
             ))}
           </Card>
-          <Card className="space-y-4 p-6">
+          <Card className="space-y-4 p-5">
             <Field label="Discussion Points">
               <Textarea name="discussionPoints" defaultValue={discussionPoints} className="min-h-[140px]" placeholder="Key points discussed, action items, owners…" />
             </Field>
@@ -60,8 +60,8 @@ export function MinutesForm({
             </Field>
           </Card>
         </div>
-        <div className="space-y-6">
-          <Card className="space-y-4 p-6">
+        <div className="space-y-4">
+          <Card className="space-y-4 p-5">
             <Field label="Meeting Status" required>
               <Select name="status" defaultValue={status === "SCHEDULED" ? "COMPLETED" : status}>
                 <option value="SCHEDULED">Scheduled</option>
@@ -76,7 +76,7 @@ export function MinutesForm({
               <SubmitButton>Save Minutes</SubmitButton>
             </div>
           </Card>
-          <Card className="p-6">
+          <Card className="p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-base font-bold">Attendance</h2>
               <span className="text-xs font-semibold text-muted">

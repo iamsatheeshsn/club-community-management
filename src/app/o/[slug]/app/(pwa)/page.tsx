@@ -37,29 +37,29 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
   const valid = member.status === "ACTIVE" && (!member.validTill || member.validTill >= today);
 
   return (
-    <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-navy-950 via-brand-700 to-violet-600 p-5 text-white shadow-xl shadow-brand-900/25">
+    <div className="space-y-4">
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-navy-950 via-brand-700 to-violet-600 p-4 text-white shadow-xl shadow-brand-900/25">
         <div className="bg-dots-white absolute inset-0 opacity-60 [mask-image:linear-gradient(135deg,black,transparent_70%)]" />
         <span className="glow-orb -right-10 -top-10 h-40 w-40 bg-sky-400/40" />
         <span className="glow-orb -bottom-16 left-6 h-36 w-36 bg-fuchsia-500/30" />
         <div className="relative flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-100/80">Membership Card</span>
+          <span className="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.16em] text-blue-100/80">{org.name}</span>
           <span className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${valid ? "bg-emerald-400/90 text-emerald-950" : "bg-rose-400/90 text-rose-950"}`}>
             <span className="h-1.5 w-1.5 rounded-full bg-current" /> {valid ? "ACTIVE" : member.status}
           </span>
         </div>
-        <div className="relative mt-4 flex items-center gap-4">
-          <Avatar src={fileUrl(member.photoFileId)} name={member.name} size={64} className="shadow-lg ring-4 ring-white/25" />
+        <div className="relative mt-3 flex items-center gap-3">
+          <Avatar src={fileUrl(member.photoFileId)} name={member.name} size={52} className="shadow-lg ring-4 ring-white/25" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-blue-100">Welcome back,</p>
-            <h1 className="truncate text-xl font-extrabold tracking-tight">{member.name}</h1>
+            <p className="text-[11px] text-blue-100">{org.tagline ? org.tagline : "Welcome back,"}</p>
+            <h1 className="truncate text-lg font-extrabold tracking-tight">{member.name}</h1>
             {category && <span className="mt-1 inline-block rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ring-white/20">{category.name}</span>}
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} alt="Member QR code" className="h-20 w-20 rounded-2xl bg-white p-1.5 shadow-lg" />
+          <img src={qr} alt="Member QR code" className="h-16 w-16 rounded-xl bg-white p-1 shadow-lg" />
         </div>
-        <div className="relative mt-4 flex items-end justify-between border-t border-white/15 pt-3">
-          <div>
+        <div className="relative mt-3 flex items-end justify-between border-t border-white/15 pt-2.5">
+                    <div>
             <p className="text-[10px] uppercase tracking-wider text-blue-100/70">Member ID</p>
             <p className="font-mono text-sm font-bold tracking-widest">{member.membershipCode}</p>
           </div>
@@ -87,27 +87,13 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
         </Link>
       )}
 
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 p-5 text-white shadow-lg shadow-sky-600/20">
-        <div className="bg-grid-white absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent)]" />
-        <span className="glow-orb -right-6 -bottom-10 h-32 w-32 bg-white/25" />
-        {org.bannerFileId && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={fileUrl(org.bannerFileId)!} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
-        )}
-        <div className="relative">
-          <p className="text-xs font-semibold uppercase tracking-wider text-sky-100">Your Club</p>
-          <h2 className="mt-1 text-xl font-extrabold">{org.name}</h2>
-          <p className="mt-1 text-sm text-sky-50">{org.tagline || "Stronger together — a vibrant community."}</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {TILES.map((t) => (
-          <Link key={t.href} href={`${base}/${t.href}`} className="flex flex-col items-center gap-2 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50 transition active:scale-95">
-            <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${t.cls}`}>
-              <t.icon className="h-6 w-6" />
+          <Link key={t.href} href={`${base}/${t.href}`} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/90 p-2.5 shadow-card ring-1 ring-line/50 backdrop-blur transition active:scale-95">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${t.cls}`}>
+              <t.icon className="h-[18px] w-[18px]" />
             </span>
-            <span className="text-xs font-semibold text-navy-900">{t.label}</span>
+            <span className="text-[11px] font-semibold text-navy-900">{t.label}</span>
           </Link>
         ))}
       </div>
@@ -120,7 +106,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
           </Link>
         </div>
         <div className="space-y-3">
-          {events.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-muted">No upcoming events.</p>}
+          {events.length === 0 && <p className="rounded-2xl bg-white p-3 text-sm text-muted">No upcoming events.</p>}
           {events.map((e) => {
             const reg = e.registrations[0];
             const open = eventPhase(e, today) === "OPEN";
@@ -128,10 +114,10 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
               <Link key={e.id} href={`${base}/events/${e.id}`} className="flex gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50 transition active:scale-[0.98]">
                 {e.bannerFileId ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={fileUrl(e.bannerFileId)!} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+                  <img src={fileUrl(e.bannerFileId)!} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                 ) : (
-                  <span className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-md shadow-brand-500/30">
-                    <span className="text-2xl font-extrabold leading-none">{e.fromDate.getUTCDate()}</span>
+                  <span className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-md shadow-brand-500/30">
+                    <span className="text-xl font-extrabold leading-none">{e.fromDate.getUTCDate()}</span>
                     <span className="text-[11px] font-semibold uppercase text-blue-100">{e.fromDate.toLocaleString("en-IN", { month: "short", timeZone: "UTC" })}</span>
                   </span>
                 )}
@@ -162,7 +148,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
         </div>
       </section>
 
-      <Link href={`${base}/payments`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
+      <Link href={`${base}/payments`} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
           <CreditCard className="h-5 w-5" />
         </span>

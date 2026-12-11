@@ -1,6 +1,6 @@
 import { Download, Printer } from "lucide-react";
 import { PrintButton } from "@/components/client-bits";
-import { FilterBar, FilterSelect, sp } from "@/components/list-tools";
+import { FilterBar, FilterSelect, sp, Pagination, paginate } from "@/components/list-tools";
 import { Card, CardHeader, PageHeader, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -35,6 +35,8 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
     for (const r of l.rows) if (r.type === type) m.set(r.category.name, (m.get(r.category.name) ?? 0) + toNum(r.amount));
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   };
+  const pgE = paginate(events, q, 6, "epage");
+  const pgM = paginate(meetings, q, 6, "mpage");
   const inc = catTotals("INCOME");
   const exp = catTotals("EXPENSE");
   const fee = (planId: number, s: string) => feeGroups.find((g) => g.feePlanId === planId && g.status === s);
@@ -67,16 +69,16 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
           </div>
         }
       />
-      <Card className="no-print mb-6 pb-5">
+      <Card className="no-print mb-4 pb-4">
         <FilterBar base={`/o/${slug}/admin/reports`}>
           <FilterSelect name="fy" label="Financial Year" value={fy.key} options={opts} />
         </FilterBar>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader title="Income vs Expense by Category" />
-          <div className="p-5">
+          <div className="p-4">
             {(() => {
               const max = Math.max(1, ...inc.map(([, v]) => v), ...exp.map(([, v]) => v));
               const bar = (rows: [string, number][], cls: string, sign: string) =>
@@ -95,7 +97,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
                   </li>
                 ));
               return (
-                <div className="space-y-5">
+                <div className="space-y-4">
                   <div>
                     <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-emerald-700">Income</h3>
                     <ul className="space-y-2.5">{inc.length ? bar(inc, "bg-gradient-to-r from-emerald-400 to-teal-600", "+") : <li className="text-sm text-muted">No income.</li>}</ul>
@@ -111,7 +113,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
         </Card>
         <Card>
           <CardHeader title="Summary" />
-          <div className="p-5">
+          <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <tbody>
                 <tr>
@@ -149,7 +151,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
 
         <Card>
           <CardHeader title="Membership Fee Collection" />
-          <div className="p-5">
+          <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <thead>
                 <tr>
@@ -189,7 +191,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
 
         <Card>
           <CardHeader title="Event Collection" />
-          <div className="p-5">
+          <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <thead>
                 <tr>
@@ -201,7 +203,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
                 </tr>
               </thead>
               <tbody>
-                {events.map((e) => {
+                {pgE.items.map((e) => {
                   const paid = reg(e.id, "PAID");
                   return (
                     <tr key={e.id}>
@@ -226,11 +228,12 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
               </tbody>
             </Table>
           </div>
+          <Pagination base={`/o/${slug}/admin/reports`} params={q} total={pgE.total} page={pgE.page} size={pgE.size} param="epage" noun="events" />
         </Card>
 
         <Card>
           <CardHeader title="Members by Category" />
-          <div className="p-5">
+          <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <thead>
                 <tr>
@@ -258,7 +261,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
 
         <Card>
           <CardHeader title="Meeting Attendance" />
-          <div className="p-5">
+          <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <thead>
                 <tr>
@@ -269,7 +272,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
                 </tr>
               </thead>
               <tbody>
-                {meetings.map((m) => (
+                {pgM.items.map((m) => (
                   <tr key={m.id}>
                     <Td>
                       <div className="font-medium">{m.title}</div>
@@ -295,6 +298,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
               </tbody>
             </Table>
           </div>
+          <Pagination base={`/o/${slug}/admin/reports`} params={q} total={pgM.total} page={pgM.page} size={pgM.size} param="mpage" noun="meetings" />
         </Card>
       </div>
     </>

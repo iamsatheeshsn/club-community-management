@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarClock, ChevronDown, Clock, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { InlineAction } from "@/components/form";
-import { Tabs } from "@/components/list-tools";
+import { Tabs, Pagination, paginate } from "@/components/list-tools";
 import { Avatar, Card, CardHeader, EmptyState, IconTile, LinkButton, PageHeader, Pill } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -11,8 +11,9 @@ import { deleteCommittee } from "@/server/committees";
 
 export const metadata = { title: "Committees" };
 
-export default async function CommitteesPage({ params }: PageProps<"/o/[slug]/admin/committees">) {
+export default async function CommitteesPage({ params, searchParams }: PageProps<"/o/[slug]/admin/committees">) {
   const { slug } = await params;
+  const q = await searchParams;
   const { org, can } = await requireOrgAdmin(slug);
   const base = `/o/${slug}/admin`;
   const today = todayUTC();
@@ -25,6 +26,7 @@ export default async function CommitteesPage({ params }: PageProps<"/o/[slug]/ad
     db.meeting.findMany({ where: { orgId: org.id, status: "SCHEDULED", date: { gte: today } }, include: { committee: true, _count: { select: { invitees: true } } }, orderBy: [{ date: "asc" }, { startTime: "asc" }], take: 4 }),
   ]);
   const write = can("committees:write");
+  const pg = paginate(committees, q, 6);
 
   return (
     <>
@@ -37,29 +39,27 @@ export default async function CommitteesPage({ params }: PageProps<"/o/[slug]/ad
               <Plus className="h-4 w-4" /> Add Committee
             </LinkButton>
           )
-        }
-      />
-      <div className="mb-5">
+        }>
         <Tabs
           items={[
             { href: `${base}/committees`, label: "Committees", active: true, count: committees.length },
             { href: `${base}/meetings`, label: "Meetings", active: false },
           ]}
         />
-      </div>
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      </PageHeader>
+      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
         <div className="space-y-4">
           {committees.length === 0 && (
             <Card>
               <EmptyState icon={Users} title="No committees yet" text="Create committees like Executive, Sports or Cultural and add members with designations." />
             </Card>
           )}
-          {committees.map((c, idx) => {
+          {pg.items.map((c, idx) => {
             const active = c.isActive && c.toDate >= today;
             return (
               <Card key={c.id} className="overflow-hidden">
                 <details open={idx < 2} className="group">
-                  <summary className="flex cursor-pointer list-none items-center gap-4 p-5">
+                  <summary className="flex cursor-pointer list-none items-center gap-4 p-4">
                     <IconTile icon={Users} tone={(["blue", "violet", "green", "amber", "rose", "sky"] as const)[idx % 6]} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -78,7 +78,7 @@ export default async function CommitteesPage({ params }: PageProps<"/o/[slug]/ad
                     </div>
                     <ChevronDown className="h-5 w-5 text-muted transition group-open:rotate-180" />
                   </summary>
-                  <div className="border-t border-line px-5 pb-5 pt-4">
+                  <div className="border-t border-line px-4 pb-4 pt-4">
                     {c.description && <p className="mb-4 text-sm text-muted">{c.description}</p>}
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {c.members.map((m) => (
@@ -109,10 +109,15 @@ export default async function CommitteesPage({ params }: PageProps<"/o/[slug]/ad
               </Card>
             );
           })}
+          {pg.total > pg.size && (
+            <Card>
+              <Pagination base={`${base}/committees`} params={q} total={pg.total} page={pg.page} size={pg.size} noun="committees" />
+            </Card>
+          )}
         </div>
         <Card className="h-fit">
           <CardHeader title="Next Meetings" action={<Link href={`${base}/meetings`} className="text-sm font-semibold text-brand-600">View all</Link>} />
-          <div className="space-y-3 p-5">
+          <div className="space-y-3 p-4">
             {upcoming.length === 0 && <p className="text-sm text-muted">No upcoming meetings.</p>}
             {upcoming.map((m) => (
               <Link key={m.id} href={`${base}/meetings/${m.id}`} className="block rounded-xl bg-gradient-to-br from-brand-50 to-white p-4 ring-1 ring-brand-100 hover:ring-brand-300">

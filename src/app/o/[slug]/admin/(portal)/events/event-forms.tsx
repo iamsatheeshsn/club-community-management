@@ -31,10 +31,10 @@ export function EventForm({ action, values, bannerUrl, attachmentUrl, cancelHref
       {(s) => {
         const fe = s?.fieldErrors ?? {};
         return (
-          <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-            <Card className="space-y-5 p-6">
+          <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+            <Card className="space-y-4 p-5">
               <h2 className="text-base font-bold">Event Details</h2>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Event Name" required error={fe.name}>
                   <Input name="name" defaultValue={values.name} placeholder="Annual Sports Meet" required />
                 </Field>
@@ -77,12 +77,12 @@ export function EventForm({ action, values, bannerUrl, attachmentUrl, cancelHref
                 <input type="checkbox" name="regOpen" defaultChecked={values.regOpen ?? true} className="h-4 w-4 accent-brand-600" /> Registration open
               </label>
             </Card>
-            <div className="space-y-6">
-              <Card className="space-y-3 p-6">
+            <div className="space-y-4">
+              <Card className="space-y-3 p-5">
                 <h2 className="text-base font-bold">Event Banner</h2>
                 <ImageDrop name="banner" current={bannerUrl} />
               </Card>
-              <Card className="space-y-3 p-6">
+              <Card className="space-y-3 p-5">
                 <h2 className="text-base font-bold">Attachment</h2>
                 <FilesDrop name="attachment" accept=".pdf,.jpg,.jpeg,.png" hint="Brochure / rules · PDF, JPG, PNG · Max 5 MB" />
                 {attachmentUrl && (

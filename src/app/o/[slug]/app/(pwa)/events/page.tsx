@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
-import { Tabs, sp } from "@/components/list-tools";
+import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { Pill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -24,10 +24,10 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
     include: { registrations: { where: { memberId: member.id } }, _count: { select: { registrations: true } } },
     take: 50,
   });
+  const pgEvents = paginate(events, q, 6);
   return (
     <>
-      <MobileTitle title="Events" />
-      <div className="mb-4">
+      <MobileTitle title="Events">
         <Tabs
           items={[
             { href: base, label: "Upcoming", active: tab === "upcoming" },
@@ -35,10 +35,10 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
             { href: `${base}?tab=past`, label: "Past", active: tab === "past" },
           ]}
         />
-      </div>
+      </MobileTitle>
       <div className="space-y-4">
-        {events.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">No events here.</p>}
-        {events.map((e) => {
+        {events.length === 0 && <p className="rounded-2xl bg-white p-5 text-center text-sm text-muted">No events here.</p>}
+        {pgEvents.items.map((e) => {
           const reg = e.registrations[0];
           const ph = eventPhase(e, today);
           return (
@@ -88,6 +88,7 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
           );
         })}
       </div>
+      <Pagination compact base={`/o/${slug}/app/events`} params={q} total={pgEvents.total} page={pgEvents.page} size={pgEvents.size} noun="events" />
     </>
   );
 }

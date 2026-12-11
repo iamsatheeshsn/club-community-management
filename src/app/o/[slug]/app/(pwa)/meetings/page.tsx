@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, ChevronRight, Clock, MapPin } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
-import { Tabs, sp } from "@/components/list-tools";
+import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -31,14 +31,16 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
     const list = meetings
       .map((m) => ({ m, items: m.agendas.filter((a) => resolutionVisible(a.visibility, m.committeeId, mine, m.invitees.length > 0)) }))
       .filter((x) => x.items.length);
-    return (
+    const pgList = paginate(list, q, 6);
+  return (
       <>
-        <MobileTitle title="Meetings" back={`/o/${slug}/app/more`} />
-        <MeetingTabs base={base} tab={tab} />
+        <MobileTitle title="Meetings" back={`/o/${slug}/app/more`}>
+          <MeetingTabs base={base} tab={tab} />
+        </MobileTitle>
         <div className="space-y-3">
-          {list.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">No resolutions shared with you yet.</p>}
-          {list.map(({ m, items }) => (
-            <div key={m.id} className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
+          {list.length === 0 && <p className="rounded-2xl bg-white p-5 text-center text-sm text-muted">No resolutions shared with you yet.</p>}
+          {pgList.items.map(({ m, items }) => (
+            <div key={m.id} className="rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
               <div className="text-xs font-semibold uppercase tracking-wide text-brand-600">{m.committee?.name ?? "General Body"}</div>
               <div className="font-semibold text-navy-900">{m.title}</div>
               <div className="text-xs text-muted">{fmtDate(m.date)}</div>
@@ -53,6 +55,7 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
             </div>
           ))}
         </div>
+      <Pagination compact base={`/o/${slug}/app/meetings`} params={q} total={pgList.total} page={pgList.page} size={pgList.size} noun="meetings" />
       </>
     );
   }
@@ -63,14 +66,16 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
     orderBy: { meeting: { date: tab === "past" ? "desc" : "asc" } },
     take: 50,
   });
+  const pgInvites = paginate(invites, q, 6);
   return (
     <>
-      <MobileTitle title="Meetings" back={`/o/${slug}/app/more`} />
-      <MeetingTabs base={base} tab={tab} />
+      <MobileTitle title="Meetings" back={`/o/${slug}/app/more`}>
+        <MeetingTabs base={base} tab={tab} />
+      </MobileTitle>
       <div className="space-y-3">
-        {invites.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">No meetings here.</p>}
-        {invites.map(({ meeting: m, ...i }) => (
-          <Link key={i.id} href={`${base}/${m.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
+        {invites.length === 0 && <p className="rounded-2xl bg-white p-5 text-center text-sm text-muted">No meetings here.</p>}
+        {pgInvites.items.map(({ meeting: m, ...i }) => (
+          <Link key={i.id} href={`${base}/${m.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-brand-600">{m.committee?.name ?? "General Body"}</div>
               <div className="font-semibold text-navy-900">{m.title}</div>
@@ -101,20 +106,19 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
           </Link>
         ))}
       </div>
+      <Pagination compact base={`/o/${slug}/app/meetings`} params={q} total={pgInvites.total} page={pgInvites.page} size={pgInvites.size} noun="meetings" />
     </>
   );
 }
 
 function MeetingTabs({ base, tab }: { base: string; tab: string }) {
   return (
-    <div className="mb-4">
-      <Tabs
-        items={[
-          { href: base, label: "Upcoming", active: tab === "upcoming" },
-          { href: `${base}?tab=past`, label: "Past", active: tab === "past" },
-          { href: `${base}?tab=resolutions`, label: "Resolutions", active: tab === "resolutions" },
-        ]}
-      />
-    </div>
+    <Tabs
+      items={[
+        { href: base, label: "Upcoming", active: tab === "upcoming" },
+        { href: `${base}?tab=past`, label: "Past", active: tab === "past" },
+        { href: `${base}?tab=resolutions`, label: "Resolutions", active: tab === "resolutions" },
+      ]}
+    />
   );
 }

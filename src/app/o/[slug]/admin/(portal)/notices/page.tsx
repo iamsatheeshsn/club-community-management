@@ -62,7 +62,7 @@ export default async function NoticesPage({ params, searchParams }: PageProps<"/
           )
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={FileText} tone="blue" label="Total Notices" value={all} />
         <MiniStat icon={CheckCircle2} tone="green" label="Published" value={published} />
         <MiniStat icon={Pencil} tone="amber" label="Drafts" value={drafts} />
@@ -76,7 +76,7 @@ export default async function NoticesPage({ params, searchParams }: PageProps<"/
           <FilterDate name="from" label="From" value={from} />
           <FilterDate name="to" label="To" value={to} />
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {rows.length === 0 ? (
             <EmptyState icon={Megaphone} title="No notices found" />
           ) : (
@@ -136,7 +136,7 @@ export default async function NoticesPage({ params, searchParams }: PageProps<"/
                             <Link href={`${base}/${n.id}/edit`} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" title="Edit">
                               <Pencil className="h-4 w-4" />
                             </Link>
-                            <InlineAction action={act} hidden={{ id: n.id, op: "duplicate" }}>
+                            <InlineAction action={act} hidden={{ id: n.id, op: "duplicate" }} confirm={`Create a draft copy of “${n.title}”?`}>
                               <button className="rounded-lg p-2 text-muted hover:bg-slate-100" title="Duplicate as draft">
                                 <Copy className="h-4 w-4" />
                               </button>

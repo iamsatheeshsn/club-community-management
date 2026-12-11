@@ -44,7 +44,7 @@ export default async function OrganizationsPage({ searchParams }: PageProps<"/ad
           </LinkButton>
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Building2} tone="blue" label="Total Organizations" value={counts.total} />
         <MiniStat icon={CheckCircle2} tone="green" label="Active" value={counts.active} />
         <MiniStat icon={PauseCircle} tone="amber" label="Inactive" value={counts.inactive} />
@@ -65,7 +65,7 @@ export default async function OrganizationsPage({ searchParams }: PageProps<"/ad
             ]}
           />
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {rows.length === 0 ? (
             <EmptyState icon={Building2} title="No organizations found" text="Try a different search or add a new organization." />
           ) : (

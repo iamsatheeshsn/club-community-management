@@ -15,11 +15,11 @@ const btnVariants = {
   success: "bg-gradient-to-b from-emerald-400 to-emerald-600 text-white shadow-md shadow-emerald-600/20 hover:-translate-y-px",
   soft: "bg-brand-50 text-brand-700 hover:bg-brand-100",
 } as const;
-const btnSizes = { sm: "h-8 px-3 text-xs", md: "h-10 px-4", lg: "h-11 px-5" } as const;
+const btnSizes = { sm: "h-7 px-2.5 text-xs gap-1.5", md: "h-9 px-3.5", lg: "h-10 px-4" } as const;
 export type BtnVariant = keyof typeof btnVariants;
 
 export function buttonClass(variant: BtnVariant = "primary", size: keyof typeof btnSizes = "md", extra?: string) {
-  return cn(btnBase, btnVariants[variant], btnSizes[size], extra);
+  return cn(btnBase, `btn-${variant}`, btnVariants[variant], btnSizes[size], extra);
 }
 
 export function Button({
@@ -42,15 +42,15 @@ export function LinkButton({
 
 /* ───────── form controls ───────── */
 const control =
-  "w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink shadow-[inset_0_1px_2px_rgba(15,27,61,0.04)] transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:bg-slate-50 disabled:text-slate-500";
+  "w-full rounded-xl border border-line bg-white px-3 text-sm text-ink shadow-[inset_0_1px_2px_rgba(15,27,61,0.04)] transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:bg-slate-50 disabled:text-slate-500";
 
 export function Input({ className, ...rest }: ComponentProps<"input">) {
-  return <input className={cn(control, "h-10", className)} {...rest} />;
+  return <input className={cn(control, "h-9", className)} {...rest} />;
 }
 
 export function Select({ className, children, ...rest }: ComponentProps<"select">) {
   return (
-    <select className={cn(control, "h-10 pr-8", className)} {...rest}>
+    <select className={cn(control, "h-9 pr-8", className)} {...rest}>
       {children}
     </select>
   );
@@ -76,14 +76,18 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className={cn("block space-y-1.5", className)}>
-      <span className="text-[13px] font-semibold text-ink">
+    <label className={cn("block space-y-1", error && "has-error", className)}>
+      <span className="text-xs font-semibold text-ink">
         {label}
         {required && <span className="ml-0.5 text-rose-500">*</span>}
       </span>
       {children}
       {hint && !error && <span className="block text-xs text-muted">{hint}</span>}
-      {error && <span className="block text-xs font-medium text-rose-600">{error}</span>}
+      {error && (
+        <span className="field-error" role="alert">
+          {error}
+        </span>
+      )}
     </label>
   );
 }
@@ -95,8 +99,8 @@ export function Card({ className, ...rest }: ComponentProps<"div">) {
 
 export function CardHeader({ title, action, className }: { title: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 px-5 pt-5", className)}>
-      <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-ink">
+    <div className={cn("flex items-center justify-between gap-3 px-4 pt-4", className)}>
+      <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
         <span className="h-4 w-1 rounded-full bg-gradient-to-b from-brand-500 to-violet-500" />
         {title}
       </h2>
@@ -107,7 +111,7 @@ export function CardHeader({ title, action, className }: { title: ReactNode; act
 
 export function SectionTitle({ icon: Icon, children }: { icon?: LucideIcon; children: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center gap-2.5 border-b border-line pb-2.5">
+    <div className="mb-3 flex items-center gap-2 border-b border-line pb-2">
       {Icon && (
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
           <Icon className="h-4 w-4" />
@@ -118,29 +122,48 @@ export function SectionTitle({ icon: Icon, children }: { icon?: LucideIcon; chil
   );
 }
 
+/**
+ * Page hero: one compact themed band holding the back link, title, subtitle, action buttons
+ * and optional extra content (tabs, chips). Colours come from the portal theme (--hero-*).
+ */
 export function PageHeader({
   title,
   subtitle,
   actions,
   back,
+  icon: Icon,
+  children,
 }: {
-  title: string;
-  subtitle?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
   actions?: ReactNode;
   back?: { href: string; label: string };
+  icon?: LucideIcon;
+  children?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {back && (
-          <Link href={back.href} className="mb-2 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-line transition hover:ring-brand-200">
-            ← {back.label}
-          </Link>
-        )}
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    <div className="hero-band mb-4 rounded-2xl px-4 py-3.5 sm:px-5">
+      <span className="glow-orb -right-10 -top-16 h-40 w-40 bg-white/15" />
+      <div className="relative flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && (
+            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 backdrop-blur sm:flex">
+              <Icon className="h-5 w-5" />
+            </span>
+          )}
+          <div className="min-w-0">
+            {back && (
+              <Link href={back.href} className="mb-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-inset ring-white/20 transition hover:bg-white/25">
+                ← {back.label}
+              </Link>
+            )}
+            <h1 className="truncate text-lg font-extrabold tracking-tight sm:text-xl">{title}</h1>
+            {subtitle && <p className="mt-0.5 text-xs text-white/75">{subtitle}</p>}
+          </div>
+        </div>
+        {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {children && <div className="no-print relative mt-3">{children}</div>}
     </div>
   );
 }
@@ -158,8 +181,8 @@ export const TONES = {
 export type Tone = keyof typeof TONES;
 
 export function IconTile({ icon: Icon, tone = "blue", size = "md", soft }: { icon: LucideIcon; tone?: Tone; size?: "sm" | "md" | "lg"; soft?: boolean }) {
-  const s = size === "sm" ? "h-9 w-9 rounded-xl" : size === "lg" ? "h-14 w-14 rounded-2xl" : "h-12 w-12 rounded-2xl";
-  const i = size === "sm" ? "h-4.5 w-4.5" : size === "lg" ? "h-7 w-7" : "h-6 w-6";
+  const s = size === "sm" ? "h-8 w-8 rounded-lg" : size === "lg" ? "h-12 w-12 rounded-2xl" : "h-10 w-10 rounded-xl";
+  const i = size === "sm" ? "h-4 w-4" : size === "lg" ? "h-6 w-6" : "h-5 w-5";
   return (
     <span className={cn("inline-flex shrink-0 items-center justify-center", s, soft ? TONES[tone].soft : cn("shadow-lg", TONES[tone].tile))}>
       <Icon className={i} />
@@ -169,14 +192,14 @@ export function IconTile({ icon: Icon, tone = "blue", size = "md", soft }: { ico
 
 export function MiniStat({ icon, tone, label, value, sub }: { icon: LucideIcon; tone: Tone; label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <Card className="group relative overflow-hidden p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift">
+    <Card className="group relative overflow-hidden p-3.5 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift">
       <span className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", TONES[tone].bar)} />
       <span className={cn("glow-orb -right-6 -top-6 h-20 w-20", TONES[tone].glow)} />
       <div className="relative flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</p>
         <IconTile icon={icon} tone={tone} size="sm" />
       </div>
-      <p className={cn("relative mt-2 font-extrabold tracking-tight text-ink", typeof value === "string" && value.length > 11 ? "text-lg" : "text-2xl")}>{value}</p>
+      <p className={cn("relative mt-1 font-extrabold tracking-tight text-ink", typeof value === "string" && value.length > 11 ? "text-base" : "text-xl")}>{value}</p>
       {sub && <p className="relative mt-0.5 text-xs text-muted">{sub}</p>}
     </Card>
   );
@@ -262,14 +285,14 @@ export function Table({ children, className }: { children: ReactNode; className?
 }
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <th className={cn("border-b border-line bg-gradient-to-b from-slate-50 to-slate-50/40 px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 first:rounded-tl-xl last:rounded-tr-xl", className)}>
+    <th className={cn("border-b border-line bg-gradient-to-b from-slate-50 to-slate-50/40 px-3.5 py-2.5 text-left text-[10.5px] font-bold uppercase tracking-wider text-slate-500 first:rounded-tl-xl last:rounded-tr-xl", className)}>
       {children}
     </th>
   );
 }
 export function Td({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
   return (
-    <td colSpan={colSpan} className={cn("border-b border-line/70 px-4 py-3 align-middle text-ink", className)}>
+    <td colSpan={colSpan} className={cn("border-b border-line/70 px-3.5 py-2 align-middle text-[13px] text-ink", className)}>
       {children}
     </td>
   );
@@ -277,7 +300,7 @@ export function Td({ children, className, colSpan }: { children?: ReactNode; cla
 
 export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIcon; title: string; text?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
       <span className="relative">
         <span className="glow-orb inset-0 bg-brand-300/40" />
         <IconTile icon={Icon} tone="blue" size="lg" />
@@ -296,7 +319,7 @@ export function Notice({ tone = "blue", children }: { tone?: "blue" | "red" | "a
     amber: "bg-amber-50 text-amber-800 border-amber-100",
     green: "bg-emerald-50 text-emerald-700 border-emerald-100",
   }[tone];
-  return <div className={cn("rounded-xl border px-4 py-3 text-sm", t)}>{children}</div>;
+  return <div className={cn("rounded-xl border px-3.5 py-2.5 text-[13px]", t)}>{children}</div>;
 }
 
 export function DL({ items, cols = 2 }: { items: [string, ReactNode][]; cols?: 1 | 2 | 3 }) {

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Pagination, paginate } from "@/components/list-tools";
 import { CalendarCheck, KeyRound, Pencil } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { Modal } from "@/components/client-bits";
@@ -10,8 +11,9 @@ import { payModeLabel } from "@/lib/constants";
 import { fileUrl } from "@/lib/storage";
 import { resetMemberPin } from "@/server/members";
 
-export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/admin/members/[id]">) {
+export default async function MemberDetailPage({ params, searchParams }: PageProps<"/o/[slug]/admin/members/[id]">) {
   const { slug, id } = await params;
+  const q = await searchParams;
   const { org, can } = await requireOrgAdmin(slug);
   const m = await db.member.findFirst({
     where: { id: Number(id) || 0, orgId: org.id },
@@ -25,6 +27,37 @@ export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/
   });
   if (!m) notFound();
   const base = `/o/${slug}/admin/members`;
+
+  const payRows = [
+                  ...m.fees.map((f) => (
+                    <tr key={`f${f.id}`}>
+                      <Td>Membership</Td>
+                      <Td>{f.feePlan.name}</Td>
+                      <Td className="text-right">{inr(f.amount)}</Td>
+                      <Td><StatusPill status={f.status} /></Td>
+                      <Td className="text-muted">{f.paidOn ? `${fmtDate(f.paidOn)} · ${payModeLabel(f.mode)}` : "—"}</Td>
+                    </tr>
+                  )),
+                  ...m.registrations.map((r) => (
+                    <tr key={`r${r.id}`}>
+                      <Td>Event</Td>
+                      <Td>{r.event.name}</Td>
+                      <Td className="text-right">{inr(r.event.amount)}</Td>
+                      <Td><StatusPill status={r.paymentStatus} /></Td>
+                      <Td className="text-muted">{r.paidAt ? `${fmtDateTime(r.paidAt)} · ${payModeLabel(r.mode)}` : r.referenceNo ? `Ref ${r.referenceNo}` : "—"}</Td>
+                    </tr>
+                  )),
+                  ...m.contributions.map((c) => (
+                    <tr key={`c${c.id}`}>
+                      <Td>Contribution</Td>
+                      <Td>{c.title}{c.purpose ? ` – ${c.purpose}` : ""}</Td>
+                      <Td className="text-right">{inr(c.amount)}</Td>
+                      <Td><StatusPill status={c.status} /></Td>
+                      <Td className="text-muted">{fmtDate(c.date)} · {payModeLabel(c.mode)}</Td>
+                    </tr>
+                  )),
+  ];
+  const pgP = paginate(payRows, q, 8);
 
   return (
     <>
@@ -50,8 +83,8 @@ export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/
           )
         }
       />
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="p-6">
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card className="p-5">
           <div className="flex flex-col items-center text-center">
             <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={112} className="ring-4 ring-brand-50" />
             <h2 className="mt-4 text-xl font-bold">{m.name}</h2>
@@ -64,7 +97,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/
               <CalendarCheck className="h-4 w-4" /> Valid Till: <b>{fmtDate(m.validTill)}</b>
             </p>
           </div>
-          <div className="mt-6">
+          <div className="mt-4">
             <DL
               cols={1}
               items={[
@@ -78,10 +111,10 @@ export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/
             />
           </div>
         </Card>
-        <div className="space-y-6 xl:col-span-2">
+        <div className="space-y-4 xl:col-span-2">
           <Card>
             <CardHeader title="Personal & Professional" />
-            <div className="p-5">
+            <div className="p-4">
               <DL
                 cols={3}
                 items={[
@@ -103,7 +136,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/
           </Card>
           <Card>
             <CardHeader title="Emergency & Medical" />
-            <div className="p-5">
+            <div className="p-4">
               <DL
                 cols={3}
                 items={[
@@ -119,7 +152,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/
           </Card>
           <Card>
             <CardHeader title="Payments" />
-            <div className="p-5">
+            <div className="p-4">
               <Table>
                 <thead>
                   <tr>
@@ -131,33 +164,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/
                   </tr>
                 </thead>
                 <tbody>
-                  {m.fees.map((f) => (
-                    <tr key={`f${f.id}`}>
-                      <Td>Membership</Td>
-                      <Td>{f.feePlan.name}</Td>
-                      <Td className="text-right">{inr(f.amount)}</Td>
-                      <Td><StatusPill status={f.status} /></Td>
-                      <Td className="text-muted">{f.paidOn ? `${fmtDate(f.paidOn)} · ${payModeLabel(f.mode)}` : "—"}</Td>
-                    </tr>
-                  ))}
-                  {m.registrations.map((r) => (
-                    <tr key={`r${r.id}`}>
-                      <Td>Event</Td>
-                      <Td>{r.event.name}</Td>
-                      <Td className="text-right">{inr(r.event.amount)}</Td>
-                      <Td><StatusPill status={r.paymentStatus} /></Td>
-                      <Td className="text-muted">{r.paidAt ? `${fmtDateTime(r.paidAt)} · ${payModeLabel(r.mode)}` : r.referenceNo ? `Ref ${r.referenceNo}` : "—"}</Td>
-                    </tr>
-                  ))}
-                  {m.contributions.map((c) => (
-                    <tr key={`c${c.id}`}>
-                      <Td>Contribution</Td>
-                      <Td>{c.title}{c.purpose ? ` – ${c.purpose}` : ""}</Td>
-                      <Td className="text-right">{inr(c.amount)}</Td>
-                      <Td><StatusPill status={c.status} /></Td>
-                      <Td className="text-muted">{fmtDate(c.date)} · {payModeLabel(c.mode)}</Td>
-                    </tr>
-                  ))}
+                  {pgP.items}
                   {m.fees.length + m.registrations.length + m.contributions.length === 0 && (
                     <tr>
                       <Td colSpan={5} className="text-center text-muted">No payment records yet.</Td>
@@ -166,11 +173,12 @@ export default async function MemberDetailPage({ params }: PageProps<"/o/[slug]/
                 </tbody>
               </Table>
             </div>
+            <Pagination base={`/o/${slug}/admin/members/${m.id}`} params={q} total={pgP.total} page={pgP.page} size={pgP.size} noun="payments" />
           </Card>
           {m.committeeRoles.length > 0 && (
             <Card>
               <CardHeader title="Committees" />
-              <ul className="flex flex-wrap gap-2 p-5">
+              <ul className="flex flex-wrap gap-2 p-4">
                 {m.committeeRoles.map((c) => (
                   <Pill key={c.id} tone="blue">
                     {c.committee.name} · {c.designation}

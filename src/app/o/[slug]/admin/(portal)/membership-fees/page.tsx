@@ -40,16 +40,14 @@ export default async function FeesPage({ params, searchParams }: PageProps<"/o/[
               <PlanForm action={saveFeePlan.bind(null, slug, null)} />
             </Modal>
           )
-        }
-      />
-      <div className="mb-5">
+        }>
         <Tabs
           items={[
             { href: base, label: "Membership Fees", active: tab === "fees" },
             { href: `${base}?tab=contributions`, label: "Contributions", active: tab === "contributions" },
           ]}
         />
-      </div>
+      </PageHeader>
       {tab === "fees" ? (
         <FeesTab slug={slug} orgId={org.id} base={base} q={q} plan={plan ?? null} plans={plans} write={write} today={today} />
       ) : (
@@ -85,7 +83,7 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
   ]);
   const g = (s: "PAID" | "PENDING") => agg.find((a) => a.status === s);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={IndianRupee} tone="blue" label="Plan Amount" value={inr(plan.amount)} sub={`${fmtDate(plan.periodStart)} – ${fmtDate(plan.periodEnd)}`} />
         <MiniStat icon={CheckCircle2} tone="green" label="Collected" value={inr(toNum(g("PAID")?._sum.amount))} sub={`${g("PAID")?._count ?? 0} members paid`} />
@@ -93,7 +91,7 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
         <MiniStat icon={UserPlus} tone="violet" label="Not Assigned" value={unassigned} sub="Active members without this plan" />
       </div>
       <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
           <div className="flex flex-wrap items-center gap-2">
             {plans.map((p) => (
               <Link key={p.id} href={`${base}?plan=${p.id}`} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${p.id === plan.id ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-muted ring-line hover:text-ink"}`}>
@@ -118,7 +116,7 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
           <input type="hidden" name="plan" value={plan.id} />
           <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "PENDING", label: "Pending" }]} />
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {rows.length === 0 ? (
             <EmptyState icon={Wallet} title="No dues found" text={unassigned ? "Assign the plan to members to start tracking dues." : "Try a different filter."} />
           ) : (
@@ -202,7 +200,7 @@ async function ContributionsTab({ slug, orgId, base, q, write, today }: { slug: 
   ]);
   const g = (s: "PAID" | "PENDING") => agg.find((a) => a.status === s);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <MiniStat icon={CheckCircle2} tone="green" label="Received" value={inr(toNum(g("PAID")?._sum.amount))} sub={`${g("PAID")?._count ?? 0} contributions`} />
         <MiniStat icon={Clock} tone="amber" label="Pledged / Pending" value={inr(toNum(g("PENDING")?._sum.amount))} sub={`${g("PENDING")?._count ?? 0} contributions`} />
@@ -226,7 +224,7 @@ async function ContributionsTab({ slug, orgId, base, q, write, today }: { slug: 
           <input type="hidden" name="tab" value="contributions" />
           <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "PENDING", label: "Pending" }]} />
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {rows.length === 0 ? (
             <EmptyState icon={HandCoins} title="No contributions" text="Record voluntary contributions and donations from members." />
           ) : (

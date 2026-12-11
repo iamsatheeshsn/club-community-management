@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, CalendarPlus, FileText, IndianRupee, Megaphon
 import { CommunityScene } from "@/components/auth-layout";
 import { Donut } from "@/components/charts";
 import { StatCard } from "@/components/stat-card";
-import { Card, CardHeader, IconTile, type Tone } from "@/components/ui";
+import { Card, CardHeader, IconTile, LinkButton, type Tone } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { computeLedger } from "@/lib/domain";
@@ -75,63 +75,53 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Welcome back, <span className="text-gradient-brand">{firstName}</span>
-          </h1>
-          <p className="mt-1 text-muted">Here&apos;s what&apos;s happening with your club today.</p>
-        </div>
-        <span className="flex items-center gap-2 rounded-xl border border-line bg-white/90 px-4 py-2 text-sm font-semibold shadow-sm backdrop-blur">
-          <CalendarDays className="h-4 w-4 text-brand-600" />
-          {new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date())}
-        </span>
-      </div>
-
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-950 via-navy-800 to-brand-600 text-white shadow-xl shadow-brand-900/20">
-        <div className="bg-grid-white absolute inset-0 [mask-image:radial-gradient(ellipse_at_left,black,transparent_70%)]" />
-        <span className="glow-orb -left-10 -top-16 h-56 w-56 bg-sky-400/30" />
-        <span className="glow-orb right-1/4 -bottom-20 h-56 w-56 bg-violet-500/30" />
+    <div className="space-y-4">
+      <div className="hero-band rounded-2xl">
+        <span className="glow-orb -left-10 -top-16 h-48 w-48 bg-sky-400/25" />
         {banner ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={banner} alt="" className="absolute inset-y-0 right-0 h-full w-2/3 object-cover opacity-90 [mask-image:linear-gradient(to_right,transparent,black_35%)]" />
+          <img src={banner} alt="" className="absolute inset-y-0 right-0 h-full w-1/2 object-cover opacity-80 [mask-image:linear-gradient(to_right,transparent,black_40%)]" />
         ) : (
-          <CommunityScene className="absolute bottom-0 right-0 h-full w-2/3 text-sky-200/70" />
+          <CommunityScene className="absolute bottom-0 right-40 hidden h-full w-1/3 text-sky-200/60 md:block" />
         )}
-        <div className="relative flex min-h-48 flex-col justify-center gap-3 p-8">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-inset ring-white/20 backdrop-blur">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" /> {org.name}
-          </span>
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Stronger Together</h2>
-          <p className="max-w-md text-blue-100">{org.tagline || "A vibrant community, a brighter future"}</p>
-          <div className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
-            <span className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-inset ring-white/15">{counts.active} active members</span>
-            <span className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-inset ring-white/15">{upcoming} upcoming events</span>
-            <span className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-inset ring-white/15">FY {fy.label}</span>
+        <div className="relative flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ring-white/20">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" /> {org.name}
+              <span className="text-white/60">·</span>
+              <CalendarDays className="h-3 w-3" />
+              {new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date())}
+            </span>
+            <h1 className="mt-1.5 text-xl font-extrabold tracking-tight sm:text-2xl">Welcome back, {firstName}!</h1>
+            <p className="text-xs text-white/75">{org.tagline || "Stronger together: a vibrant community, a brighter future."}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 ring-1 ring-inset ring-white/15">{counts.active} active members</span>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 ring-1 ring-inset ring-white/15">{upcoming} upcoming events</span>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 ring-1 ring-inset ring-white/15">FY {fy.label}</span>
+            </div>
           </div>
-          <div className="absolute bottom-6 right-6 flex gap-2">
-            <Link href={`${base}/members/new`} className="hidden items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/25 backdrop-blur transition hover:bg-white/25 sm:inline-flex">
-              <UserPlus className="h-4 w-4" /> Add Member
-            </Link>
-            <Link href={`${base}/events`} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-lg transition hover:-translate-y-px hover:bg-blue-50">
-              View Events <ArrowRight className="h-4 w-4" />
-            </Link>
+          <div className="flex flex-wrap gap-2">
+            <LinkButton href={`${base}/members/new`} variant="outline" size="sm">
+              <UserPlus className="h-3.5 w-3.5" /> Add Member
+            </LinkButton>
+            <LinkButton href={`${base}/events`} size="sm">
+              View Events <ArrowRight className="h-3.5 w-3.5" />
+            </LinkButton>
           </div>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={Users} tone="violet" label="Total Members" value={total.toLocaleString("en-IN")} trend={pct(newThisMonth, newLastMonth)} spark={memberSpark} />
         <StatCard icon={CalendarDays} tone="green" label="Upcoming Events" value={upcoming} trend={eventSpark[6] - eventSpark[5]} trendLabel={String(Math.abs(eventSpark[6] - eventSpark[5]))} spark={eventSpark} />
         <StatCard icon={Wallet} tone="amber" label="Total Balance" value={inr(ledger.totals.balance)} trend={pct(balanceSpark[6], balanceSpark[5])} spark={balanceSpark} />
         <StatCard icon={ReceiptText} tone="sky" label="Pending Payments" value={pendingNow} spark={months.map((_, i) => Math.max(0, pendingNow - (6 - i)))} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3">
         <Card>
           <CardHeader title="Membership Overview" action={<span className="rounded-lg border border-line px-3 py-1 text-xs font-semibold text-muted">All time</span>} />
-          <div className="flex flex-wrap items-center gap-6 p-5">
+          <div className="flex flex-wrap items-center gap-4 p-4">
             <Donut
               total={total}
               label="Members"
@@ -161,7 +151,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
         </Card>
         <Card>
           <CardHeader title="Recent Activities" action={<Link href={`${base}/reports`} className="flex items-center gap-1 text-sm font-semibold text-brand-600">View All <ArrowRight className="h-4 w-4" /></Link>} />
-          <ul className="space-y-4 p-5">
+          <ul className="space-y-4 p-4">
             {activities.length === 0 && <li className="text-sm text-muted">No activity yet.</li>}
             {activities.map((a) => {
               const meta = ACT[a.kind] ?? ACT.member;
@@ -179,9 +169,9 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
         </Card>
         <Card>
           <CardHeader title="Quick Actions" />
-          <div className="grid grid-cols-2 gap-3 p-5">
+          <div className="grid grid-cols-2 gap-3 p-4">
             {quick.map((q) => (
-              <Link key={q.label} href={q.href} className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-line/70 bg-gradient-to-b from-white to-slate-50 px-3 py-5 text-center text-sm font-semibold text-ink transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift">
+              <Link key={q.label} href={q.href} className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-line/70 bg-gradient-to-b from-white to-slate-50 px-3 py-4 text-center text-sm font-semibold text-ink transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift">
                 <span className="transition duration-200 group-hover:scale-110">
                   <IconTile icon={q.icon} tone={q.tone} />
                 </span>
@@ -189,7 +179,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
               </Link>
             ))}
           </div>
-          <p className="px-5 pb-4 text-xs text-muted">Financial year {fy.label} · as of {fmtDate(today)}</p>
+          <p className="px-4 pb-4 text-xs text-muted">Financial year {fy.label} · as of {fmtDate(today)}</p>
         </Card>
       </div>
     </div>

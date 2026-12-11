@@ -10,16 +10,16 @@ export default async function SuperSettingsPage() {
   return (
     <>
       <PageHeader title="Settings" subtitle="Your SaaS administrator account." />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader title="Account" />
-          <div className="p-5">
+          <div className="p-4">
             <DL cols={1} items={[["Name", s.name], ["Role", "SaaS Super Admin"]]} />
           </div>
         </Card>
         <Card>
           <CardHeader title="Change Password" />
-          <div className="p-5">
+          <div className="p-4">
             <ChangePasswordForm action={changeSuperPassword} />
           </div>
         </Card>

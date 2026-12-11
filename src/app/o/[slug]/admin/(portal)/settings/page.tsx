@@ -1,7 +1,7 @@
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
 import { Modal } from "@/components/client-bits";
-import { sp, Tabs } from "@/components/list-tools";
+import { sp, Tabs, Pagination, paginate, type SP } from "@/components/list-tools";
 import { ChangePasswordForm } from "@/components/password-form";
 import { Card, CardHeader, Field, Input, Notice, PageHeader, Pill, Select, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
@@ -59,13 +59,12 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Organization profile, admin access and configuration." />
-      <div className="mb-6">
+      <PageHeader title="Settings" subtitle="Organization profile, admin access and configuration.">
         <Tabs items={tabs.map((t) => ({ href: `${base}?tab=${t.key}`, label: t.label, active: tab === t.key }))} />
-      </div>
+      </PageHeader>
 
       {tab === "profile" && (
-        <Card className="p-6">
+        <Card className="p-5">
           {!can("settings:write") && <div className="mb-4"><Notice tone="amber">Only an Organization Admin can change these settings.</Notice></div>}
           <ProfileForm
             action={saveOrgProfile.bind(null, slug)}
@@ -85,14 +84,14 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         </Card>
       )}
 
-      {tab === "users" && <UsersTab slug={slug} orgId={org.id} meId={user.id} canEdit={can("users:write")} />}
-      {tab === "categories" && <CategoriesTab slug={slug} orgId={org.id} canEdit={can("settings:write")} />}
+      {tab === "users" && <UsersTab slug={slug} orgId={org.id} meId={user.id} canEdit={can("users:write")} q={q} />}
+      {tab === "categories" && <CategoriesTab slug={slug} orgId={org.id} canEdit={can("settings:write")} q={q} />}
       {tab === "finance" && <OpeningTab slug={slug} org={org} canEdit={can("finance:write")} />}
 
       {tab === "account" && (
         <Card>
           <CardHeader title={`My Account – ${user.name}`} />
-          <div className="p-5">
+          <div className="p-4">
             <p className="mb-4 text-sm text-muted">
               Username <b>@{user.username}</b> · Role <b>{ROLE_LABELS[user.role as OrgRoleName]}</b>
             </p>
@@ -104,8 +103,9 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   );
 }
 
-async function UsersTab({ slug, orgId, meId, canEdit }: { slug: string; orgId: number; meId: number; canEdit: boolean }) {
+async function UsersTab({ slug, orgId, meId, canEdit, q }: { slug: string; orgId: number; meId: number; canEdit: boolean; q: SP }) {
   const users = await db.orgUser.findMany({ where: { orgId }, orderBy: { id: "asc" } });
+  const pg = paginate(users, q, 10, "upage");
   return (
     <Card>
       <CardHeader
@@ -118,7 +118,7 @@ async function UsersTab({ slug, orgId, meId, canEdit }: { slug: string; orgId: n
           )
         }
       />
-      <div className="p-5">
+      <div className="p-4">
         <div className="mb-4 grid gap-2 text-xs text-muted sm:grid-cols-2">
           <p><b>Organization Admin</b> – full access including settings and users.</p>
           <p><b>Treasurer</b> – finance, membership fees and event payments.</p>
@@ -136,7 +136,7 @@ async function UsersTab({ slug, orgId, meId, canEdit }: { slug: string; orgId: n
             </tr>
           </thead>
           <tbody>
-            {users.map((u) => (
+            {pg.items.map((u) => (
               <tr key={u.id}>
                 <Td className="font-semibold">
                   {u.name} {u.id === meId && <Pill tone="blue">You</Pill>}
@@ -165,11 +165,12 @@ async function UsersTab({ slug, orgId, meId, canEdit }: { slug: string; orgId: n
           </tbody>
         </Table>
       </div>
+      <Pagination base={`/o/${slug}/admin/settings`} params={q} total={pg.total} page={pg.page} size={pg.size} param="upage" noun="admin users" />
     </Card>
   );
 }
 
-async function CategoriesTab({ slug, orgId, canEdit }: { slug: string; orgId: number; canEdit: boolean }) {
+async function CategoriesTab({ slug, orgId, canEdit, q }: { slug: string; orgId: number; canEdit: boolean; q: SP }) {
   const [memberCats, finCats, used] = await Promise.all([
     db.memberCategory.findMany({ where: { orgId }, orderBy: { name: "asc" }, include: { _count: { select: { members: true } } } }),
     db.financeCategory.findMany({ where: { orgId }, orderBy: { name: "asc" }, include: { _count: { select: { transactions: true } } } }),
@@ -182,11 +183,11 @@ async function CategoriesTab({ slug, orgId, canEdit }: { slug: string; orgId: nu
     { kind: "EXPENSE", title: "Expense Categories", hint: "Categories in use cannot be deleted", items: finCats.filter((c) => c.type === "EXPENSE").map((c) => ({ id: c.id, name: c.name, count: c._count.transactions, locked: c._count.transactions > 0 })) },
   ];
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid gap-4 lg:grid-cols-3">
       {groups.map((g) => (
         <Card key={g.kind}>
           <CardHeader title={g.title} />
-          <div className="space-y-3 p-5">
+          <div className="space-y-3 p-4">
             <p className="text-xs text-muted">{g.hint}</p>
             {canEdit && (
               <ActionForm action={addCategory.bind(null, slug)} resetOnSuccess className="flex gap-2">
@@ -198,7 +199,7 @@ async function CategoriesTab({ slug, orgId, canEdit }: { slug: string; orgId: nu
               </ActionForm>
             )}
             <ul className="divide-y divide-line">
-              {g.items.map((c) => (
+              {paginate(g.items, q, 8, `p${g.kind}`).items.map((c) => (
                 <li key={c.id} className="flex items-center justify-between py-2 text-sm">
                   <span>
                     {c.name} <span className="text-xs text-muted">({c.count})</span>
@@ -214,6 +215,10 @@ async function CategoriesTab({ slug, orgId, canEdit }: { slug: string; orgId: nu
               ))}
             </ul>
           </div>
+          {(() => {
+            const pg = paginate(g.items, q, 8, `p${g.kind}`);
+            return <Pagination base={`/o/${slug}/admin/settings`} params={q} total={pg.total} page={pg.page} size={pg.size} param={`p${g.kind}`} noun="categories" />;
+          })()}
         </Card>
       ))}
     </div>
@@ -228,7 +233,7 @@ async function OpeningTab({ slug, org, canEdit }: { slug: string; org: { id: num
   return (
     <Card>
       <CardHeader title="Opening Balances" />
-      <div className="space-y-4 p-5">
+      <div className="space-y-4 p-4">
         <Notice>
           Set the bank and cash balance at the start of a financial year. If a year has no opening balance, it is carried forward automatically from the previous year&apos;s transactions.
         </Notice>

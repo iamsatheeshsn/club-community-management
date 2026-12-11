@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Megaphone, Paperclip } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
-import { Tabs, sp } from "@/components/list-tools";
+import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -23,10 +23,10 @@ export default async function MemberNotices({ params, searchParams }: PageProps<
     take: 100,
   });
   const strip = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  const pgNotices = paginate(notices, q, 8);
   return (
     <>
-      <MobileTitle title="Notices" />
-      <div className="mb-4 overflow-x-auto">
+      <MobileTitle title="Notices">
         <Tabs
           items={[
             { href: base, label: "All", active: !pr },
@@ -35,15 +35,15 @@ export default async function MemberNotices({ params, searchParams }: PageProps<
             { href: `${base}?priority=LOW`, label: "Low", active: pr === "LOW" },
           ]}
         />
-      </div>
+      </MobileTitle>
       <div className="space-y-3">
         {notices.length === 0 && (
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-white p-8 text-center text-sm text-muted">
             <Megaphone className="h-8 w-8 text-slate-300" /> No notices right now.
           </div>
         )}
-        {notices.map((n) => (
-          <Link key={n.id} href={`${base}/${n.id}`} className="flex gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
+        {pgNotices.items.map((n) => (
+          <Link key={n.id} href={`${base}/${n.id}`} className="flex gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
             <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${n.priority === "HIGH" ? "bg-rose-500" : n.priority === "MEDIUM" ? "bg-amber-500" : "bg-sky-500"}`} />
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
@@ -64,6 +64,7 @@ export default async function MemberNotices({ params, searchParams }: PageProps<
           </Link>
         ))}
       </div>
+      <Pagination compact base={`/o/${slug}/app/notices`} params={q} total={pgNotices.total} page={pgNotices.page} size={pgNotices.size} noun="notices" />
     </>
   );
 }

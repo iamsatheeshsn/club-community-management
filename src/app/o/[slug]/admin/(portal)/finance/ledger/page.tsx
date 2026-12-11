@@ -1,5 +1,5 @@
 import { Download, Plus } from "lucide-react";
-import { FilterBar, FilterSelect, sp } from "@/components/list-tools";
+import { FilterBar, FilterSelect, sp, Pagination, paginate } from "@/components/list-tools";
 import { Card, LinkButton, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { fmtDate, inr, num, toNum } from "@/lib/format";
@@ -13,6 +13,7 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/o
   const { org, can } = await requireOrgAdmin(slug);
   const [opts, l] = await Promise.all([fyOptions(org), ledgerFor(org, sp(q, "fy"))]);
   const base = `/o/${slug}/admin/finance`;
+  const pg = paginate(l.rows, q, 15);
   return (
     <Card>
       <FilterBar
@@ -31,7 +32,7 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/o
       >
         <FilterSelect name="fy" label="Financial Year" value={l.fy.key} options={opts} />
       </FilterBar>
-      <div className="p-5">
+      <div className="p-4">
         <h2 className="mb-3 text-base font-bold">Financial Ledger · FY {l.fy.label}</h2>
         <Table>
           <thead>
@@ -57,9 +58,9 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/o
               <Td className="text-right">–</Td>
               <Td className="text-right font-bold">{num(l.totals.opening)}</Td>
             </tr>
-            {l.rows.map((r, i) => (
+            {pg.items.map((r, i) => (
               <tr key={r.id} className="hover:bg-slate-50/60">
-                <Td>{i + 1}</Td>
+                <Td>{(pg.page - 1) * pg.size + i + 1}</Td>
                 <Td className="whitespace-nowrap">{fmtDate(r.date)}</Td>
                 <Td className="text-muted">{r.refNo}</Td>
                 <Td className="font-medium">{r.category.name}</Td>
@@ -80,6 +81,7 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/o
           </tfoot>
         </Table>
       </div>
+      <Pagination base={`${base}/ledger`} params={q} total={pg.total} page={pg.page} size={pg.size} noun="entries" />
     </Card>
   );
 }

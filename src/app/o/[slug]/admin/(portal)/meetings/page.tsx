@@ -55,17 +55,15 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
               <Plus className="h-4 w-4" /> Create Meeting
             </LinkButton>
           )
-        }
-      />
-      <div className="mb-5">
+        }>
         <Tabs
           items={[
             { href: `${base}/committees`, label: "Committees", active: false },
             { href: `${base}/meetings`, label: "Meetings", active: true, count: c("SCHEDULED") + c("COMPLETED") + c("CANCELLED") },
           ]}
         />
-      </div>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      </PageHeader>
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={CalendarDays} tone="blue" label="Total Meetings" value={c("SCHEDULED") + c("COMPLETED") + c("CANCELLED")} />
         <MiniStat icon={CalendarClock} tone="amber" label="Upcoming" value={upcoming} />
         <MiniStat icon={CalendarCheck2} tone="green" label="Completed" value={c("COMPLETED")} />
@@ -78,7 +76,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
           <FilterDate name="from" label="From" value={sp(q, "from")} />
           <FilterDate name="to" label="To" value={sp(q, "to")} />
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {meetings.length === 0 ? (
             <EmptyState icon={CalendarDays} title="No meetings found" text="Create a meeting to invite committee members or the general body." />
           ) : (

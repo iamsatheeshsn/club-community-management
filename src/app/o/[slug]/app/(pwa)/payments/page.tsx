@@ -1,6 +1,6 @@
 import { CalendarDays, HandCoins, Receipt } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
-import { Tabs, sp } from "@/components/list-tools";
+import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { payModeLabel } from "@/lib/constants";
@@ -34,22 +34,20 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
   const due = rows.filter((r) => r.status === "PENDING" || r.status === "UNPAID").reduce((a, r) => a + r.amount, 0);
   const icon = { Membership: Receipt, Event: CalendarDays, Contribution: HandCoins };
 
+  const pgList = paginate(list, q, 8);
   return (
     <>
-      <MobileTitle title="My Payments" back={`/o/${slug}/app`} />
-      <div className="mb-4 grid grid-cols-2 gap-3">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 p-4 text-white shadow-lg shadow-emerald-500/25">
-          <span className="glow-orb -right-6 -top-6 h-20 w-20 bg-white/30" />
-          <div className="relative text-xs font-semibold text-emerald-50">Total Paid</div>
-          <div className="relative mt-1 text-xl font-extrabold">{inr(paid)}</div>
+      <MobileTitle title="My Payments" subtitle="Receipts for fees, events and contributions" back={`/o/${slug}/app`}>
+        <div className="mb-2.5 grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-white/12 px-3 py-2 ring-1 ring-inset ring-white/20">
+            <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-200">Total Paid</div>
+            <div className="text-base font-extrabold">{inr(paid)}</div>
+          </div>
+          <div className="rounded-xl bg-white/12 px-3 py-2 ring-1 ring-inset ring-white/20">
+            <div className="text-[10px] font-semibold uppercase tracking-wide text-amber-200">Pending</div>
+            <div className="text-base font-extrabold">{inr(due)}</div>
+          </div>
         </div>
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 text-white shadow-lg shadow-amber-500/25">
-          <span className="glow-orb -right-6 -top-6 h-20 w-20 bg-white/30" />
-          <div className="relative text-xs font-semibold text-amber-50">Pending</div>
-          <div className="relative mt-1 text-xl font-extrabold">{inr(due)}</div>
-        </div>
-      </div>
-      <div className="mb-4 overflow-x-auto">
         <Tabs
           items={[
             { href: base, label: "All", active: tab === "all" },
@@ -58,13 +56,13 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
             { href: `${base}?tab=contribution`, label: "Contribution", active: tab === "contribution" },
           ]}
         />
-      </div>
+      </MobileTitle>
       <div className="space-y-2">
-        {list.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">No payments yet.</p>}
-        {list.map((r) => {
+        {list.length === 0 && <p className="rounded-2xl bg-white p-5 text-center text-sm text-muted">No payments yet.</p>}
+        {pgList.items.map((r) => {
           const Icon = icon[r.kind];
           return (
-            <div key={r.key} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
+            <div key={r.key} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
                 <Icon className="h-5 w-5" />
               </span>
@@ -84,6 +82,7 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
           );
         })}
       </div>
+      <Pagination compact base={`/o/${slug}/app/payments`} params={q} total={pgList.total} page={pgList.page} size={pgList.size} noun="payments" />
     </>
   );
 }

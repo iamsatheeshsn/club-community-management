@@ -38,15 +38,15 @@ export function Modal({
         {trigger}
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 pt-[8vh]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-          <div className={cn("w-full rounded-2xl bg-white shadow-2xl", wide ? "max-w-2xl" : "max-w-md")}>
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <h3 className="text-base font-bold text-ink">{title}</h3>
-              <button type="button" onClick={close} className="rounded-lg p-1 text-muted hover:bg-slate-100" aria-label="Close">
-                <X className="h-5 w-5" />
+        <div className="animate-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/45 p-4 pt-[8vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+          <div role="dialog" aria-modal="true" className={cn("animate-pop w-full overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5", wide ? "max-w-2xl" : "max-w-md")}>
+            <div className="hero-band flex items-center justify-between px-4 py-3">
+              <h3 className="relative text-sm font-bold">{title}</h3>
+              <button type="button" onClick={close} className="relative rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white" aria-label="Close">
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="p-5">
+            <div className="p-4">
               <ModalCloseContext.Provider value={close}>{typeof children === "function" ? children(close) : children}</ModalCloseContext.Provider>
             </div>
           </div>

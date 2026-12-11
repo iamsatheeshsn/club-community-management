@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { ConfirmForm } from "@/components/form";
 import QRCode from "qrcode";
 import { ChevronRight, KeyRound, LogOut } from "lucide-react";
-import { MobileTitle } from "@/components/mobile-shell";
 import { Avatar } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -63,20 +63,22 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
   ];
   return (
     <>
-      <MobileTitle title="My Profile" />
-      <div className="relative flex flex-col items-center overflow-hidden rounded-[28px] bg-gradient-to-br from-navy-950 via-brand-700 to-violet-600 p-6 text-center text-white shadow-xl shadow-brand-900/25">
-        <div className="bg-dots-white absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-        <span className="glow-orb -right-10 -top-10 h-40 w-40 bg-sky-400/40" />
-        <span className="glow-orb -bottom-14 -left-10 h-40 w-40 bg-fuchsia-500/30" />
-        <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={88} className="relative shadow-xl ring-4 ring-white/25" />
-        <h2 className="relative mt-3 text-xl font-extrabold tracking-tight">{m.name}</h2>
-        <p className="relative text-xs text-blue-100">
-          {m.membershipCode}
-          {category && ` · ${category.name}`}
-        </p>
-        {roles.length > 0 && <p className="relative mt-1 text-xs font-semibold text-amber-200">{roles.map((r) => `${r.designation}, ${r.committee.name}`).join(" · ")}</p>}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={qr} alt="Member QR code" className="relative mt-4 h-28 w-28 rounded-2xl bg-white p-1.5 shadow-lg" />
+      <div className="hero-band mb-3 rounded-2xl p-3.5">
+        <span className="glow-orb -right-10 -top-10 h-36 w-36 bg-white/20" />
+        <p className="relative text-[10px] font-bold uppercase tracking-[0.18em] text-white/70">My Profile</p>
+        <div className="relative mt-2 flex items-center gap-3">
+          <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={56} className="shadow-lg ring-2 ring-white/30" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-base font-extrabold tracking-tight">{m.name}</h1>
+            <p className="truncate text-[11px] text-white/75">
+              {m.membershipCode}
+              {category && ` · ${category.name}`}
+            </p>
+            {roles.length > 0 && <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold text-amber-200">{roles.map((r) => `${r.designation}, ${r.committee.name}`).join(" · ")}</p>}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt="Member QR code" className="h-16 w-16 shrink-0 rounded-xl bg-white p-1 shadow-lg" />
+        </div>
       </div>
       {sections.map(([title, rows]) => {
         const shown = rows.filter(([, v]) => v !== null && v !== undefined && v !== "");
@@ -100,11 +102,11 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
         <Link href={`/o/${slug}/app/pin`} className="flex items-center gap-3 p-4 text-sm font-semibold text-navy-900">
           <KeyRound className="h-5 w-5 text-brand-600" /> <span className="flex-1">Change PIN</span> <ChevronRight className="h-4 w-4 text-muted" />
         </Link>
-        <form action={memberLogout}>
+        <ConfirmForm action={memberLogout} title="Log out?" message="You will need your mobile number and PIN to sign in again." confirmLabel="Log out" tone="primary">
           <button className="flex w-full items-center gap-3 p-4 text-sm font-semibold text-rose-600">
             <LogOut className="h-5 w-5" /> Logout
           </button>
-        </form>
+        </ConfirmForm>
       </div>
     </>
   );

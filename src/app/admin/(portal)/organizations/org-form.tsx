@@ -28,7 +28,7 @@ export function OrgForm({ action, values, isNew }: { action: (p: ActionResult, f
       {(state) => {
         const fe = state?.fieldErrors ?? {};
         return (
-          <Card className="p-6">
+          <Card className="p-5">
             <div className="grid gap-8 lg:grid-cols-2">
               <div>
                 <SectionTitle>Organization Details</SectionTitle>
@@ -89,7 +89,7 @@ export function OrgForm({ action, values, isNew }: { action: (p: ActionResult, f
                 </div>
               </div>
             </div>
-            <div className="mt-8 flex justify-end gap-3 border-t border-line pt-5">
+            <div className="mt-8 flex justify-end gap-3 border-t border-line pt-4">
               <LinkButton href="/admin/organizations" variant="outline">
                 Cancel
               </LinkButton>

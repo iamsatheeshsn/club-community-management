@@ -56,7 +56,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
           )
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Users} tone="blue" label="Total Members" value={allCount} />
         <MiniStat icon={CheckCircle2} tone="green" label="Fees Paid" value={paidCount} sub={plan?.name} />
         <MiniStat icon={Clock} tone="amber" label="Fees Pending" value={pendingCount} sub={plan?.name} />
@@ -100,7 +100,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
             />
           )}
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {members.length === 0 ? (
             <EmptyState icon={Users} title="No members found" text={search ? "Try another search." : "Add your first member to get started."} />
           ) : (

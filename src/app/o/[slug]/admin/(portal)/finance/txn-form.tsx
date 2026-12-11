@@ -29,8 +29,8 @@ export function TxnForm({
       {(state) => {
         const fe = state?.fieldErrors ?? {};
         return (
-          <Card className="max-w-3xl space-y-5 p-6">
-            <div className="grid gap-5 sm:grid-cols-2">
+          <Card className="max-w-3xl space-y-4 p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label={inc ? "Receipt Number" : "Voucher Number"} required error={fe.refNo}>
                 <Input name="refNo" required defaultValue={values.refNo} />
               </Field>
@@ -74,7 +74,7 @@ export function TxnForm({
                 </a>
               )}
             </Field>
-            <div className="flex justify-end gap-3 border-t border-line pt-5">
+            <div className="flex justify-end gap-3 border-t border-line pt-4">
               <LinkButton href={cancelHref} variant="outline">
                 Cancel
               </LinkButton>

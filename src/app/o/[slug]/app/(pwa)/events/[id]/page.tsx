@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Pagination, paginate } from "@/components/list-tools";
 import QRCode from "qrcode";
 import { CalendarDays, CheckCircle2, Clock, Hourglass, MapPin, Paperclip, Smartphone, Users } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
@@ -13,8 +14,9 @@ import { ReferenceForm, RegisterButton } from "../event-actions";
 
 export const metadata = { title: "Event" };
 
-export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/events/[id]">) {
+export default async function MemberEvent({ params, searchParams }: PageProps<"/o/[slug]/app/events/[id]">) {
   const { slug, id } = await params;
+  const q = await searchParams;
   const { org, member } = await requireMember(slug);
   const e = await db.event.findFirst({ where: { id: Number(id) || 0, orgId: org.id } });
   if (!e) notFound();
@@ -28,6 +30,7 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
   const upi = org.upiId && amount > 0 ? upiLink({ upiId: org.upiId, payee: org.upiPayeeName || org.name, amount, note: `${e.code || e.name} ${member.membershipCode}`.slice(0, 60) }) : null;
   const upiQr = upi ? await QRCode.toDataURL(upi, { margin: 1, width: 200 }) : null;
 
+  const pgR = paginate(registered, q, 12, "rpage");
   return (
     <>
       <MobileTitle title="Event Details" back={`/o/${slug}/app/events`} />
@@ -41,7 +44,7 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
             <span className="glow-orb -right-6 -top-8 h-32 w-32 bg-violet-400/40" />
           </div>
         )}
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold text-navy-900">{e.name}</h2>
@@ -97,7 +100,7 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
           </div>
         )}
         {reg && reg.paymentStatus !== "PAID" && amount > 0 && (
-          <div className="space-y-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
+          <div className="space-y-4 rounded-3xl bg-white p-4 shadow-card ring-1 ring-line/50">
             <h3 className="flex items-center gap-2 font-bold text-navy-900">
               <Smartphone className="h-5 w-5 text-brand-600" /> Pay with GPay / UPI
             </h3>
@@ -125,7 +128,7 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
           </div>
         )}
 
-        <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
+        <div className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-line/50">
           <h3 className="mb-3 flex items-center gap-2 font-bold text-navy-900">
             <Users className="h-5 w-5 text-brand-600" /> Registered Members ({registered.length})
           </h3>
@@ -133,7 +136,7 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
             <p className="text-sm text-muted">Be the first to register!</p>
           ) : (
             <div className="grid grid-cols-4 gap-3">
-              {registered.map((r) => (
+              {pgR.items.map((r) => (
                 <div key={r.id} className="flex flex-col items-center gap-1 text-center">
                   <Avatar src={fileUrl(r.member.photoFileId)} name={r.member.name} size={44} />
                   <span className="line-clamp-2 text-[11px] font-medium leading-tight">{r.member.name}</span>
@@ -141,6 +144,7 @@ export default async function MemberEvent({ params }: PageProps<"/o/[slug]/app/e
               ))}
             </div>
           )}
+          <Pagination compact base={`/o/${slug}/app/events/${e.id}`} params={q} total={pgR.total} page={pgR.page} size={pgR.size} param="rpage" noun="registered" />
         </div>
       </div>
     </>

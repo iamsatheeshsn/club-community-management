@@ -1,4 +1,5 @@
 import { BadgeCheck, CalendarCheck, Clock, Tag } from "lucide-react";
+import { Pagination, paginate } from "@/components/list-tools";
 import { MobileTitle } from "@/components/mobile-shell";
 import { Notice, StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
@@ -8,8 +9,9 @@ import { currentFeePlan } from "@/lib/org";
 
 export const metadata = { title: "Membership" };
 
-export default async function Membership({ params }: PageProps<"/o/[slug]/app/membership">) {
+export default async function Membership({ params, searchParams }: PageProps<"/o/[slug]/app/membership">) {
   const { slug } = await params;
+  const q = await searchParams;
   const { org, member } = await requireMember(slug);
   const [category, plan, fees] = await Promise.all([
     member.categoryId ? db.memberCategory.findUnique({ where: { id: member.categoryId } }) : null,
@@ -24,12 +26,13 @@ export default async function Membership({ params }: PageProps<"/o/[slug]/app/me
     { icon: CalendarCheck, label: "Member Since", value: fmtDate(member.joinedAt) },
     { icon: Clock, label: "Valid Till", value: fmtDate(member.validTill) || "–" },
   ];
+  const pgFees = paginate(fees, q, 6);
   return (
     <>
       <MobileTitle title="Membership" back={`/o/${slug}/app`} />
       <div className="grid grid-cols-2 gap-3">
         {items.map((i) => (
-          <div key={i.label} className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
+          <div key={i.label} className="rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
             <i.icon className="h-5 w-5 text-brand-600" />
             <div className="mt-2 text-xs text-muted">{i.label}</div>
             <div className="mt-0.5 text-sm font-bold text-navy-900">{i.value}</div>
@@ -37,7 +40,7 @@ export default async function Membership({ params }: PageProps<"/o/[slug]/app/me
         ))}
       </div>
       {plan && (
-        <div className="mt-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/50">
+        <div className="mt-4 rounded-3xl bg-white p-4 shadow-card ring-1 ring-line/50">
           <h3 className="font-bold text-navy-900">{plan.name}</h3>
           <p className="text-xs text-muted">
             {fmtDate(plan.periodStart)} – {fmtDate(plan.periodEnd)}
@@ -55,9 +58,9 @@ export default async function Membership({ params }: PageProps<"/o/[slug]/app/me
       )}
       <h3 className="mb-2 mt-5 text-sm font-bold text-navy-900">Fee History</h3>
       <div className="space-y-2">
-        {fees.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-muted">No fee records.</p>}
-        {fees.map((f) => (
-          <div key={f.id} className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
+        {fees.length === 0 && <p className="rounded-2xl bg-white p-3 text-sm text-muted">No fee records.</p>}
+        {pgFees.items.map((f) => (
+          <div key={f.id} className="flex items-center justify-between rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
             <div>
               <div className="text-sm font-semibold">{f.feePlan.name}</div>
               <div className="text-xs text-muted">{f.paidOn ? `Paid ${fmtDate(f.paidOn)}` : "Not paid"}</div>
@@ -69,6 +72,7 @@ export default async function Membership({ params }: PageProps<"/o/[slug]/app/me
           </div>
         ))}
       </div>
+      <Pagination compact base={`/o/${slug}/app/membership`} params={q} total={pgFees.total} page={pgFees.page} size={pgFees.size} noun="fee records" />
     </>
   );
 }

@@ -48,37 +48,28 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
             </LinkButton>
           )
         }
-      />
-      {featured && (
-        <Link href={`${base}/${featured.id}`} className="relative mb-6 block overflow-hidden rounded-2xl bg-gradient-to-r from-navy-900 via-brand-700 to-brand-500 text-white shadow-lg">
-          {featured.bannerFileId && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={fileUrl(featured.bannerFileId)!} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
-          )}
-          <div className="relative flex flex-wrap items-end justify-between gap-6 p-8">
-            <div>
-              <Pill tone="amber">Featured · Next event</Pill>
-              <h2 className="mt-3 text-3xl font-bold">{featured.name}</h2>
-              <div className="mt-3 flex flex-wrap gap-4 text-sm text-blue-100">
-                <span className="flex items-center gap-1.5">
-                  <CalendarDays className="h-4 w-4" /> {fmtDate(featured.fromDate)}
-                  {featured.toDate > featured.fromDate && ` – ${fmtDate(featured.toDate)}`}
-                </span>
-                {featured.venue && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4" /> {featured.venue}
-                  </span>
-                )}
-                <span className="flex items-center gap-1.5">
-                  <Users className="h-4 w-4" /> {featured._count.registrations} registered
-                </span>
-              </div>
-            </div>
-            <span className="rounded-full bg-emerald-500 px-5 py-2 text-sm font-semibold shadow">{toNum(featured.amount) ? inr(featured.amount) : "Free"} · View</span>
-          </div>
-        </Link>
-      )}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      >
+        {featured && (
+          <Link href={`${base}/${featured.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs ring-1 ring-inset ring-white/20 transition hover:bg-white/15">
+            <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-950">Next event</span>
+            <span className="text-sm font-bold">{featured.name}</span>
+            <span className="flex items-center gap-1 text-white/80">
+              <CalendarDays className="h-3.5 w-3.5" /> {fmtDate(featured.fromDate)}
+              {featured.toDate > featured.fromDate && ` – ${fmtDate(featured.toDate)}`}
+            </span>
+            {featured.venue && (
+              <span className="flex items-center gap-1 text-white/80">
+                <MapPin className="h-3.5 w-3.5" /> {featured.venue}
+              </span>
+            )}
+            <span className="flex items-center gap-1 text-white/80">
+              <Users className="h-3.5 w-3.5" /> {featured._count.registrations} registered
+            </span>
+            <span className="ml-auto rounded-full bg-emerald-400 px-2.5 py-0.5 font-bold text-emerald-950">{toNum(featured.amount) ? inr(featured.amount) : "Free"} · View →</span>
+          </Link>
+        )}
+      </PageHeader>
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={CalendarRange} tone="blue" label="Total Events" value={allCount} />
         <MiniStat icon={CalendarDays} tone="green" label="Upcoming" value={upcoming.length} />
         <MiniStat icon={Ticket} tone="violet" label="Registrations" value={regCount} sub={pending ? `${pending} payments to verify` : undefined} />
@@ -88,7 +79,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
         <FilterBar base={base} q={search} qPlaceholder="Search event, code, venue…">
           <FilterSelect name="when" label="Show" value={when} options={[{ value: "", label: "All" }, { value: "upcoming", label: "Upcoming" }, { value: "completed", label: "Completed" }]} />
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {events.length === 0 ? (
             <EmptyState icon={CalendarDays} title="No events" text="Create your first event to start taking registrations." />
           ) : (

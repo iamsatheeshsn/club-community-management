@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Bell, ChevronDown, LogOut, Menu, Search, X } from "lucide-react";
 import { ICONS, type IconName } from "./icons";
 import { Avatar } from "./ui";
+import { ConfirmForm } from "./form";
 import { cn } from "@/lib/format";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
@@ -19,6 +20,7 @@ export function AdminShell({
   logout,
   searchAction,
   notifications = 0,
+  theme = "org",
   children,
 }: {
   nav: NavItem[];
@@ -28,6 +30,7 @@ export function AdminShell({
   logout: () => Promise<void>;
   searchAction?: string;
   notifications?: number;
+  theme?: "platform" | "org";
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -36,16 +39,16 @@ export function AdminShell({
   const isActive = (n: NavItem) => (n.exact ? pathname === n.href : pathname === n.href || pathname.startsWith(n.href + "/"));
 
   const sidebar = (
-    <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-navy-900 via-navy-950 to-[#050e29] text-white">
+    <div className={cn("relative flex h-full flex-col overflow-hidden bg-gradient-to-b text-white", theme === "platform" ? "from-[#24104f] via-[#160a36] to-[#0b0420]" : "from-navy-900 via-navy-950 to-[#050e29]")}>
       <div className="bg-grid-white pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_45%)]" />
-      <span className="glow-orb -left-16 top-24 h-48 w-48 bg-brand-500/25" />
-      <span className="glow-orb -right-20 bottom-28 h-56 w-56 bg-violet-500/20" />
-      <div className="relative flex items-center gap-3 px-5 pb-4 pt-5">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur">
+      <span className={cn("glow-orb -left-16 top-24 h-48 w-48", theme === "platform" ? "bg-fuchsia-500/25" : "bg-brand-500/25")} />
+      <span className={cn("glow-orb -right-20 bottom-28 h-56 w-56", theme === "platform" ? "bg-violet-500/30" : "bg-sky-500/20")} />
+      <div className="relative flex items-center gap-3 px-4 pb-3 pt-4">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur">
           <BrandMark logo={brand.logo} />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-lg font-extrabold leading-tight tracking-tight">{brand.name}</p>
+          <p className="truncate text-base font-extrabold leading-tight tracking-tight">{brand.name}</p>
           <p className="truncate text-[11px] font-medium text-blue-200/80">{brand.sub ?? APP_TAGLINE}</p>
         </div>
       </div>
@@ -64,11 +67,11 @@ export function AdminShell({
                 className={cn(
                   "group relative mb-0.5 flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-[14px] font-medium transition duration-200",
                   active
-                    ? "bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-lg shadow-brand-900/50 ring-1 ring-inset ring-white/15"
+                    ? cn("bg-gradient-to-r text-white shadow-lg ring-1 ring-inset ring-white/15", theme === "platform" ? "from-violet-500 to-fuchsia-600 shadow-violet-950/50" : "from-brand-500 to-brand-600 shadow-brand-900/50")
                     : "text-blue-100/80 hover:bg-white/[0.07] hover:text-white",
                 )}
               >
-                {active && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-sky-300" />}
+                {active && <span className={cn("absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full", theme === "platform" ? "bg-fuchsia-300" : "bg-sky-300")} />}
                 <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition", active ? "bg-white/20" : "bg-white/[0.06] group-hover:bg-white/10")}>
                   <Icon className="h-4 w-4" />
                 </span>
@@ -81,36 +84,37 @@ export function AdminShell({
       <div className="relative p-3">
         <div className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-2.5 ring-1 ring-white/10 backdrop-blur">
           <Link href={user.href ?? "#"} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-0.5 hover:opacity-90">
-            <Avatar name={user.name} size={40} className="ring-white/20" />
+            <Avatar name={user.name} size={34} className="ring-white/20" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{user.name}</p>
               <p className="truncate text-xs text-blue-200/80">{user.role}</p>
             </div>
           </Link>
-          <form action={logout}>
+          <ConfirmForm action={logout} message="You will be signed out of this portal on this device." title="Log out?" confirmLabel="Log out" tone="primary">
             <button className="flex h-9 w-9 items-center justify-center rounded-xl text-blue-100/80 transition hover:bg-rose-500/20 hover:text-rose-200" title="Logout" aria-label="Logout">
               <LogOut className="h-4 w-4" />
             </button>
-          </form>
+          </ConfirmForm>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">{sidebar}</aside>
+    <div className={cn("isolate flex min-h-screen", theme === "platform" ? "theme-platform" : "theme-org")}>
+      <div aria-hidden className={cn("portal-bg no-print", theme === "platform" ? "bg-platform" : "bg-org")} />
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">{sidebar}</aside>
       {open && (
         <div className="no-print fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/50" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-64">{sidebar}</div>
-          <button className="absolute left-66 top-4 rounded-full bg-white p-2" onClick={() => setOpen(false)} aria-label="Close menu">
+          <div className="absolute inset-y-0 left-0 w-60">{sidebar}</div>
+          <button className="absolute left-62 top-4 rounded-full bg-white p-2" onClick={() => setOpen(false)} aria-label="Close menu">
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-white/60 bg-white/70 px-4 shadow-[0_1px_0_rgba(15,27,61,0.04)] backdrop-blur-xl sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-white/60 bg-white/70 px-4 shadow-[0_1px_0_rgba(15,27,61,0.04)] backdrop-blur-xl sm:px-6">
           <button className="rounded-xl p-2 text-ink hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
@@ -132,13 +136,13 @@ export function AdminShell({
             >
               <div className="relative">
                 <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-                <input name="q" placeholder="Search members…" className="h-10 w-full rounded-full border border-line bg-slate-50/80 pl-10 pr-16 text-sm transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
+                <input name="q" placeholder="Search members…" className="h-9 w-full rounded-full border border-line bg-slate-50/80 pl-10 pr-16 text-sm transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
                 <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-line bg-white px-1.5 py-0.5 text-[10px] font-semibold text-muted">Enter</kbd>
               </div>
             </form>
           )}
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink shadow-sm">
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-ink shadow-sm">
               <Bell className="h-[18px] w-[18px]" />
               {notifications > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
@@ -147,7 +151,7 @@ export function AdminShell({
               )}
             </span>
             <Link href={user.href ?? "#"} className="flex items-center gap-2.5 rounded-xl border border-line bg-white py-1 pl-1 pr-3 shadow-sm transition hover:border-brand-200">
-              <Avatar name={user.name} size={32} className="ring-0" />
+              <Avatar name={user.name} size={28} className="ring-0" />
               <span className="hidden text-left leading-tight md:block">
                 <span className="block max-w-[140px] truncate text-sm font-semibold text-ink">{user.name}</span>
                 <span className="block text-[11px] text-muted">{user.role}</span>
@@ -155,7 +159,7 @@ export function AdminShell({
             </Link>
           </div>
         </header>
-        <main key={pathname} className="flex-1 animate-rise px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main key={pathname} className="flex-1 animate-rise px-4 py-4 sm:px-5 lg:px-6">{children}</main>
       </div>
     </div>
   );

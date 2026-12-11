@@ -2,7 +2,7 @@ import { Building2, CheckCircle2, Clock, History, Pencil, Undo2, XCircle } from 
 import { BrandMark } from "@/components/admin-shell";
 import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
 import { Modal } from "@/components/client-bits";
-import { FilterBar, FilterSelect } from "@/components/list-tools";
+import { FilterBar, FilterSelect, Pagination, paginate } from "@/components/list-tools";
 import { sp } from "@/components/list-tools";
 import { Card, EmptyState, Field, Input, LinkButton, MiniStat, PageHeader, Select, StatusPill, Table, Td, Th } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -32,6 +32,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
     })
     .filter((r) => r.status !== "NOT_BILLABLE");
   const visible = rows.filter((r) => (!orgFilter || r.org.id === orgFilter) && (!statusFilter || r.status === statusFilter));
+  const pg = paginate(visible, params, 10);
 
   const monthOptions = Array.from({ length: 18 }, (_, i) => addMonths(monthStart(today), 3 - i)).map((m) => ({
     value: dateInput(m).slice(0, 7),
@@ -50,7 +51,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
           </LinkButton>
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Building2} tone="blue" label="Billable Organizations" value={rows.length} sub={fmtMonth(month)} />
         <MiniStat icon={CheckCircle2} tone="green" label="Paid" value={rows.filter((r) => r.status === "PAID").length} />
         <MiniStat icon={Clock} tone="amber" label="Pending" value={rows.filter((r) => r.status === "PENDING").length} />
@@ -72,7 +73,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
             ]}
           />
         </FilterBar>
-        <div className="p-5">
+        <div className="p-4">
           {visible.length === 0 ? (
             <EmptyState icon={Building2} title="No organizations to bill" text="No organization has an activation period covering this month, or nothing matches the filters." />
           ) : (
@@ -89,9 +90,9 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
                 </tr>
               </thead>
               <tbody>
-                {visible.map((r, i) => (
+                {pg.items.map((r, i) => (
                   <tr key={r.org.id} className="hover:bg-slate-50/60">
-                    <Td>{i + 1}</Td>
+                    <Td>{(pg.page - 1) * pg.size + i + 1}</Td>
                     <Td>
                       <div className="flex items-center gap-3">
                         <BrandMark logo={fileUrl(r.org.logoFileId)} small />
@@ -163,6 +164,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
             </Table>
           )}
         </div>
+        <Pagination base="/admin/subscriptions" params={params} total={pg.total} page={pg.page} size={pg.size} noun="organizations" />
       </Card>
     </>
   );

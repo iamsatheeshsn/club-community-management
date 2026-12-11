@@ -32,8 +32,8 @@ export function CommitteeForm({
       {(s) => {
         const fe = s?.fieldErrors ?? {};
         return (
-          <Card className="max-w-4xl space-y-6 p-6">
-            <div className="grid gap-5 sm:grid-cols-2">
+          <Card className="max-w-4xl space-y-4 p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Committee Name" required error={fe.name}>
                 <Input name="name" defaultValue={values.name} placeholder="Executive Committee" required />
               </Field>
@@ -89,7 +89,7 @@ export function CommitteeForm({
                 ))}
               </div>
             </div>
-            <div className="flex justify-end gap-3 border-t border-line pt-5">
+            <div className="flex justify-end gap-3 border-t border-line pt-4">
               <LinkButton href={cancelHref} variant="outline">
                 Cancel
               </LinkButton>
