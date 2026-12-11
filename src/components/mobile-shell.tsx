@@ -12,7 +12,7 @@ import type { NotificationItem } from "@/lib/notifications";
 export function MobileShell({ base, orgName, logo, notifications, notifyScope, children }: { base: string; orgName: string; logo: string | null; notifications: NotificationItem[]; notifyScope: string; children: ReactNode }) {
   const path = usePathname();
   useEffect(() => {
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
   }, []);
   const tabs = [
     { href: base, label: "Home", icon: Home, exact: true },

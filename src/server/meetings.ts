@@ -8,6 +8,7 @@ import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zOpt, zReq, type ActionResult } from "@/lib/action";
 import { fmtDate, parseDateInput } from "@/lib/format";
 import { logActivity } from "@/lib/org";
+import { queuePush } from "@/lib/push";
 import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
 
 const time = z
@@ -98,6 +99,12 @@ export async function saveMeeting(slug: string, id: number | null, _: ActionResu
       const want = await inviteeSet(org.id, committeeId);
       await db.meetingInvitee.createMany({ data: [...want].map(([memberId, designation]) => ({ meetingId: m.id, memberId, designation })) });
       await logActivity(org.id, "meeting", `Meeting scheduled: ${v.title} on ${fmtDate(data.date)}`);
+      queuePush(org.id, [...want.keys()], {
+        title: `Meeting invitation: ${v.title}`,
+        body: `${fmtDate(data.date)}${data.startTime ? ` at ${data.startTime}` : ""} · ${v.venue}${v.responseMode !== "NONE" ? ". Tap to respond." : ""}`,
+        url: `/o/${slug}/app/meetings/${m.id}`,
+        tag: `meeting-${m.id}`,
+      });
     }
     await saveFiles(fd, org.id, mid!, user.name);
   } catch (e) {
@@ -143,7 +150,11 @@ export async function setMeetingStatus(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "meetings:write");
   const status = String(fd.get("status"));
   if (!["SCHEDULED", "COMPLETED", "CANCELLED"].includes(status)) return;
-  await db.meeting.updateMany({ where: { id: Number(fd.get("id")), orgId: org.id }, data: { status: status as "COMPLETED" } });
+  const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { invitees: { select: { memberId: true } } } });
+  if (!m) return;
+  await db.meeting.update({ where: { id: m.id }, data: { status: status as "COMPLETED" } });
+  if (status === "CANCELLED" && m.status !== "CANCELLED")
+    queuePush(org.id, m.invitees.map((i) => i.memberId), { title: `Meeting cancelled: ${m.title}`, body: `The meeting on ${fmtDate(m.date)} at ${m.venue} has been cancelled.`, url: `/o/${slug}/app/meetings/${m.id}`, tag: `meeting-${m.id}` });
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
 }
 

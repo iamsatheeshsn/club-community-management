@@ -20,33 +20,50 @@ export default async function NoticeViewPage({ params }: PageProps<"/o/[slug]/ad
         back={{ href: `/o/${slug}/admin/notices`, label: "Notices & Announcements" }}
         actions={can("notices:write") && <LinkButton href={`/o/${slug}/admin/notices/${n.id}/edit`}><Pencil className="h-4 w-4" /> Edit</LinkButton>}
       />
-      <Card className="max-w-3xl p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-l-4 border-brand-600 pl-4">
-          <h2 className="text-xl font-bold">{n.title}</h2>
-          <div className="flex gap-2">
-            <StatusPill status={n.priority} />
-            <StatusPill status={n.status} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card className="p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-l-4 border-brand-600 pl-4">
+            <h2 className="text-xl font-bold">{n.title}</h2>
+            <div className="flex gap-2">
+              <StatusPill status={n.priority} />
+              <StatusPill status={n.status} />
+            </div>
           </div>
+          <div className="prose-notice mt-4 border-t border-line pt-4 text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: n.bodyHtml }} />
+        </Card>
+        <div className="space-y-4">
+          <Card className="p-4">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Details</p>
+            <dl className="space-y-2 text-sm">
+              {(
+                [
+                  ["Notice date", fmtDate(n.noticeDate)],
+                  ["Published", fmtDate(n.publishDate)],
+                  ["Valid", `${fmtDate(n.validFrom)} – ${fmtDate(n.validTo)}`],
+                  ["Publish to", audienceLabel(audiences, n.audienceType, n.audienceRefId)],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 border-b border-line/70 pb-2 last:border-0 last:pb-0">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="text-right font-semibold text-ink">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+          <Card className="p-4">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Attachments ({files.length})</p>
+            {files.length === 0 && <p className="text-sm text-muted">No attachments.</p>}
+            <div className="space-y-1.5">
+              {files.map((f) => (
+                <a key={f.id} href={`/api/files/${f.id}?download=1`} className="flex items-center justify-between gap-2 rounded-xl bg-brand-50/60 px-3 py-2 text-sm hover:bg-brand-50">
+                  <span className="flex min-w-0 items-center gap-2"><FileText className="h-4 w-4 shrink-0 text-rose-500" /> <span className="truncate">{f.originalName}</span> <span className="shrink-0 text-xs text-muted">({Math.ceil(f.size / 1024)} KB)</span></span>
+                  <Download className="h-4 w-4 shrink-0 text-brand-600" />
+                </a>
+              ))}
+            </div>
+          </Card>
         </div>
-        <div className="mt-4 grid gap-2 text-sm text-muted sm:grid-cols-2">
-          <p>Notice date: <b className="text-ink">{fmtDate(n.noticeDate)}</b></p>
-          <p>Published: <b className="text-ink">{fmtDate(n.publishDate)}</b></p>
-          <p>Valid: <b className="text-ink">{fmtDate(n.validFrom)} – {fmtDate(n.validTo)}</b></p>
-          <p>Publish to: <b className="text-ink">{audienceLabel(audiences, n.audienceType, n.audienceRefId)}</b></p>
-        </div>
-        <div className="prose-notice mt-4 border-t border-line pt-4 text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: n.bodyHtml }} />
-        {files.length > 0 && (
-          <div className="mt-4 rounded-2xl bg-brand-50/60 p-4">
-            <p className="mb-2 text-sm font-bold">Attachments ({files.length})</p>
-            {files.map((f) => (
-              <a key={f.id} href={`/api/files/${f.id}?download=1`} className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-sm hover:bg-slate-50">
-                <span className="flex items-center gap-2"><FileText className="h-4 w-4 text-rose-500" /> {f.originalName} <span className="text-xs text-muted">({Math.ceil(f.size / 1024)} KB)</span></span>
-                <Download className="h-4 w-4 text-brand-600" />
-              </a>
-            ))}
-          </div>
-        )}
-      </Card>
+      </div>
     </>
   );
 }

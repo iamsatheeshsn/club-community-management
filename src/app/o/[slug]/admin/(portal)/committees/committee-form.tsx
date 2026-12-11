@@ -32,7 +32,7 @@ export function CommitteeForm({
       {(s) => {
         const fe = s?.fieldErrors ?? {};
         return (
-          <Card className="max-w-4xl space-y-4 p-5">
+          <Card className="space-y-4 p-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Committee Name" required error={fe.name}>
                 <Input name="name" defaultValue={values.name} placeholder="Executive Committee" required />

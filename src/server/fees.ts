@@ -5,8 +5,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zOpt, zReq, type ActionResult } from "@/lib/action";
-import { inr, parseDateInput } from "@/lib/format";
+import { fmtDate, inr, parseDateInput } from "@/lib/format";
 import { logActivity, postAutoIncome, removeTransaction } from "@/lib/org";
+import { queuePush } from "@/lib/push";
 
 const MODES = ["CASH", "UPI", "GPAY", "BANK", "CHEQUE"] as const;
 const money = z.coerce.number({ error: "Enter an amount" }).positive("Amount must be greater than zero").max(99999999);
@@ -53,6 +54,11 @@ export async function assignFeePlan(slug: string, fd: FormData) {
   if (members.length) {
     await db.memberFee.createMany({ data: members.map((m) => ({ orgId: org.id, memberId: m.id, feePlanId: plan.id, amount: plan.amount })) });
     await logActivity(org.id, "fees", `${plan.name} assigned to ${members.length} active member(s)`);
+    queuePush(
+      org.id,
+      members.map((m) => m.id),
+      { title: `Membership fee due: ${plan.name}`, body: `${inr(plan.amount)} for ${fmtDate(plan.periodStart)} – ${fmtDate(plan.periodEnd)}.`, url: `/o/${slug}/app/membership`, tag: `fee-plan-${plan.id}` },
+    );
   }
   refresh(slug);
 }
@@ -84,6 +90,7 @@ export async function recordFeePayment(slug: string, feeId: number, _: ActionRes
     });
     await db.memberFee.update({ where: { id: fee.id }, data: { status: "PAID", paidOn: date, mode: p.data.mode, reference: p.data.reference ?? null, transactionId: txnId } });
     await logActivity(org.id, "payment", `Membership fee received from ${fee.member.name} (${inr(fee.amount)})`);
+    queuePush(org.id, [fee.memberId], { title: "Membership fee received", body: `Thank you! ${inr(fee.amount)} received for ${fee.feePlan.name}.`, url: `/o/${slug}/app/payments`, tag: `fee-${fee.id}` });
   } catch (e) {
     return { error: errMsg(e) };
   }
@@ -178,6 +185,7 @@ export async function markContributionPaid(slug: string, id: number, _: ActionRe
       by: user.name,
     });
     await db.contribution.update({ where: { id: c.id }, data: { status: "PAID", date, mode: p.data.mode, reference: p.data.reference ?? null, transactionId: txnId } });
+    queuePush(org.id, [c.memberId], { title: "Contribution received", body: `Thank you! ${inr(c.amount)} received for ${c.title}.`, url: `/o/${slug}/app/payments`, tag: `contribution-${c.id}` });
   } catch (e) {
     return { error: errMsg(e) };
   }

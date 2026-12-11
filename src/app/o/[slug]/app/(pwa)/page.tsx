@@ -1,7 +1,9 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { BadgeCheck, CalendarDays, ChevronRight, CreditCard, LayoutGrid, MapPin, Megaphone, User, Users, Wallet } from "lucide-react";
+import { PushBanner } from "@/components/push-controls";
 import { Avatar, Pill } from "@/components/ui";
+import { pushPublicKey } from "@/lib/push";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/domain";
@@ -24,7 +26,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
   const { org, member } = await requireMember(slug);
   const base = `/o/${slug}/app`;
   const today = todayUTC();
-  const [qr, events, invites, category] = await Promise.all([
+  const [qr, events, invites, category, publicKey] = await Promise.all([
     QRCode.toDataURL(`${org.slug}:${member.membershipCode}`, { margin: 1, width: 160, color: { dark: "#0b1f4d", light: "#ffffff" } }),
     db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 3, include: { registrations: { where: { memberId: member.id } } } }),
     db.meetingInvitee.findMany({
@@ -33,6 +35,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
       orderBy: { meeting: { date: "asc" } },
     }),
     member.categoryId ? db.memberCategory.findUnique({ where: { id: member.categoryId } }) : null,
+    pushPublicKey(),
   ]);
   const valid = member.status === "ACTIVE" && (!member.validTill || member.validTill >= today);
 
@@ -71,6 +74,8 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
           )}
         </div>
       </div>
+
+      <PushBanner slug={slug} publicKey={publicKey} />
 
       {invites.length > 0 && (
         <Link href={`${base}/meetings/${invites[0].meetingId}`} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4 shadow-sm">

@@ -6,8 +6,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zReq, type ActionResult } from "@/lib/action";
-import { parseDateInput } from "@/lib/format";
+import { parseDateInput, todayUTC } from "@/lib/format";
 import { logActivity } from "@/lib/org";
+import { noticeAudience, queuePush, textPreview } from "@/lib/push";
 import { cleanHtml } from "@/lib/sanitize";
 import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
 
@@ -47,9 +48,11 @@ export async function saveNotice(slug: string, id: number | null, _: ActionResul
     audienceRefId: aRef ? Number(aRef) : null,
     status: v.intent === "publish" ? ("PUBLISHED" as const) : ("DRAFT" as const),
   };
+  let wasPublished = false;
   try {
     let noticeId = id;
     if (id) {
+      wasPublished = (await db.notice.findFirst({ where: { id, orgId: org.id }, select: { status: true } }))?.status === "PUBLISHED";
       const r = await db.notice.updateMany({ where: { id, orgId: org.id }, data });
       if (!r.count) return { error: "Notice not found." };
     } else {
@@ -61,11 +64,24 @@ export async function saveNotice(slug: string, id: number | null, _: ActionResul
       await db.noticeAttachment.create({ data: { noticeId: noticeId!, fileId } });
     }
     if (v.intent === "publish") await logActivity(org.id, "notice", `New notice: ${v.title}`);
+    if (v.intent === "publish" && !wasPublished) pushNotice(slug, org.id, { id: noticeId!, ...data });
   } catch (e) {
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/notices`);
   redirect(`/o/${slug}/admin/notices`);
+}
+
+/** Push a just-published notice to its audience — only once it is live (publish date reached, still valid). */
+function pushNotice(slug: string, orgId: number, n: { id: number; title: string; bodyHtml: string; priority: string; publishDate: Date; validFrom: Date; validTo: Date; audienceType: string; audienceRefId: number | null }) {
+  const today = todayUTC();
+  if (n.publishDate > today || n.validFrom > today || n.validTo < today) return;
+  queuePush(orgId, () => noticeAudience(orgId, n.audienceType, n.audienceRefId), {
+    title: `${n.priority === "HIGH" ? "Important notice" : "New notice"}: ${n.title}`,
+    body: textPreview(n.bodyHtml),
+    url: `/o/${slug}/app/notices/${n.id}`,
+    tag: `notice-${n.id}`,
+  });
 }
 
 export async function noticeAction(slug: string, fd: FormData) {
@@ -84,6 +100,7 @@ export async function noticeAction(slug: string, fd: FormData) {
   } else if (op === "publish") {
     await db.notice.update({ where: { id }, data: { status: "PUBLISHED" } });
     await logActivity(org.id, "notice", `New notice: ${n.title}`);
+    if (n.status !== "PUBLISHED") pushNotice(slug, org.id, n);
   } else if (op === "archive") {
     await db.notice.update({ where: { id }, data: { status: "ARCHIVED" } });
   }

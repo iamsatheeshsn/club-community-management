@@ -49,6 +49,7 @@ model Organization {
   openingBalances      OpeningBalance[]
   transactions         Transaction[]
   feePlans             FeePlan[]
+  pushSubscriptions    PushSubscription[]
   memberFees           MemberFee[]
   contributions        Contribution[]
   committees           Committee[]
@@ -151,11 +152,12 @@ model Member {
   joinedAt               DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
 
-  fees            MemberFee[]
-  contributions   Contribution[]
-  committeeRoles  CommitteeMember[]
-  invitations     MeetingInvitee[]
-  registrations   EventRegistration[]
+  fees              MemberFee[]
+  contributions     Contribution[]
+  committeeRoles    CommitteeMember[]
+  invitations       MeetingInvitee[]
+  registrations     EventRegistration[]
+  pushSubscriptions PushSubscription[]
 
   @@unique([orgId, membershipCode])
   @@unique([orgId, mobile])
@@ -415,21 +417,21 @@ enum InviteResponse {
 }
 
 model Meeting {
-  id               Int               @id @default(autoincrement())
+  id               Int                 @id @default(autoincrement())
   orgId            Int
-  org              Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  org              Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
   committeeId      Int?
-  committee        Committee?        @relation(fields: [committeeId], references: [id], onDelete: SetNull)
-  title            String            @db.VarChar(200)
-  date             DateTime          @db.Date
-  startTime        String?           @db.VarChar(5)
-  endTime          String?           @db.VarChar(5)
-  venue            String            @db.VarChar(160)
-  description      String?           @db.Text
-  responseMode     ResponseMode      @default(ACCEPT_REJECT)
-  status           MeetingStatus     @default(SCHEDULED)
-  discussionPoints String?           @db.Text
-  createdAt        DateTime          @default(now())
+  committee        Committee?          @relation(fields: [committeeId], references: [id], onDelete: SetNull)
+  title            String              @db.VarChar(200)
+  date             DateTime            @db.Date
+  startTime        String?             @db.VarChar(5)
+  endTime          String?             @db.VarChar(5)
+  venue            String              @db.VarChar(160)
+  description      String?             @db.Text
+  responseMode     ResponseMode        @default(ACCEPT_REJECT)
+  status           MeetingStatus       @default(SCHEDULED)
+  discussionPoints String?             @db.Text
+  createdAt        DateTime            @default(now())
   agendas          AgendaItem[]
   invitees         MeetingInvitee[]
   attachments      MeetingAttachment[]
@@ -518,4 +520,21 @@ model EventRegistration {
 
   @@unique([eventId, memberId])
   @@index([orgId])
+}
+
+// ───────────── Web Push (member app) ─────────────
+
+model PushSubscription {
+  id        Int          @id @default(autoincrement())
+  orgId     Int
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  memberId  Int
+  member    Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  endpoint  String       @unique @db.VarChar(500)
+  p256dh    String       @db.VarChar(255)
+  auth      String       @db.VarChar(100)
+  userAgent String?      @db.VarChar(255)
+  createdAt DateTime     @default(now())
+
+  @@index([orgId, memberId])
 }

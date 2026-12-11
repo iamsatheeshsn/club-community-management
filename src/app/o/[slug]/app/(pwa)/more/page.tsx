@@ -2,6 +2,9 @@ import Link from "next/link";
 import { ConfirmForm } from "@/components/form";
 import { BadgeCheck, BookOpen, CalendarClock, ChevronRight, KeyRound, LogOut, Users, UsersRound, Wallet } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
+import { InstallAppButton } from "@/components/install-app";
+import { PushSettings } from "@/components/push-controls";
+import { pushPublicKey } from "@/lib/push";
 import { requireMember } from "@/lib/auth/session";
 import { memberLogout } from "@/server/auth";
 
@@ -10,6 +13,7 @@ export const metadata = { title: "More" };
 export default async function More({ params }: PageProps<"/o/[slug]/app/more">) {
   const { slug } = await params;
   const { org } = await requireMember(slug);
+  const publicKey = await pushPublicKey();
   const base = `/o/${slug}/app`;
   const items = [
     { href: `${base}/directory`, label: "Member Directory", icon: Users, cls: "bg-violet-50 text-violet-600" },
@@ -23,6 +27,10 @@ export default async function More({ params }: PageProps<"/o/[slug]/app/more">) 
   return (
     <>
       <MobileTitle title="More" back={base} />
+      <div className="mb-3 space-y-2">
+        <InstallAppButton variant="card" appName={org.name} />
+        <PushSettings slug={slug} publicKey={publicKey} />
+      </div>
       <div className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
         {items.map((i) => (
           <Link key={i.href} href={i.href} className="flex items-center gap-3 p-4">

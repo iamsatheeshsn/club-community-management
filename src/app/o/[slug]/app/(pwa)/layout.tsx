@@ -1,14 +1,8 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { MobileShell } from "@/components/mobile-shell";
 import { requireMember } from "@/lib/auth/session";
 import { memberNotifications } from "@/lib/notifications";
 import { fileUrl } from "@/lib/storage";
-
-export async function generateMetadata({ params }: LayoutProps<"/o/[slug]/app">): Promise<Metadata> {
-  const { slug } = await params;
-  return { manifest: `/o/${slug}/manifest.webmanifest`, appleWebApp: { capable: true, title: "Member App", statusBarStyle: "default" } };
-}
 
 export default async function PwaLayout({ children, params }: LayoutProps<"/o/[slug]/app">) {
   const { slug } = await params;

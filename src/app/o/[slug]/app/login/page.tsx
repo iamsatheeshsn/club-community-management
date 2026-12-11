@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { BrandMark } from "@/components/admin-shell";
 import { MemberLoginForm } from "@/components/auth-ui";
+import { InstallAppButton } from "@/components/install-app";
 import { Notice } from "@/components/ui";
 import { getMemberSession, getOrgBySlug } from "@/lib/auth/session";
 import { fileUrl } from "@/lib/storage";
@@ -27,6 +28,7 @@ export default async function MemberLoginPage({ params, searchParams }: PageProp
           </div>
           <h1 className="relative mt-5 text-2xl font-extrabold">{org.name}</h1>
           <p className="relative mt-1 text-sm text-blue-100">{org.tagline || "Connect • Manage • Grow"}</p>
+          <InstallAppButton appName={org.name} />
         </div>
         <div className="relative z-10 -mt-8 flex-1 px-6">
           <div className="animate-rise rounded-3xl bg-white p-6 shadow-[0_18px_50px_-12px_rgba(15,27,61,0.25)] ring-1 ring-line/60">

@@ -1,6 +1,8 @@
-// CommunityOS member app service worker: caches static assets (JS/CSS/icons) only.
-// Pages, API responses and uploaded files are never cached (they contain member data).
-const CACHE = "communityos-v1";
+// CommunityOS member app service worker:
+//  - caches static assets (JS/CSS/icons) only; pages, API responses and uploads are never cached (member data)
+//  - shows Web Push notifications and opens the linked page when one is tapped
+const CACHE = "communityos-v2";
+const DEV = self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -13,7 +15,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (DEV || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
   if (url.pathname.startsWith("/_next/static/") || /\.(svg|png|ico|woff2?)$/.test(url.pathname)) {
     e.respondWith(
@@ -41,4 +43,44 @@ self.addEventListener("fetch", (e) => {
       ),
     );
   }
+});
+
+/* ───────── Web Push ───────── */
+
+self.addEventListener("push", (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch {
+    d = { body: e.data ? e.data.text() : "" };
+  }
+  e.waitUntil(
+    self.registration.showNotification(d.title || "CommunityOS", {
+      body: d.body || "",
+      icon: "/push-icon.png",
+      badge: "/push-badge.png",
+      tag: d.tag || undefined,
+      renotify: !!d.tag,
+      data: { url: d.url || "/" },
+      vibrate: [80, 40, 80],
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (wins) => {
+      const win = wins.find((w) => w.url.startsWith(self.location.origin));
+      if (win) {
+        try {
+          await win.focus();
+          await win.navigate(url);
+          return;
+        } catch {}
+      }
+      await self.clients.openWindow(url);
+    }),
+  );
 });

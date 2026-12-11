@@ -1,11 +1,9 @@
 import { getOrgBySlug } from "@/lib/auth/session";
-import { fileUrl } from "@/lib/storage";
 
 export async function GET(_req: Request, ctx: RouteContext<"/o/[slug]/manifest.webmanifest">) {
   const { slug } = await ctx.params;
   const org = await getOrgBySlug(slug);
   if (!org) return new Response("Not found", { status: 404 });
-  const logo = fileUrl(org.logoFileId);
   const manifest = {
     name: `${org.name} – Member App`,
     short_name: org.name.length > 14 ? org.name.split(" ").map((w) => w[0]).join("").slice(0, 6) : org.name,
@@ -16,10 +14,18 @@ export async function GET(_req: Request, ctx: RouteContext<"/o/[slug]/manifest.w
     orientation: "portrait",
     background_color: "#f4f6fb",
     theme_color: "#0b1f4d",
+    description: `Member app for ${org.name}: notices, events, meetings, payments and your membership card.`,
+    categories: ["social", "lifestyle"],
+    prefer_related_applications: false,
     icons: [
-      ...(logo ? [{ src: logo, sizes: "192x192", type: "image/png", purpose: "any" }] : []),
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-      { src: "/icon-maskable.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+    ],
+    shortcuts: [
+      { name: "Notices", url: `/o/${slug}/app/notices`, icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Events", url: `/o/${slug}/app/events`, icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
     ],
   };
   return Response.json(manifest, { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" } });

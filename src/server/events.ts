@@ -8,6 +8,7 @@ import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zOpt, zOptDate, zReq, type ActionResult } from "@/lib/action";
 import { fmtDate, inr, parseDateInput, todayUTC } from "@/lib/format";
 import { logActivity, postAutoIncome, removeTransaction } from "@/lib/org";
+import { activeMemberIds, queuePush } from "@/lib/push";
 import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
 
 const MODES = ["CASH", "UPI", "GPAY", "BANK", "CHEQUE"] as const;
@@ -63,6 +64,12 @@ export async function saveEvent(slug: string, id: number | null, _: ActionResult
     } else {
       eid = (await db.event.create({ data: { ...data, orgId: org.id } })).id;
       await logActivity(org.id, "event", `Event created: ${v.name} (${fmtDate(from)})`);
+      queuePush(org.id, () => activeMemberIds(org.id), {
+        title: `New event: ${v.name}`,
+        body: `${fmtDate(from)}${to > from ? ` – ${fmtDate(to)}` : ""}${data.venue ? ` · ${data.venue}` : ""} · ${Number(v.amount) ? inr(v.amount) : "Free"}${data.regOpen ? ". Registration is open." : ""}`,
+        url: `/o/${slug}/app/events/${eid}`,
+        tag: `event-${eid}`,
+      });
     }
     const banner = fd.get("banner");
     if (isFile(banner)) {
@@ -167,6 +174,7 @@ export async function recordEventPayment(slug: string, regId: number, _: ActionR
   if (!r || r.paymentStatus === "PAID") return { error: "Registration not found or already paid." };
   try {
     await postEventIncome(org.id, r.id, p.data.mode, p.data.reference ?? null, user.name, parseDateInput(p.data.paidOn)!);
+    await pushEventPaid(slug, org.id, r.memberId, r.eventId);
   } catch (e) {
     return { error: errMsg(e) };
   }
@@ -174,20 +182,37 @@ export async function recordEventPayment(slug: string, regId: number, _: ActionR
   return { ok: true, message: "Payment recorded." };
 }
 
+async function pushEventPaid(slug: string, orgId: number, memberId: number, eventId: number) {
+  const ev = await db.event.findFirst({ where: { id: eventId, orgId }, select: { name: true, amount: true } });
+  if (!ev) return;
+  queuePush(orgId, [memberId], {
+    title: "Payment confirmed",
+    body: `Your payment of ${inr(ev.amount)} for ${ev.name} has been received. See you there!`,
+    url: `/o/${slug}/app/events/${eventId}`,
+    tag: `event-pay-${eventId}`,
+  });
+}
+
 export async function verifyEventPayment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "events:payments");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PENDING_VERIFICATION" } });
   if (!r) return;
   await postEventIncome(org.id, r.id, r.mode ?? "GPAY", r.referenceNo, user.name, todayUTC());
+  await pushEventPaid(slug, org.id, r.memberId, r.eventId);
   refresh(slug);
   revalidatePath(`/o/${slug}/admin`, "layout");
 }
 
 export async function rejectEventPayment(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "events:payments");
-  await db.eventRegistration.updateMany({
-    where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PENDING_VERIFICATION" },
-    data: { paymentStatus: "UNPAID", referenceNo: null, mode: null },
+  const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PENDING_VERIFICATION" }, include: { event: { select: { name: true } } } });
+  if (!r) return;
+  await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", referenceNo: null, mode: null } });
+  queuePush(org.id, [r.memberId], {
+    title: "Payment not verified",
+    body: `We couldn't verify your payment reference for ${r.event.name}. Please check it and submit again.`,
+    url: `/o/${slug}/app/events/${r.eventId}`,
+    tag: `event-pay-${r.id}`,
   });
   refresh(slug);
   revalidatePath(`/o/${slug}/admin`, "layout");

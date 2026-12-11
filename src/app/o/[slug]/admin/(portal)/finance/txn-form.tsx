@@ -6,7 +6,15 @@ import { FilesDrop } from "@/components/client-bits";
 import { Card, Field, Input, LinkButton, Select, Textarea } from "@/components/ui";
 import type { ActionResult } from "@/lib/action";
 
-export type TxnValues = { refNo?: string; date?: string; categoryId?: string; party?: string; amount?: string; mode?: string; description?: string };
+export type TxnValues = {
+  refNo?: string;
+  date?: string;
+  categoryId?: string;
+  party?: string;
+  amount?: string;
+  mode?: string;
+  description?: string;
+};
 
 export function TxnForm({
   type,
@@ -29,8 +37,8 @@ export function TxnForm({
       {(state) => {
         const fe = state?.fieldErrors ?? {};
         return (
-          <Card className="max-w-3xl space-y-4 p-5">
-            <div className="grid gap-4 sm:grid-cols-2">
+          <Card className="space-y-4 p-5">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <Field label={inc ? "Receipt Number" : "Voucher Number"} required error={fe.refNo}>
                 <Input name="refNo" required defaultValue={values.refNo} />
               </Field>
@@ -63,17 +71,19 @@ export function TxnForm({
                 </Select>
               </Field>
             </div>
-            <Field label={inc ? "Description" : "Description / Purpose"} required={!inc} error={fe.description}>
-              <Textarea name="description" defaultValue={values.description} placeholder="Enter details" />
-            </Field>
-            <Field label={inc ? "Attachment (Optional)" : "Bill / Invoice (Optional)"}>
-              <FilesDrop name="attachment" accept=".pdf,.jpg,.jpeg,.png" hint="PDF, JPG, PNG · Max 5 MB" />
-              {attachmentUrl && (
-                <a href={attachmentUrl} target="_blank" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline">
-                  <Paperclip className="h-4 w-4" /> View current attachment
-                </a>
-              )}
-            </Field>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Field label={inc ? "Description" : "Description / Purpose"} required={!inc} error={fe.description}>
+                <Textarea name="description" defaultValue={values.description} placeholder="Enter details" />
+              </Field>
+              <Field label={inc ? "Attachment (Optional)" : "Bill / Invoice (Optional)"}>
+                <FilesDrop name="attachment" accept=".pdf,.jpg,.jpeg,.png" hint="PDF, JPG, PNG · Max 5 MB" />
+                {attachmentUrl && (
+                  <a href={attachmentUrl} target="_blank" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline">
+                    <Paperclip className="h-4 w-4" /> View current attachment
+                  </a>
+                )}
+              </Field>
+            </div>
             <div className="flex justify-end gap-3 border-t border-line pt-4">
               <LinkButton href={cancelHref} variant="outline">
                 Cancel
