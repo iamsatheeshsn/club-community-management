@@ -1,6 +1,6 @@
 import { AdminShell, type NavItem } from "@/components/admin-shell";
 import { requireOrgAdmin } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { orgNotifications } from "@/lib/notifications";
 import { APP_NAME } from "@/lib/constants";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { fileUrl } from "@/lib/storage";
@@ -10,7 +10,7 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
   const { slug } = await params;
   const { org, user, role } = await requireOrgAdmin(slug);
   const base = `/o/${slug}/admin`;
-  const pendingVerify = await db.eventRegistration.count({ where: { orgId: org.id, paymentStatus: "PENDING_VERIFICATION" } });
+  const notifications = await orgNotifications(org);
   const nav: NavItem[] = [
     { href: `${base}/dashboard`, label: "Dashboard", icon: "dashboard", section: "Overview" },
     { href: `${base}/members`, label: "Members", icon: "members", section: "People" },
@@ -31,7 +31,8 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
       user={{ name: user.name, role: ROLE_LABELS[role], href: `${base}/settings?tab=account` }}
       logout={orgLogout}
       searchAction={`${base}/members`}
-      notifications={pendingVerify}
+      notifications={notifications}
+      notifyScope={`org-${org.id}-${user.id}`}
     >
       {children}
     </AdminShell>

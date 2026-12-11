@@ -43,7 +43,7 @@ export default async function SuperReportsPage({ searchParams }: PageProps<"/adm
       </div>
       <Card className="mb-4">
         <CardHeader title="Subscription Revenue by Month" />
-        <div className="p-4">
+        <div className="px-3 pb-3 pt-1">
           <SimpleBars data={series} color="#14b8a6" name="Received" />
         </div>
       </Card>

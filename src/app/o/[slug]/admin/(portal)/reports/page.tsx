@@ -84,27 +84,27 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
               const bar = (rows: [string, number][], cls: string, sign: string) =>
                 rows.map(([k, v]) => (
                   <li key={sign + k}>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span className="truncate font-medium">{k}</span>
-                      <span className="font-semibold">
+                    <div className="mb-0.5 flex justify-between text-xs">
+                      <span className="truncate font-medium text-ink">{k}</span>
+                      <span className="font-semibold tabular-nums">
                         {sign}
                         {inr(v)}
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-100">
-                      <div className={`h-2 rounded-full ${cls}`} style={{ width: `${Math.max(1.5, (v / max) * 100)}%` }} />
+                    <div className="h-1.5 rounded-full bg-slate-100">
+                      <div className={`h-1.5 rounded-full ${cls}`} style={{ width: `${Math.max(1.5, (v / max) * 100)}%` }} />
                     </div>
                   </li>
                 ));
               return (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div>
-                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-emerald-700">Income</h3>
-                    <ul className="space-y-2.5">{inc.length ? bar(inc, "bg-gradient-to-r from-emerald-400 to-teal-600", "+") : <li className="text-sm text-muted">No income.</li>}</ul>
+                    <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-emerald-700">Income</h3>
+                    <ul className="space-y-1.5">{inc.length ? bar(inc, "bg-gradient-to-r from-emerald-400 to-teal-600", "+") : <li className="text-sm text-muted">No income.</li>}</ul>
                   </div>
                   <div>
-                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-rose-600">Expense</h3>
-                    <ul className="space-y-2.5">{exp.length ? bar(exp, "bg-gradient-to-r from-rose-400 to-pink-600", "−") : <li className="text-sm text-muted">No expenses.</li>}</ul>
+                    <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-rose-600">Expense</h3>
+                    <ul className="space-y-1.5">{exp.length ? bar(exp, "bg-gradient-to-r from-rose-400 to-pink-600", "−") : <li className="text-sm text-muted">No expenses.</li>}</ul>
                   </div>
                 </div>
               );

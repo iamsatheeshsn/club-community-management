@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Bell, ChevronDown, LogOut, Menu, Search, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Search, X } from "lucide-react";
 import { ICONS, type IconName } from "./icons";
 import { Avatar } from "./ui";
 import { ConfirmForm } from "./form";
+import { NotificationBell } from "./notification-bell";
+import type { NotificationItem } from "@/lib/notifications";
 import { cn } from "@/lib/format";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
@@ -19,7 +21,9 @@ export function AdminShell({
   orgChip,
   logout,
   searchAction,
-  notifications = 0,
+  notifications = [],
+  notifyScope = "admin",
+  notifyAll,
   theme = "org",
   children,
 }: {
@@ -29,7 +33,9 @@ export function AdminShell({
   orgChip?: { logo?: string | null; name: string };
   logout: () => Promise<void>;
   searchAction?: string;
-  notifications?: number;
+  notifications?: NotificationItem[];
+  notifyScope?: string;
+  notifyAll?: string;
   theme?: "platform" | "org";
   children: ReactNode;
 }) {
@@ -142,14 +148,7 @@ export function AdminShell({
             </form>
           )}
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-ink shadow-sm">
-              <Bell className="h-[18px] w-[18px]" />
-              {notifications > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                  {notifications > 9 ? "9+" : notifications}
-                </span>
-              )}
-            </span>
+            <NotificationBell items={notifications} scope={notifyScope} allHref={notifyAll} />
             <Link href={user.href ?? "#"} className="flex items-center gap-2.5 rounded-xl border border-line bg-white py-1 pl-1 pr-3 shadow-sm transition hover:border-brand-200">
               <Avatar name={user.name} size={28} className="ring-0" />
               <span className="hidden text-left leading-tight md:block">

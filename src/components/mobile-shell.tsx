@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { Bell, CalendarDays, ChevronLeft, Home, Megaphone, User } from "lucide-react";
+import { CalendarDays, ChevronLeft, Home, Megaphone, User } from "lucide-react";
 import { BrandMark } from "@/components/admin-shell";
 import { cn } from "@/lib/format";
+import { NotificationBell } from "@/components/notification-bell";
+import type { NotificationItem } from "@/lib/notifications";
 
-export function MobileShell({ base, orgName, logo, unread, children }: { base: string; orgName: string; logo: string | null; unread: number; children: ReactNode }) {
+export function MobileShell({ base, orgName, logo, notifications, notifyScope, children }: { base: string; orgName: string; logo: string | null; notifications: NotificationItem[]; notifyScope: string; children: ReactNode }) {
   const path = usePathname();
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -30,10 +32,7 @@ export function MobileShell({ base, orgName, logo, unread, children }: { base: s
             <div className="truncate text-sm font-extrabold tracking-tight text-navy-900">{orgName}</div>
             <div className="text-[10px] font-semibold text-brand-600">Member App</div>
           </div>
-          <Link href={`${base}/notices`} className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-white text-navy-900 shadow-sm ring-1 ring-line transition active:scale-95" aria-label="Notices">
-            <Bell className="h-[18px] w-[18px]" />
-            {unread > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">{unread}</span>}
-          </Link>
+          <NotificationBell items={notifications} scope={notifyScope} variant="app" allHref={`${base}/notices`} />
         </header>
         <main key={path} className="relative flex-1 animate-rise px-3.5 pb-28 pt-3">{children}</main>
         <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">

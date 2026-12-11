@@ -48,7 +48,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
       </div>
       <Card>
         <CardHeader title={`Monthly Overview · FY ${l.fy.label}`} />
-        <div className="p-4">
+        <div className="px-3 pb-3 pt-1">
           <IncomeExpenseBars data={monthly} />
         </div>
       </Card>
@@ -56,16 +56,16 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
         {(["INCOME", "EXPENSE"] as const).map((t) => (
           <Card key={t}>
             <CardHeader title={t === "INCOME" ? "Income by Category" : "Expense by Category"} />
-            <ul className="space-y-3 p-4">
+            <ul className="space-y-2 p-4 pt-3">
               {byCat(t).length === 0 && <li className="text-sm text-muted">No records in this year.</li>}
               {byCat(t).map((c) => (
                 <li key={c.name}>
-                  <div className="mb-1 flex justify-between text-sm">
-                    <span className="font-medium">{c.name}</span>
-                    <span className="font-semibold">{inr(c.v)}</span>
+                  <div className="mb-0.5 flex justify-between text-xs">
+                    <span className="font-medium text-ink">{c.name}</span>
+                    <span className="font-semibold tabular-nums">{inr(c.v)}</span>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-100">
-                    <div className={`h-2 rounded-full bg-gradient-to-r ${t === "INCOME" ? "from-emerald-400 to-teal-600" : "from-brand-400 to-indigo-600"}`} style={{ width: `${Math.max(2, c.pct)}%` }} />
+                  <div className="h-1.5 rounded-full bg-slate-100">
+                    <div className={`h-1.5 rounded-full bg-gradient-to-r ${t === "INCOME" ? "from-emerald-400 to-teal-600" : "from-brand-400 to-indigo-600"}`} style={{ width: `${Math.max(2, c.pct)}%` }} />
                   </div>
                 </li>
               ))}

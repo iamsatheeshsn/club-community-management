@@ -204,3 +204,9 @@ body {
 }
 
 .portal-bg-pwa { left: 50%; right: auto; width: 100%; max-width: 28rem; transform: translateX(-50%); }
+
+@keyframes ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(14deg); }
+  20%, 40% { transform: rotate(-14deg); }
+}

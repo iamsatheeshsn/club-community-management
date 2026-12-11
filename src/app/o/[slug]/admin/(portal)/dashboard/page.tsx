@@ -121,7 +121,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
       <div className="grid gap-4 xl:grid-cols-3">
         <Card>
           <CardHeader title="Membership Overview" action={<span className="rounded-lg border border-line px-3 py-1 text-xs font-semibold text-muted">All time</span>} />
-          <div className="flex flex-wrap items-center gap-4 p-4">
+          <div className="flex flex-wrap items-center justify-center gap-5 p-4 pt-2">
             <Donut
               total={total}
               label="Members"
@@ -131,7 +131,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
                 { name: "Pending", value: counts.pending, color: "#3b82f6" },
               ]}
             />
-            <ul className="space-y-4 text-sm">
+            <ul className="space-y-2 text-xs">
               {(
                 [
                   ["Active", counts.active, "bg-emerald-500"],
@@ -140,8 +140,8 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
                 ] as const
               ).map(([l, v, c]) => (
                 <li key={l} className="flex items-center gap-3">
-                  <span className={`h-3 w-3 rounded-full ${c}`} />
-                  <span className="w-16 text-ink">{l}</span>
+                  <span className={`h-2.5 w-2.5 rounded-full ${c}`} />
+                  <span className="w-14 text-ink">{l}</span>
                   <span className="font-bold">{v.toLocaleString("en-IN")}</span>
                   <span className="text-muted">({total ? Math.round((v / total) * 100) : 0}%)</span>
                 </li>
