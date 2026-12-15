@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { makeAdapter } from "../src/lib/db-adapter";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "../src/lib/constants";
+import { assignDemoPhotos } from "./demo-photos";
 
 const db = new PrismaClient({ adapter: makeAdapter(process.env.DATABASE_URL!) });
 
@@ -363,6 +364,7 @@ async function main() {
     }
   }
 
+  console.log(`Profile photos: ${await assignDemoPhotos(db)}`);
   console.log("Seed complete.");
   console.log(`  Super Admin:  /admin/login  ${SUPER.username} / ${SUPER.password}`);
   console.log(`  Org Admin:    /o/demo/admin/login  admin | treasurer | secretary | viewer / ${ORG_PASSWORD}`);

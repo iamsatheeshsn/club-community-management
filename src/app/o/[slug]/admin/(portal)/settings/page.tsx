@@ -3,7 +3,7 @@ import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
 import { Modal } from "@/components/client-bits";
 import { sp, Tabs, Pagination, paginate, type SP } from "@/components/list-tools";
 import { ChangePasswordForm } from "@/components/password-form";
-import { Card, CardHeader, Field, Input, Notice, PageHeader, Pill, Select, Table, Td, Th } from "@/components/ui";
+import { Avatar, Card, CardHeader, Field, Input, Notice, PageHeader, Pill, Select, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { fyRange } from "@/lib/domain";
@@ -139,7 +139,10 @@ async function UsersTab({ slug, orgId, meId, canEdit, q }: { slug: string; orgId
             {pg.items.map((u) => (
               <tr key={u.id}>
                 <Td className="font-semibold">
-                  {u.name} {u.id === meId && <Pill tone="blue">You</Pill>}
+                  <span className="flex items-center gap-2.5">
+                    <Avatar src={fileUrl(u.photoFileId)} name={u.name} size={32} />
+                    {u.name} {u.id === meId && <Pill tone="blue">You</Pill>}
+                  </span>
                 </Td>
                 <Td>@{u.username}</Td>
                 <Td>{ROLE_LABELS[u.role as OrgRoleName]}</Td>

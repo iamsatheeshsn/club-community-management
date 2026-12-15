@@ -11,9 +11,9 @@ const nextConfig: NextConfig = {
     DEMO_MODE: process.env.DEMO_MODE ?? "",
     DEMO_AUTH_SECRET: process.env.DEMO_AUTH_SECRET ?? "",
   },
-  // Ship the bundled demo database with every server function.
+  // Ship the bundled demo database and the demo profile photos (prisma/seed-assets) with every server function.
   outputFileTracingIncludes: {
-    "/**": ["./prisma/demo/demo.db"],
+    "/**": ["./prisma/demo/demo.db", "./prisma/seed-assets/**/*"],
   },
   experimental: {
     serverActions: {

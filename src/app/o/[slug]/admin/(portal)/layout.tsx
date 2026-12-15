@@ -28,7 +28,7 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
       nav={nav}
       brand={{ name: APP_NAME }}
       orgChip={{ name: org.name, logo: fileUrl(org.logoFileId) }}
-      user={{ name: user.name, role: ROLE_LABELS[role], href: `${base}/settings?tab=account` }}
+      user={{ name: user.name, role: ROLE_LABELS[role], href: `${base}/settings?tab=account`, photo: fileUrl(user.photoFileId) }}
       logout={orgLogout}
       searchAction={`${base}/members`}
       notifications={notifications}

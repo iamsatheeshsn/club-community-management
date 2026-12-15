@@ -5,7 +5,7 @@ import { ExternalLink, KeyRound, Pencil, Smartphone } from "lucide-react";
 import { BrandMark } from "@/components/admin-shell";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { Modal } from "@/components/client-bits";
-import { Card, CardHeader, DL, Field, Input, LinkButton, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
+import { Avatar, Card, CardHeader, DL, Field, Input, LinkButton, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
 import { db } from "@/lib/db";
 import { billingMonths, orgStatus, subscriptionMonthStatus } from "@/lib/domain";
 import { fmtDate, fmtMonth, inr, todayUTC } from "@/lib/format";
@@ -78,12 +78,15 @@ export default async function OrgDetailPage({ params, searchParams }: PageProps<
           <ul className="divide-y divide-line p-4 pt-3">
             {pgU.items.map((u) => (
               <li key={u.id} className="flex items-center justify-between gap-3 py-3">
-                <div>
-                  <p className="text-sm font-semibold">{u.name}</p>
-                  <p className="text-xs text-muted">
-                    @{u.username} · {ROLE_LABELS[u.role as OrgRoleName]}
-                  </p>
-                  {!u.isActive && <Pill tone="red">Disabled</Pill>}
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar src={fileUrl(u.photoFileId)} name={u.name} size={36} />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{u.name}</p>
+                    <p className="text-xs text-muted">
+                      @{u.username} · {ROLE_LABELS[u.role as OrgRoleName]}
+                    </p>
+                    {!u.isActive && <Pill tone="red">Disabled</Pill>}
+                  </div>
                 </div>
                 <Modal title={`Reset password – ${u.name}`} variant="soft" size="sm" trigger={<><KeyRound className="h-3.5 w-3.5" /> Reset</>}>
                   <ActionForm action={resetOrgUserPassword} className="space-y-4">

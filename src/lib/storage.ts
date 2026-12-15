@@ -14,6 +14,11 @@ const blobEnabled = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 
 export const UPLOAD_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.UPLOAD_DIR || "storage/uploads");
 
+// Read-only files shipped with the app (demo profile photos), stored as "seed:<path under prisma/seed-assets>".
+// They are shared by every seeded row, so deleting a row never deletes the file.
+const SEED_PREFIX = "seed:";
+const SEED_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), "prisma", "seed-assets");
+
 const KINDS = {
   image: { exts: ["jpg", "jpeg", "png", "webp"], max: 2 * 1024 * 1024 },
   notice: { exts: ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"], max: 10 * 1024 * 1024 },
@@ -88,6 +93,7 @@ export async function deleteUpload(id: number | null | undefined) {
   const asset = await db.fileAsset.findUnique({ where: { id } });
   if (!asset) return;
   await db.fileAsset.delete({ where: { id } });
+  if (asset.storedPath.startsWith(SEED_PREFIX)) return;
   if (asset.storedPath.startsWith(BLOB_PREFIX)) {
     await del(asset.storedPath.slice(BLOB_PREFIX.length)).catch(() => {});
   } else {
@@ -98,6 +104,11 @@ export async function deleteUpload(id: number | null | undefined) {
 /** Reads a stored file's bytes from disk or Blob; null when it no longer exists. */
 export async function readUpload(storedPath: string): Promise<Uint8Array | null> {
   try {
+    if (storedPath.startsWith(SEED_PREFIX)) {
+      const abs = path.resolve(/* turbopackIgnore: true */ SEED_ROOT, storedPath.slice(SEED_PREFIX.length));
+      if (!abs.startsWith(SEED_ROOT + path.sep)) return null;
+      return new Uint8Array(await readFile(abs));
+    }
     if (storedPath.startsWith(BLOB_PREFIX)) {
       const res = await get(storedPath.slice(BLOB_PREFIX.length), { access: BLOB_ACCESS });
       if (!res || res.statusCode !== 200) return null;

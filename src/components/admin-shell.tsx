@@ -29,7 +29,7 @@ export function AdminShell({
 }: {
   nav: NavItem[];
   brand: { logo?: string | null; name: string; sub?: string };
-  user: { name: string; role: string; href?: string };
+  user: { name: string; role: string; href?: string; photo?: string | null };
   orgChip?: { logo?: string | null; name: string };
   logout: () => Promise<void>;
   searchAction?: string;
@@ -90,7 +90,7 @@ export function AdminShell({
       <div className="relative p-3">
         <div className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-2.5 ring-1 ring-white/10 backdrop-blur">
           <Link href={user.href ?? "#"} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-0.5 hover:opacity-90">
-            <Avatar name={user.name} size={34} className="ring-white/20" />
+            <Avatar src={user.photo} name={user.name} size={34} className="ring-white/20" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{user.name}</p>
               <p className="truncate text-xs text-blue-200/80">{user.role}</p>
@@ -150,7 +150,7 @@ export function AdminShell({
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <NotificationBell items={notifications} scope={notifyScope} allHref={notifyAll} />
             <Link href={user.href ?? "#"} className="flex items-center gap-2.5 rounded-xl border border-line bg-white py-1 pl-1 pr-3 shadow-sm transition hover:border-brand-200">
-              <Avatar name={user.name} size={28} className="ring-0" />
+              <Avatar src={user.photo} name={user.name} size={28} className="ring-0" />
               <span className="hidden text-left leading-tight md:block">
                 <span className="block max-w-[140px] truncate text-sm font-semibold text-ink">{user.name}</span>
                 <span className="block text-[11px] text-muted">{user.role}</span>

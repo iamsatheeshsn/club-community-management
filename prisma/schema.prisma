@@ -17,6 +17,7 @@ model SuperAdmin {
   username     String   @unique @db.VarChar(60)
   passwordHash String   @db.VarChar(100)
   name         String   @db.VarChar(120)
+  photoFileId  Int?
   createdAt    DateTime @default(now())
 }
 
@@ -90,6 +91,7 @@ model OrgUser {
   username     String       @db.VarChar(60)
   passwordHash String       @db.VarChar(100)
   name         String       @db.VarChar(120)
+  photoFileId  Int?
   role         OrgRole      @default(ORG_ADMIN)
   isActive     Boolean      @default(true)
   createdAt    DateTime     @default(now())
