@@ -5,6 +5,7 @@ import { FilterBar, FilterSelect, sp } from "@/components/list-tools";
 import { Card, CardHeader, MiniStat } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { latestBankReconciliation } from "@/lib/bank";
+import { BankReconciliationSection } from "./bank-reconciliation";
 import { addMonths, fmtDate, fmtMonth, inr, toNum } from "@/lib/format";
 import { fyOptions, ledgerFor } from "@/lib/finance-data";
 
@@ -13,7 +14,7 @@ export const metadata = { title: "Finance" };
 export default async function FinanceSummaryPage({ params, searchParams }: PageProps<"/o/[slug]/admin/finance">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug);
   const fyKey = sp(q, "fy");
   const [opts, l, bank] = await Promise.all([fyOptions(org), ledgerFor(org, fyKey), latestBankReconciliation(org.id)]);
   const months = Array.from({ length: 12 }, (_, i) => addMonths(l.fy.start, i));
@@ -45,14 +46,14 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
         <MiniStat icon={TrendingUp} tone="green" label="Total Income" value={inr(l.totals.income)} />
         <MiniStat icon={TrendingDown} tone="rose" label="Total Expense" value={inr(l.totals.expense)} />
         <MiniStat icon={Wallet} tone="blue" label="Balance" value={inr(l.totals.balance)} sub={`Opening ${inr(l.totals.opening)}`} />
-        {/* Total in Bank comes from the latest uploaded bank reconciliation statement (Reports › Bank Reconciliation) */}
+        {/* Total in Bank comes from the latest uploaded bank reconciliation statement (section below) */}
         <MiniStat
           icon={Landmark}
           tone="sky"
           label="Total in Bank"
           value={bank ? inr(bank.bankBalance, { decimals: true }) : "—"}
           sub={
-            <Link href={`/o/${slug}/admin/reports#bank-reconciliation`} className="hover:text-brand-600 hover:underline">
+            <Link href="#bank-reconciliation" className="hover:text-brand-600 hover:underline">
               {bank ? `As per statement of ${fmtDate(bank.statementDate)}` : "Upload a bank reconciliation statement"}
             </Link>
           }
@@ -85,6 +86,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
           </Card>
         ))}
       </div>
+      <BankReconciliationSection slug={slug} orgId={org.id} q={q} canWrite={can("finance:write")} />
     </div>
   );
 }

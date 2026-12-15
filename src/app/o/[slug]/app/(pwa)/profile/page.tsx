@@ -3,6 +3,9 @@ import { ConfirmForm } from "@/components/form";
 import QRCode from "qrcode";
 import { ChevronRight, KeyRound, LogOut } from "lucide-react";
 import { Avatar } from "@/components/ui";
+import { InstallAppButton } from "@/components/install-app";
+import { PushSettings } from "@/components/push-controls";
+import { pushPublicKey } from "@/lib/push";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ageFrom, fmtDate } from "@/lib/format";
@@ -14,10 +17,11 @@ export const metadata = { title: "My Profile" };
 export default async function Profile({ params }: PageProps<"/o/[slug]/app/profile">) {
   const { slug } = await params;
   const { org, member: m } = await requireMember(slug);
-  const [category, roles, qr] = await Promise.all([
+  const [category, roles, qr, publicKey] = await Promise.all([
     m.categoryId ? db.memberCategory.findUnique({ where: { id: m.categoryId } }) : null,
     db.committeeMember.findMany({ where: { memberId: m.id }, include: { committee: true } }),
     QRCode.toDataURL(`${org.slug}:${m.membershipCode}`, { margin: 1, width: 200 }),
+    pushPublicKey(),
   ]);
   const sections: [string, [string, string | number | null | undefined][]][] = [
     [
@@ -98,6 +102,10 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
         );
       })}
       <p className="mt-3 text-xs text-muted">To update your details, contact your organization admin.</p>
+      <div className="mt-4 space-y-2">
+        <InstallAppButton variant="card" appName={org.name} />
+        <PushSettings slug={slug} publicKey={publicKey} />
+      </div>
       <div className="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
         <Link href={`/o/${slug}/app/pin`} className="flex items-center gap-3 p-4 text-sm font-semibold text-navy-900">
           <KeyRound className="h-5 w-5 text-brand-600" /> <span className="flex-1">Change PIN</span> <ChevronRight className="h-4 w-4 text-muted" />

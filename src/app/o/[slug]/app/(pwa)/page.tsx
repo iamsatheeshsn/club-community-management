@@ -1,6 +1,6 @@
 import Link from "next/link";
 import QRCode from "qrcode";
-import { BadgeCheck, CalendarDays, ChevronRight, CreditCard, LayoutGrid, MapPin, Megaphone, User, Users, Wallet } from "lucide-react";
+import { BadgeCheck, BookOpen, CalendarClock, CalendarDays, ChevronRight, Contact, CreditCard, MapPin, Megaphone, User, Users, UsersRound, Wallet } from "lucide-react";
 import { PushBanner } from "@/components/push-controls";
 import { Avatar, Pill } from "@/components/ui";
 import { pushPublicKey } from "@/lib/push";
@@ -14,11 +14,14 @@ export const metadata = { title: "Home" };
 
 const TILES = [
   { href: "profile", label: "My Profile", icon: User, cls: "from-violet-500 to-indigo-500" },
+  { href: "directory", label: "Directory", icon: Contact, cls: "from-fuchsia-500 to-purple-600" },
   { href: "events", label: "Events", icon: CalendarDays, cls: "from-emerald-400 to-green-500" },
   { href: "notices", label: "Notices", icon: Megaphone, cls: "from-amber-400 to-orange-500" },
+  { href: "meetings", label: "Meetings", icon: CalendarClock, cls: "from-orange-400 to-red-500" },
+  { href: "committees", label: "Committees", icon: UsersRound, cls: "from-teal-400 to-emerald-600" },
   { href: "membership", label: "Membership", icon: BadgeCheck, cls: "from-sky-400 to-blue-600" },
   { href: "payments", label: "Payments", icon: Wallet, cls: "from-rose-400 to-pink-500" },
-  { href: "more", label: "More", icon: LayoutGrid, cls: "from-slate-500 to-slate-700" },
+  { href: "ledger", label: "Ledger", icon: BookOpen, cls: "from-cyan-500 to-sky-600", ledger: true },
 ];
 
 export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">) {
@@ -93,7 +96,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
       )}
 
       <div className="grid grid-cols-3 gap-2">
-        {TILES.map((t) => (
+        {TILES.filter((t) => !t.ledger || org.ledgerVisibleToMembers).map((t) => (
           <Link key={t.href} href={`${base}/${t.href}`} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/90 p-2.5 shadow-card ring-1 ring-line/50 backdrop-blur transition active:scale-95">
             <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${t.cls}`}>
               <t.icon className="h-[18px] w-[18px]" />

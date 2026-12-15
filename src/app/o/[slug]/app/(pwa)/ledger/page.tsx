@@ -14,7 +14,7 @@ export default async function MemberLedger({ params, searchParams }: PageProps<"
   if (!org.ledgerVisibleToMembers)
     return (
       <>
-        <MobileTitle title="Financial Ledger" back={`/o/${slug}/app/more`} />
+        <MobileTitle title="Financial Ledger" back={`/o/${slug}/app`} />
         <Notice tone="blue">The financial ledger is not shared with members by this organization.</Notice>
       </>
     );
@@ -22,7 +22,7 @@ export default async function MemberLedger({ params, searchParams }: PageProps<"
   const pg = paginate([...l.rows].reverse(), q, 15);
   return (
     <>
-      <MobileTitle title="Financial Ledger" subtitle={`Closing balance ${inr(l.totals.balance)}`} back={`/o/${slug}/app/more`}>
+      <MobileTitle title="Financial Ledger" subtitle={`Closing balance ${inr(l.totals.balance)}`} back={`/o/${slug}/app`}>
         <form className="mb-2.5 flex gap-2">
           <select name="fy" defaultValue={l.fy.key} className="h-8 flex-1 rounded-lg border-0 bg-white/95 px-2.5 text-xs font-semibold text-ink">
             {opts.map((o) => (

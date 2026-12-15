@@ -34,7 +34,7 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
     const pgList = paginate(list, q, 6);
   return (
       <>
-        <MobileTitle title="Meetings" back={`/o/${slug}/app/more`}>
+        <MobileTitle title="Meetings" back={`/o/${slug}/app`}>
           <MeetingTabs base={base} tab={tab} />
         </MobileTitle>
         <div className="space-y-3">
@@ -69,7 +69,7 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
   const pgInvites = paginate(invites, q, 6);
   return (
     <>
-      <MobileTitle title="Meetings" back={`/o/${slug}/app/more`}>
+      <MobileTitle title="Meetings" back={`/o/${slug}/app`}>
         <MeetingTabs base={base} tab={tab} />
       </MobileTitle>
       <div className="space-y-3">

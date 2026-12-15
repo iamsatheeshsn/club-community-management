@@ -21,7 +21,7 @@ export default async function MemberCommittees({ params, searchParams }: PagePro
   const pgCommittees = paginate(committees, q, 5);
   return (
     <>
-      <MobileTitle title="Committees" back={`/o/${slug}/app/more`} />
+      <MobileTitle title="Committees" back={`/o/${slug}/app`} />
       <div className="space-y-4">
         {committees.length === 0 && <p className="rounded-2xl bg-white p-5 text-center text-sm text-muted">No active committees.</p>}
         {pgCommittees.items.map((c) => (

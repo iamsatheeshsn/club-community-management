@@ -10,7 +10,7 @@ import { deleteBankReconciliation, uploadBankReconciliation } from "@/server/ban
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Reports › Bank Reconciliation: upload statements; the latest upload sets "Total in Bank" on the Finance page. */
+/** Finance › Bank Reconciliation: upload statements; the latest upload sets "Total in Bank" on the Finance page. */
 export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { slug: string; orgId: number; q: SP; canWrite: boolean }) {
   const rows = await db.bankReconciliation.findMany({ where: { orgId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
   const latest = rows[0];
@@ -31,7 +31,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { 
           <Field label="Statement Date" required hint="The date the bank balance is reconciled to.">
             <Input type="date" name="statementDate" required max={isoDay(todayUTC())} defaultValue={isoDay(todayUTC())} />
           </Field>
-          <Field label="Balance as per Statement (₹)" required hint="Becomes “Total in Bank” on the Finance page.">
+          <Field label="Balance as per Statement (₹)" required hint="Becomes “Total in Bank”.">
             <Input type="number" name="bankBalance" step="0.01" required placeholder="0.00" />
           </Field>
         </div>
@@ -54,14 +54,14 @@ export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { 
   );
 
   return (
-    <Card id="bank-reconciliation" className="scroll-mt-4 lg:col-span-2">
+    <Card id="bank-reconciliation" className="scroll-mt-4">
       <CardHeader title="Bank Reconciliation" action={canWrite ? <div className="no-print">{uploadForm}</div> : undefined} />
       <div className="p-4">
         {/* current figure */}
         <div className={cn("mb-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 ring-1 ring-inset", latest ? "bg-gradient-to-r from-sky-50 to-white ring-sky-100" : "bg-slate-50 ring-line")}>
           <IconTile icon={Landmark} tone={latest ? "sky" : "slate"} size="lg" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Total in Bank (shown on Finance)</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Total in Bank</p>
             {latest ? (
               <>
                 <p className="text-2xl font-extrabold tracking-tight text-ink">{inr(latest.bankBalance, { decimals: true })}</p>
@@ -72,7 +72,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { 
                 </p>
               </>
             ) : (
-              <p className="text-sm text-muted">No statement uploaded yet. Upload the latest bank reconciliation statement to show Total in Bank on the Finance page.</p>
+              <p className="text-sm text-muted">No statement uploaded yet. Upload the latest bank reconciliation statement to set Total in Bank.</p>
             )}
           </div>
         </div>
@@ -135,7 +135,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { 
           </Table>
         )}
       </div>
-      {pg.total > pg.size && <Pagination base={`/o/${slug}/admin/reports`} params={q} total={pg.total} page={pg.page} size={pg.size} param="bpage" noun="statements" />}
+      {pg.total > pg.size && <Pagination base={`/o/${slug}/admin/finance`} params={q} total={pg.total} page={pg.page} size={pg.size} param="bpage" noun="statements" />}
     </Card>
   );
 }

@@ -9,6 +9,12 @@ import { fileUrl } from "@/lib/storage";
 
 export const metadata = { title: "Directory" };
 
+/** 9847400000 → 98474 00000 (10-digit Indian mobiles); anything else is shown as stored. */
+function fmtPhone(v: string) {
+  const d = v.replace(/[^0-9]/g, "");
+  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : v;
+}
+
 export default async function Directory({ params, searchParams }: PageProps<"/o/[slug]/app/directory">) {
   const { slug } = await params;
   const q = await searchParams;
@@ -18,7 +24,7 @@ export default async function Directory({ params, searchParams }: PageProps<"/o/
     where: {
       orgId: org.id,
       status: "ACTIVE",
-      ...(search ? { OR: [{ name: { contains: search } }, { membershipCode: { contains: search } }, { locality: { contains: search } }, { bloodGroup: { equals: search } }, { occupation: { contains: search } }] } : {}),
+      ...(search ? { OR: [{ name: { contains: search } }, { membershipCode: { contains: search } }, { locality: { contains: search } }, { bloodGroup: { equals: search } }, { mobile: { contains: search.replace(/[^0-9]/g, "") || search } }, { occupation: { contains: search } }] } : {}),
     },
     select: { id: true, name: true, membershipCode: true, photoFileId: true, mobile: true, locality: true, bloodGroup: true, occupation: true },
     orderBy: { name: "asc" },
@@ -27,10 +33,10 @@ export default async function Directory({ params, searchParams }: PageProps<"/o/
   const pgMembers = paginate(members, q, 12);
   return (
     <>
-      <MobileTitle title="Member Directory" subtitle={`${members.length} members`} back={`/o/${slug}/app/more`}>
+      <MobileTitle title="Directory" subtitle={`${members.length} members`} back={`/o/${slug}/app`}>
         <form className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input name="q" defaultValue={search} placeholder="Search name, ID, place, blood group…" className="h-9 w-full rounded-xl border-0 bg-white/95 pl-9 pr-3 text-[13px] text-ink shadow-inner focus:outline-none focus:ring-4 focus:ring-white/30" />
+          <input name="q" defaultValue={search} placeholder="Search name, phone, ID, place, blood group…" className="h-9 w-full rounded-xl border-0 bg-white/95 pl-9 pr-3 text-[13px] text-ink shadow-inner focus:outline-none focus:ring-4 focus:ring-white/30" />
         </form>
       </MobileTitle>
       <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
@@ -40,6 +46,9 @@ export default async function Directory({ params, searchParams }: PageProps<"/o/
               <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={44} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold text-navy-900">{m.name}</div>
+                <div className="flex items-center gap-1 text-xs font-semibold text-brand-700">
+                  <Phone className="h-3 w-3" /> {fmtPhone(m.mobile)}
+                </div>
                 <div className="truncate text-xs text-muted">{[m.membershipCode, m.locality, m.bloodGroup].filter(Boolean).join(" · ")}</div>
               </div>
             </Link>
