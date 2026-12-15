@@ -520,6 +520,8 @@ model EventRegistration {
   paidAt        DateTime?
   verifiedBy    String?      @db.VarChar(120)
   transactionId Int?
+  /// Payment screenshot the member uploaded with their UPI reference (FileAsset id).
+  proofFileId   Int?
 
   @@unique([eventId, memberId])
   @@index([orgId])

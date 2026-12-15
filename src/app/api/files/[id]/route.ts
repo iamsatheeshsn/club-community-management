@@ -4,6 +4,15 @@ import { readUpload } from "@/lib/storage";
 
 // Serves uploaded files. Public assets (org logos/banners) are open; everything else
 // requires a session belonging to the same organization (or the platform super admin).
+// Members only get files the member app shows them, plus payment screenshots they uploaded:
+// not finance attachments, bank statements or other members' payment proofs.
+const MEMBER_MODULES = new Set(["members", "events", "meetings", "notices", "logo", "banner"]);
+
+async function memberMayRead(asset: { id: number; module: string }, memberId: number) {
+  if (MEMBER_MODULES.has(asset.module)) return true;
+  if (asset.module === "payment-proof") return !!(await db.eventRegistration.findFirst({ where: { proofFileId: asset.id, memberId }, select: { id: true } }));
+  return false;
+}
 export async function GET(req: Request, ctx: RouteContext<"/api/files/[id]">) {
   const { id } = await ctx.params;
   const asset = await db.fileAsset.findUnique({ where: { id: Number(id) || 0 } });
@@ -13,7 +22,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/files/[id]">) {
     const [sup, org, mem] = await Promise.all([getSuperSession(), getOrgSession(), getMemberSession()]);
     const allowed =
       !!sup ||
-      (asset.orgId !== null && (org?.orgId === asset.orgId || mem?.orgId === asset.orgId));
+      (asset.orgId !== null && (org?.orgId === asset.orgId || (mem?.orgId === asset.orgId && (await memberMayRead(asset, mem.uid)))));
     if (!allowed) return new Response("Not found", { status: 404 });
   }
 

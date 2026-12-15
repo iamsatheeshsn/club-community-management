@@ -24,6 +24,7 @@ const KINDS = {
   notice: { exts: ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"], max: 10 * 1024 * 1024 },
   doc: { exts: ["pdf", "jpg", "jpeg", "png"], max: 5 * 1024 * 1024 },
   statement: { exts: ["pdf", "xls", "xlsx", "csv", "jpg", "jpeg", "png"], max: 10 * 1024 * 1024 },
+  proof: { exts: ["jpg", "jpeg", "png", "webp", "pdf"], max: 4 * 1024 * 1024 }, // under Vercel's 4.5 MB request cap
 } as const;
 
 const MIME: Record<string, string> = {
@@ -61,7 +62,7 @@ export async function saveUpload(
     throw new UploadError(`${file.name}: file is larger than ${rule.max / 1024 / 1024} MB`);
   }
   const bytes = Buffer.from(await file.arrayBuffer());
-  if (opts.kind === "image" && !looksLikeImage(bytes)) throw new UploadError(`${file.name}: not a valid image`);
+  if ((opts.kind === "image" || (opts.kind === "proof" && ext !== "pdf")) && !looksLikeImage(bytes)) throw new UploadError(`${file.name}: not a valid image`);
 
   const rel = `${opts.orgId ?? "platform"}/${opts.module}/${randomUUID()}.${ext}`;
   const mime = MIME[ext] ?? "application/octet-stream";

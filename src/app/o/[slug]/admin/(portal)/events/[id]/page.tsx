@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BadgeCheck, CalendarDays, CheckCircle2, Clock, Download, HandCoins, IndianRupee, Lock, MapPin, Paperclip, Pencil, Trash2, Undo2, Unlock, UserPlus, Users, X } from "lucide-react";
+import { BadgeCheck, CalendarDays, CheckCircle2, Clock, Download, HandCoins, Image as ImageIcon, IndianRupee, Lock, MapPin, Paperclip, Pencil, Trash2, Undo2, Unlock, UserPlus, Users, X } from "lucide-react";
 import { Modal } from "@/components/client-bits";
 import { InlineAction } from "@/components/form";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp } from "@/components/list-tools";
@@ -168,6 +168,11 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                     <Td className="text-xs">
                       {r.mode ? <span className="font-semibold">{payModeLabel(r.mode)}</span> : "–"}
                       {r.referenceNo && <span className="block text-muted">Ref: {r.referenceNo}</span>}
+                      {r.proofFileId && (
+                        <a href={fileUrl(r.proofFileId)!} target="_blank" rel="noopener" className="mt-0.5 inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline">
+                          <ImageIcon className="h-3.5 w-3.5" /> View screenshot
+                        </a>
+                      )}
                       {r.verifiedBy && <span className="block text-muted">by {r.verifiedBy}</span>}
                     </Td>
                   )}

@@ -158,8 +158,8 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
                   <li className="flex gap-2.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">4</span>
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold">Come back and enter the transaction ID</div>
-                      <p className="text-xs text-muted">The 12-digit UPI transaction ID / UTR is on the payment success screen and in your app&apos;s payment history.</p>
+                      <div className="font-semibold">Come back, enter the transaction ID and attach the screenshot</div>
+                      <p className="text-xs text-muted">The 12-digit UPI transaction ID / UTR is on the payment success screen and in your app&apos;s payment history. Take a screenshot of that screen too.</p>
                     </div>
                   </li>
                 </ol>
@@ -168,7 +168,7 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
             ) : (
               <Notice tone="amber">The organization has not set up a UPI ID yet. Please pay the treasurer directly.</Notice>
             )}
-            {upi && <ReferenceForm action={submitEventPayment.bind(null, slug, e.id)} current={reg.referenceNo} />}
+            {upi && <ReferenceForm action={submitEventPayment.bind(null, slug, e.id)} current={reg.referenceNo} proofUrl={fileUrl(reg.proofFileId)} />}
           </div>
         )}
 

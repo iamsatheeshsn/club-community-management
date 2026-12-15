@@ -114,6 +114,7 @@ export async function deleteEvent(slug: string, fd: FormData) {
   await db.event.delete({ where: { id: e.id } });
   await deleteUpload(e.bannerFileId);
   await deleteUpload(e.attachmentFileId);
+  for (const r of e.registrations) await deleteUpload(r.proofFileId);
   refresh(slug);
   await flash(`Event “${e.name}” deleted.`);
   redirect(`/o/${slug}/admin/events`);
@@ -212,7 +213,8 @@ export async function rejectEventPayment(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "events:payments");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PENDING_VERIFICATION" }, include: { event: { select: { name: true } } } });
   if (!r) return;
-  await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", referenceNo: null, mode: null } });
+  await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", referenceNo: null, mode: null, proofFileId: null } });
+  await deleteUpload(r.proofFileId);
   queuePush(org.id, [r.memberId], {
     title: "Payment not verified",
     body: `We couldn't verify your payment reference for ${r.event.name}. Please check it and submit again.`,
@@ -229,7 +231,8 @@ export async function undoEventPayment(slug: string, fd: FormData) {
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PAID" } });
   if (!r || !r.transactionId) return;
   await removeTransaction(org.id, r.transactionId);
-  await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", mode: null, referenceNo: null, paidAt: null, verifiedBy: null, transactionId: null } });
+  await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", mode: null, referenceNo: null, paidAt: null, verifiedBy: null, transactionId: null, proofFileId: null } });
+  await deleteUpload(r.proofFileId);
   refresh(slug);
   await flash("Payment undone.");
 }
@@ -240,6 +243,7 @@ export async function removeRegistration(slug: string, fd: FormData) {
   if (!r) return;
   await removeTransaction(org.id, r.transactionId);
   await db.eventRegistration.delete({ where: { id: r.id } });
+  await deleteUpload(r.proofFileId);
   refresh(slug);
   await flash("Registration removed.");
 }

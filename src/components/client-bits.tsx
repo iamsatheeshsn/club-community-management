@@ -108,6 +108,14 @@ export function ImageDrop({ name, current, label = "Drag & drop image here or cl
 export function FilesDrop({ name, multiple, accept, hint }: { name: string; multiple?: boolean; accept: string; hint: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<string[]>([]);
+  // A form reset (e.g. React resetting the form after a server action) empties the input; drop the stale names too.
+  useEffect(() => {
+    const form = ref.current?.form;
+    if (!form) return;
+    const clear = () => setFiles([]);
+    form.addEventListener("reset", clear);
+    return () => form.removeEventListener("reset", clear);
+  }, []);
   return (
     <div>
       <div onClick={() => ref.current?.click()} className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-line bg-slate-50/60 px-4 py-4 hover:border-brand-200">
