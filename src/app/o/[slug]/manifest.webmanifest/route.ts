@@ -1,6 +1,6 @@
 import { getOrgBySlug } from "@/lib/auth/session";
 
-export async function GET(_req: Request, ctx: RouteContext<"/o/[slug]/manifest.webmanifest">) {
+export async function GET(req: Request, ctx: RouteContext<"/o/[slug]/manifest.webmanifest">) {
   const { slug } = await ctx.params;
   const org = await getOrgBySlug(slug);
   if (!org) return new Response("Not found", { status: 404 });
@@ -17,6 +17,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/o/[slug]/manifest.w
     description: `Member app for ${org.name}: notices, events, meetings, payments and your membership card.`,
     categories: ["social", "lifestyle"],
     prefer_related_applications: false,
+    // lets the install screen ask navigator.getInstalledRelatedApps() whether this app is already installed
+    related_applications: [{ platform: "webapp", url: new URL(`/o/${slug}/manifest.webmanifest`, req.url).toString() }],
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

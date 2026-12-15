@@ -106,12 +106,20 @@ function InviteDialog({ invite, copied: initiallyCopied, onClose }: { invite: Ok
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="space-y-3 p-4">
+        <div className="relative space-y-3 p-4">
           <p className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold ${copied ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? "Copied. Paste it in WhatsApp to send." : "Not copied automatically. Use Copy below."}
           </p>
-          <textarea ref={box} readOnly value={invite.text} rows={12} onFocus={(e) => e.currentTarget.select()} className="w-full resize-none rounded-xl border border-line bg-slate-50 p-3 font-mono text-[12px] leading-5 text-ink" />
+          {/* preview as the member will see it in WhatsApp */}
+          <div className="max-h-[46vh] overflow-y-auto rounded-xl bg-[#efe7dd] p-3 ring-1 ring-inset ring-black/5">
+            <div className="relative ml-auto w-[92%] rounded-xl rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-[13px] leading-[1.45] text-[#111b21] shadow-sm">
+              <WhatsAppText text={invite.text} />
+              <div className="mt-1 text-right text-[10px] text-[#667781]">now ✓✓</div>
+            </div>
+          </div>
+          {/* exact text for the copy fallback (selectable, visually hidden) */}
+          <textarea ref={box} readOnly value={invite.text} aria-hidden tabIndex={-1} className="pointer-events-none absolute h-px w-px opacity-0" />
           <p className="flex items-start gap-2 text-[11.5px] text-muted">
             <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             The temporary PIN is shown only now and is saved scrambled. Copy the invite again later to create a new one.
@@ -132,5 +140,21 @@ function InviteDialog({ invite, copied: initiallyCopied, onClose }: { invite: Ok
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** Renders WhatsApp markup (*bold*, _italic_, links) so the preview looks like the delivered message. */
+function WhatsAppText({ text }: { text: string }) {
+  const inline = (line: string, key: number) =>
+    line.split(/(\*[^*\n]+\*|_[^_\n]+_|https?:\/\/\S+)/g).map((part, i) => {
+      if (/^\*[^*]+\*$/.test(part)) return <b key={`${key}-${i}`}>{part.slice(1, -1)}</b>;
+      if (/^_[^_]+_$/.test(part)) return <i key={`${key}-${i}`}>{part.slice(1, -1)}</i>;
+      if (/^https?:\/\//.test(part)) return <span key={`${key}-${i}`} className="break-all text-[#027eb5] underline">{part}</span>;
+      return part;
+    });
+  return (
+    <div>
+      {text.split("\n").map((line, i) => (line ? <div key={i}>{inline(line, i)}</div> : <div key={i} className="h-2.5" />))}
+    </div>
   );
 }

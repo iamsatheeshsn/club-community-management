@@ -149,7 +149,7 @@ export async function resetMemberPin(slug: string, _: ActionResult, fd: FormData
 export type InviteResult = { ok: true; text: string; whatsapp: string; name: string } | { ok: false; error: string };
 
 /**
- * Members list › "Copy invite": gives the member a new random 6-digit temporary PIN (they must change it at
+ * Members list › "Copy invite": gives the member a new random 4-digit temporary PIN (they must change it at
  * first sign-in) and returns a ready-to-paste WhatsApp message with the app link, mobile number and that PIN.
  * Any PIN the member set before stops working.
  */
@@ -159,7 +159,7 @@ export async function createMemberInvite(slug: string, memberId: number): Promis
   if (!m) return { ok: false, error: "Member not found." };
   if (m.status === "INACTIVE") return { ok: false, error: `${m.name} is inactive. Activate the member first.` };
 
-  const pin = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const pin = String(randomInt(0, 10_000)).padStart(4, "0");
   await db.member.update({ where: { id: m.id }, data: { pinHash: await bcrypt.hash(pin, 10), mustChangePin: true } });
   await logActivity(org.id, "member", `${user.name} copied an app invite with a new temporary PIN for ${m.name}`);
 
@@ -167,19 +167,31 @@ export async function createMemberInvite(slug: string, memberId: number): Promis
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
   const link = `${proto}://${host}/o/${org.slug}/app/login`;
+  // WhatsApp formatting: *bold*, _italic_; the link is auto-linked by WhatsApp.
   const text = [
-    `Hi ${m.name},`,
+    `👋 Hi *${m.name}*,`,
     ``,
-    `Please join the *${org.name}* member app.`,
+    `You're invited to the *${org.name}* member app 🎉`,
+    `See notices, events, meetings and your payments, all in one place.`,
     ``,
-    `1. Open this link on your phone (in Chrome or Safari): ${link}`,
-    `2. Install the app when asked, then open it from your home screen`,
-    `3. Sign in with`,
-    `   Mobile: ${m.mobile}`,
-    `   Temporary PIN: *${pin}*`,
-    `4. Set your own PIN when asked.`,
+    `📲 *Step 1 · Open this link*`,
+    link,
+    `_Open it in Chrome (Android) or Safari (iPhone)._`,
     ``,
-    `This PIN is only for you. Please don't share it.`,
+    `⬇️ *Step 2 · Install the app*`,
+    `Tap *Install App*, then open it from your home screen.`,
+    ``,
+    `🔐 *Step 3 · Sign in*`,
+    `Mobile: *${m.mobile}*`,
+    `Temporary PIN: *${pin}*`,
+    ``,
+    `✅ *Step 4 · Set your own PIN*`,
+    `You'll be asked to choose a new PIN the first time you sign in.`,
+    ``,
+    `━━━━━━━━━━━━━━━`,
+    `🔒 _This PIN is only for you. Please don't share it with anyone._`,
+    ``,
+    `— ${org.name}`,
   ].join("\n");
   const digits = (m.whatsapp || m.mobile).replace(/[^0-9]/g, "");
   return { ok: true, text, whatsapp: digits.length === 10 ? `91${digits}` : digits, name: m.name };

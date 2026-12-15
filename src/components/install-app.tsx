@@ -165,6 +165,7 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
   const [canPrompt, setCanPrompt] = useState(false);
   const [done, setDone] = useState(false);
   const [url, setUrl] = useState("");
+  const [help, setHelp] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -177,13 +178,28 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
     sync();
     listeners.add(sync);
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+    // Chrome/Edge can tell us the app is already installed (the browser then never offers one-tap install)
+    const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    nav
+      .getInstalledRelatedApps?.()
+      .then((apps) => {
+        if (apps.length > 0) {
+          localStorage.setItem("cos-app-installed", "1");
+          setDone(true);
+        }
+      })
+      .catch(() => {});
     return () => {
       listeners.delete(sync);
     };
   }, []);
 
   const install = async () => {
-    if (!deferred) return;
+    // no one-tap install offered here (iPhone, Firefox, in-app browsers, …) → show the steps for this device
+    if (!deferred) {
+      setHelp(true);
+      return;
+    }
     const e = deferred;
     deferred = null;
     setCanPrompt(false);
@@ -231,11 +247,10 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
             </div>
           ) : (
             <>
-              {canPrompt && (
-                <button type="button" onClick={install} className="mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-violet-600 text-base font-bold text-white shadow-lg shadow-brand-600/30 active:scale-[0.98]">
-                  <Download className="h-5 w-5" /> Install App
-                </button>
-              )}
+              <button type="button" onClick={install} className="mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-violet-600 text-base font-bold text-white shadow-lg shadow-brand-600/30 active:scale-[0.98]">
+                <Download className="h-5 w-5" /> Install App
+                {canPrompt && <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.35)]" />}
+              </button>
               <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-muted">{canPrompt ? "Or install it yourself" : "How to install"}</p>
               <ol className="space-y-2.5">
                 {steps.map((s, i) => (
@@ -275,6 +290,7 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
           </div>
         )}
       </div>
+      {help && <InstallHelp onClose={() => setHelp(false)} appName={appName} />}
     </div>
   );
 }
