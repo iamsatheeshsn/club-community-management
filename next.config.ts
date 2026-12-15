@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Every page in this app is per-user (session cookies), so Cache Components / PPR are left off.
   cacheComponents: false,
-  serverExternalPackages: ["@prisma/adapter-mariadb", "mariadb", "@prisma/adapter-libsql", "@libsql/client", "libsql", "sanitize-html"],
+  // sanitize-html is bundled on purpose: it require()s htmlparser2, which is ES-module only. Loaded from
+  // node_modules that only works on Node 22.12+, so on Vercel the notices pages crashed (ERR_REQUIRE_ESM).
+  serverExternalPackages: ["@prisma/adapter-mariadb", "mariadb", "@prisma/adapter-libsql", "@libsql/client", "libsql"],
   // Demo builds (scripts/vercel-build.mjs) bake these in; they are empty for normal builds.
   env: {
     DEMO_MODE: process.env.DEMO_MODE ?? "",
