@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
-import { Pagination, paginate } from "@/components/list-tools";
 import QRCode from "qrcode";
-import { CalendarDays, CheckCircle2, Clock, Download, Hourglass, MapPin, Paperclip, Smartphone, Users } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, Download, Hourglass, MapPin, Paperclip, Smartphone } from "lucide-react";
 import { CopyButton } from "@/components/client-bits";
 import { MobileTitle } from "@/components/mobile-shell";
-import { Avatar, Notice } from "@/components/ui";
+import { Notice } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { eventPhase, upiLink } from "@/lib/domain";
@@ -12,6 +11,7 @@ import { fmtDate, fmtDateTime, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { registerForEvent, submitEventPayment } from "@/server/member-app";
 import { ReferenceForm, RegisterButton } from "../event-actions";
+import { RegisteredMembers } from "./registered-list";
 
 export const metadata = { title: "Event" };
 
@@ -22,16 +22,12 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
   const e = await db.event.findFirst({ where: { id: Number(id) || 0, orgId: org.id } });
   if (!e) notFound();
   const today = todayUTC();
-  const [reg, registered] = await Promise.all([
-    db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId: e.id, memberId: member.id } } }),
-    db.eventRegistration.findMany({ where: { eventId: e.id }, include: { member: { select: { name: true, photoFileId: true } } }, orderBy: { registeredAt: "asc" }, take: 60 }),
-  ]);
+  const reg = await db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId: e.id, memberId: member.id } } });
   const phase = eventPhase(e, today);
   const amount = toNum(e.amount);
   const upi = org.upiId && amount > 0 ? upiLink({ upiId: org.upiId, payee: org.upiPayeeName || org.name, amount, note: `${e.code || e.name} ${member.membershipCode}`.slice(0, 60) }) : null;
   const upiQr = upi ? await QRCode.toDataURL(upi, { margin: 1, width: 200 }) : null;
 
-  const pgR = paginate(registered, q, 12, "rpage");
   return (
     <>
       <MobileTitle title="Event Details" back={`/o/${slug}/app/events`} />
@@ -158,8 +154,8 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
                   <li className="flex gap-2.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">4</span>
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold">Come back, enter the transaction ID and attach the screenshot</div>
-                      <p className="text-xs text-muted">The 12-digit UPI transaction ID / UTR is on the payment success screen and in your app&apos;s payment history. Take a screenshot of that screen too.</p>
+                      <div className="font-semibold">Come back and enter the transaction ID</div>
+                      <p className="text-xs text-muted">The 12-digit UPI transaction ID / UTR is on the payment success screen and in your app&apos;s payment history. You can also attach a screenshot of that screen.</p>
                     </div>
                   </li>
                 </ol>
@@ -172,24 +168,7 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
           </div>
         )}
 
-        <div className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-line/50">
-          <h3 className="mb-3 flex items-center gap-2 font-bold text-navy-900">
-            <Users className="h-5 w-5 text-brand-600" /> Registered Members ({registered.length})
-          </h3>
-          {registered.length === 0 ? (
-            <p className="text-sm text-muted">Be the first to register!</p>
-          ) : (
-            <div className="grid grid-cols-4 gap-3">
-              {pgR.items.map((r) => (
-                <div key={r.id} className="flex flex-col items-center gap-1 text-center">
-                  <Avatar src={fileUrl(r.member.photoFileId)} name={r.member.name} size={44} />
-                  <span className="line-clamp-2 text-[11px] font-medium leading-tight">{r.member.name}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          <Pagination compact base={`/o/${slug}/app/events/${e.id}`} params={q} total={pgR.total} page={pgR.page} size={pgR.size} param="rpage" noun="registered" />
-        </div>
+        <RegisteredMembers slug={slug} eventId={e.id} paid={amount > 0} memberId={member.id} q={q} />
       </div>
     </>
   );

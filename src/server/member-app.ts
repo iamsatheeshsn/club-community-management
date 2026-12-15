@@ -54,9 +54,8 @@ export async function submitEventPayment(slug: string, eventId: number, _: Actio
   if (!/^[A-Za-z0-9-]{6,40}$/.test(ref)) return { error: "Enter the UPI transaction / reference number (6–40 letters or digits).", fieldErrors: { reference: "Invalid" } };
   const dup = await db.eventRegistration.findFirst({ where: { orgId: org.id, referenceNo: ref, NOT: { id: reg.id } } });
   if (dup) return { error: "This reference number has already been used.", fieldErrors: { reference: "Already used" } };
-  // Payment screenshot: required the first time; when correcting a reference the one already on file is kept.
+  // Payment screenshot is optional; when correcting a reference without a new one, the one on file is kept.
   const file = fd.get("proof");
-  if (!isFile(file) && !reg.proofFileId) return { error: "Attach a screenshot of the payment.", fieldErrors: { proof: "Attach a screenshot of the payment" } };
   let proofFileId = reg.proofFileId;
   if (isFile(file)) {
     try {
