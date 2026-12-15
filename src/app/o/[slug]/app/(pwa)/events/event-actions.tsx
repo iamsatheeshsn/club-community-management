@@ -21,8 +21,9 @@ export function ReferenceForm({ action, current }: { action: Act; current?: stri
     <ActionForm action={action} className="space-y-3">
       {(s) => (
         <>
-          <label className="block text-sm font-semibold text-navy-900">UPI Transaction / Reference No.</label>
+          <label className="block text-sm font-semibold text-navy-900">UPI Transaction ID / UTR</label>
           <Input name="reference" defaultValue={current ?? ""} placeholder="e.g. 412345678901" inputMode="text" autoComplete="off" required aria-invalid={!!s?.fieldErrors?.reference} />
+          <p className="-mt-1 text-xs text-muted">The treasurer matches this with the club&apos;s bank statement before marking you as paid.</p>
           <SubmitButton className="h-11 w-full rounded-xl">Submit for Verification</SubmitButton>
         </>
       )}

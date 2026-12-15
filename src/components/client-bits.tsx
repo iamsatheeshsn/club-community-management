@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ModalCloseContext } from "./form";
-import { FileText, ImagePlus, Paperclip, UploadCloud, X } from "lucide-react";
+import { Check, Copy, FileText, ImagePlus, Paperclip, UploadCloud, X } from "lucide-react";
 import { buttonClass, type BtnVariant } from "./ui";
 import { cn } from "@/lib/format";
 
@@ -192,5 +192,32 @@ export function SlugField({ defaultName, defaultSlug, locked }: { defaultName?: 
         <span className="block text-xs text-muted">{locked ? "The slug cannot be changed after creation." : "Used in the admin and member app addresses."}</span>
       </label>
     </div>
+  );
+}
+
+/** Copies `text` to the clipboard and briefly shows "Copied". Falls back to execCommand on older browsers. */
+export function CopyButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = text;
+      t.style.position = "fixed";
+      t.style.opacity = "0";
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand("copy");
+      t.remove();
+    }
+    setDone(true);
+    setTimeout(() => setDone(false), 1800);
+  };
+  return (
+    <button type="button" onClick={copy} className={cn("inline-flex items-center justify-center gap-1.5 font-semibold transition active:scale-95", done ? "text-emerald-600" : "text-brand-700", className)}>
+      {done ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+      {done ? "Copied" : label}
+    </button>
   );
 }

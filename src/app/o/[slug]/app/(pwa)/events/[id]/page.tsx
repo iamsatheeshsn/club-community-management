@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { Pagination, paginate } from "@/components/list-tools";
 import QRCode from "qrcode";
-import { CalendarDays, CheckCircle2, Clock, Hourglass, MapPin, Paperclip, Smartphone, Users } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, Download, Hourglass, MapPin, Paperclip, Smartphone, Users } from "lucide-react";
+import { CopyButton } from "@/components/client-bits";
 import { MobileTitle } from "@/components/mobile-shell";
 import { Avatar, Notice } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
@@ -102,24 +103,67 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
         {reg && reg.paymentStatus !== "PAID" && amount > 0 && (
           <div className="space-y-4 rounded-3xl bg-white p-4 shadow-card ring-1 ring-line/50">
             <h3 className="flex items-center gap-2 font-bold text-navy-900">
-              <Smartphone className="h-5 w-5 text-brand-600" /> Pay with GPay / UPI
+              <Smartphone className="h-5 w-5 text-brand-600" /> Pay by UPI
             </h3>
             {upi ? (
               <>
+                {/* The club uses a personal UPI ID, and UPI apps block "pay" links to personal IDs from other apps,
+                    so members copy the ID and pay from their own UPI app (or save the QR and scan it from the gallery). */}
                 <div className="flex items-center gap-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={upiQr!} alt="UPI QR code" className="h-28 w-28 rounded-xl ring-1 ring-line" />
-                  <div className="text-sm">
+                  <div className="flex shrink-0 flex-col items-center gap-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={upiQr!} alt="UPI QR code" className="h-28 w-28 rounded-xl ring-1 ring-line" />
+                    <a href={upiQr!} download={`pay-${(e.code || "event").replace(/[^A-Za-z0-9-]/g, "")}-qr.png`} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700">
+                      <Download className="h-3.5 w-3.5" /> Save QR
+                    </a>
+                  </div>
+                  <div className="min-w-0 text-sm">
                     <div className="text-muted">Pay to</div>
                     <div className="font-semibold text-navy-900">{org.upiPayeeName || org.name}</div>
-                    <div className="font-mono text-xs text-muted">{org.upiId}</div>
-                    <div className="mt-1 text-lg font-extrabold text-brand-700">{inr(amount)}</div>
+                    <div className="break-all font-mono text-xs text-muted">{org.upiId}</div>
+                    <div className="mt-1 text-lg font-extrabold text-brand-700">{inr(amount, { decimals: amount % 1 !== 0 })}</div>
                   </div>
                 </div>
-                <a href={upi} className="flex h-12 w-full items-center justify-center rounded-2xl bg-navy-900 text-sm font-bold text-white">
-                  Open GPay / UPI App
-                </a>
-                <p className="text-xs text-muted">After paying, enter the UPI transaction ID shown in your app below.</p>
+
+                <ol className="space-y-3 rounded-2xl bg-slate-50 p-3 text-sm text-navy-900 ring-1 ring-inset ring-line/70">
+                  <li className="flex gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">1</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold">Copy the UPI ID</div>
+                      <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-line">
+                        <span className="truncate font-mono text-[13px]">{org.upiId}</span>
+                        <CopyButton text={org.upiId!} label="Copy" className="shrink-0 text-xs" />
+                      </div>
+                    </div>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">2</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold">Pay from your UPI app</div>
+                      <p className="text-xs text-muted">Open GPay, PhonePe, Paytm or your bank app, choose “Pay to UPI ID”, paste the ID and check the name shows “{org.upiPayeeName || org.name}”.</p>
+                    </div>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">3</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold">Pay exactly {inr(amount, { decimals: amount % 1 !== 0 })}</div>
+                      <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-line">
+                        <span className="truncate text-[13px] text-muted">
+                          Note: <span className="font-mono text-navy-900">{`${e.code || e.name} ${member.membershipCode}`.slice(0, 60)}</span>
+                        </span>
+                        <CopyButton text={amount % 1 === 0 ? String(amount) : amount.toFixed(2)} label="Amount" className="shrink-0 text-xs" />
+                      </div>
+                    </div>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">4</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold">Come back and enter the transaction ID</div>
+                      <p className="text-xs text-muted">The 12-digit UPI transaction ID / UTR is on the payment success screen and in your app&apos;s payment history.</p>
+                    </div>
+                  </li>
+                </ol>
+                <p className="text-xs text-muted">Prefer scanning? Tap “Save QR”, then use “Scan from gallery” / “Upload QR” in your UPI app.</p>
               </>
             ) : (
               <Notice tone="amber">The organization has not set up a UPI ID yet. Please pay the treasurer directly.</Notice>
