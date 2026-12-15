@@ -8,17 +8,29 @@ import { cn } from "@/lib/format";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
-// beforeinstallprompt can fire before React hydrates, so it is captured as early as this module loads.
+// beforeinstallprompt fires once per page load, often before this bundle runs. The member app layout catches it
+// in an inline <script> (window.__cosBip + "cos-bip" event); this module also listens in case it fires later.
 let deferred: PromptEvent | null = null;
 const listeners = new Set<() => void>();
+// a prompt can be shown only once: forget it everywhere after use or install
+const clearPrompt = () => {
+  deferred = null;
+  (window as Window & { __cosBip?: unknown }).__cosBip = null;
+};
 if (typeof window !== "undefined") {
+  const w = window as Window & { __cosBip?: PromptEvent | null };
+  const take = (e: PromptEvent) => {
+    deferred = e;
+    listeners.forEach((l) => l());
+  };
+  if (w.__cosBip) deferred = w.__cosBip;
+  window.addEventListener("cos-bip", () => w.__cosBip && take(w.__cosBip));
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
-    deferred = e as PromptEvent;
-    listeners.forEach((l) => l());
+    take(e as PromptEvent);
   });
   window.addEventListener("appinstalled", () => {
-    deferred = null;
+    clearPrompt();
     localStorage.setItem("cos-app-installed", "1");
     listeners.forEach((l) => l());
   });
@@ -58,7 +70,7 @@ export function InstallAppButton({ variant = "hero", appName }: { variant?: "her
   const install = async () => {
     if (deferred) {
       const e = deferred;
-      deferred = null;
+      clearPrompt();
       setCanPrompt(false);
       await e.prompt();
       const { outcome } = await e.userChoice;
@@ -201,7 +213,7 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
       return;
     }
     const e = deferred;
-    deferred = null;
+    clearPrompt();
     setCanPrompt(false);
     await e.prompt();
     const { outcome } = await e.userChoice;
@@ -209,7 +221,17 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
   };
 
   const ios = ready && isIos();
-  const steps = ready ? installSteps() : [];
+  // iPhone/iPad can't install from a button: Safari's Share › Add to Home Screen. Everywhere else the guide
+  // follows the Install App button; the browser-menu way is behind "No pop-up?".
+  const steps = !ready
+    ? []
+    : ios
+      ? installSteps()
+      : [
+          { icon: Download, text: "Tap the “Install App” button above" },
+          { icon: SquarePlus, text: "Tap “Install” in the pop-up that opens" },
+          { icon: CheckCircle2, text: `Open ${appName} from your home screen and sign in` },
+        ];
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-navy-950 via-brand-800 to-violet-700 px-5 py-10 text-white">
@@ -251,7 +273,7 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
                 <Download className="h-5 w-5" /> Install App
                 {canPrompt && <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.35)]" />}
               </button>
-              <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-muted">{canPrompt ? "Or install it yourself" : "How to install"}</p>
+              <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-muted">{ios ? "How to install on iPhone" : "How to install"}</p>
               <ol className="space-y-2.5">
                 {steps.map((s, i) => (
                   <li key={i} className="flex items-center gap-3">
@@ -265,6 +287,11 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
                   </li>
                 ))}
               </ol>
+              {ready && !ios && (
+                <button type="button" onClick={() => setHelp(true)} className="mt-3 text-xs font-semibold text-brand-700 underline">
+                  No pop-up? Install from the browser menu
+                </button>
+              )}
               <p className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 text-[11.5px] text-muted ring-1 ring-inset ring-line">
                 <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 Already installed? Open {appName} from your home screen instead of this link.

@@ -16,7 +16,9 @@ export async function generateMetadata({ params }: LayoutProps<"/o/[slug]/app">)
 export const viewport: Viewport = { themeColor: "#0b1f4d" };
 
 // iPhone/iPad home-screen apps report navigator.standalone; mark <html> before paint so the gate never flashes.
-const STANDALONE_JS = `if(navigator.standalone||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches)document.documentElement.setAttribute("data-standalone","")`;
+// It also catches the browser's one-time "can install" event before the page's JS loads, so the Install App
+// button can always open the real install prompt (Chrome / Edge / Samsung Internet).
+const STANDALONE_JS = `if(navigator.standalone||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches)document.documentElement.setAttribute("data-standalone","");addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__cosBip=e;dispatchEvent(new Event("cos-bip"))});`;
 
 /**
  * Members must install the app: in a normal browser tab only the install gate is shown (login included);
