@@ -9,6 +9,7 @@ import { monthStart, todayUTC } from "@/lib/format";
 import { currentFeePlan } from "@/lib/org";
 import { fileUrl } from "@/lib/storage";
 import { setMemberStatus } from "@/server/members";
+import { CopyInviteButton } from "./copy-invite";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const metadata = { title: "Members" };
@@ -150,6 +151,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
                           </Link>
                           {can("members:write") && (
                             <>
+                              {m.status !== "INACTIVE" && <CopyInviteButton slug={slug} memberId={m.id} name={m.name} hasOwnPin={!!m.pinHash && !m.mustChangePin} />}
                               <Link href={`${base}/${m.id}/edit`} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" title="Edit">
                                 <Pencil className="h-4 w-4" />
                               </Link>

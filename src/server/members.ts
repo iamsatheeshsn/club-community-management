@@ -2,6 +2,8 @@
 
 import { flash } from "@/lib/flash";
 import bcrypt from "bcryptjs";
+import { randomInt } from "node:crypto";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -142,4 +144,43 @@ export async function resetMemberPin(slug: string, _: ActionResult, fd: FormData
   });
   if (!r.count) return { error: "Member not found." };
   return { ok: true, message: "PIN reset. The member will be asked to set a new PIN at next login." };
+}
+
+export type InviteResult = { ok: true; text: string; whatsapp: string; name: string } | { ok: false; error: string };
+
+/**
+ * Members list › "Copy invite": gives the member a new random 6-digit temporary PIN (they must change it at
+ * first sign-in) and returns a ready-to-paste WhatsApp message with the app link, mobile number and that PIN.
+ * Any PIN the member set before stops working.
+ */
+export async function createMemberInvite(slug: string, memberId: number): Promise<InviteResult> {
+  const { org, user } = await requireOrgAdmin(slug, "members:write");
+  const m = await db.member.findFirst({ where: { id: memberId, orgId: org.id } });
+  if (!m) return { ok: false, error: "Member not found." };
+  if (m.status === "INACTIVE") return { ok: false, error: `${m.name} is inactive. Activate the member first.` };
+
+  const pin = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  await db.member.update({ where: { id: m.id }, data: { pinHash: await bcrypt.hash(pin, 10), mustChangePin: true } });
+  await logActivity(org.id, "member", `${user.name} copied an app invite with a new temporary PIN for ${m.name}`);
+
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+  const link = `${proto}://${host}/o/${org.slug}/app/login`;
+  const text = [
+    `Hi ${m.name},`,
+    ``,
+    `Please join the *${org.name}* member app.`,
+    ``,
+    `1. Open this link on your phone (in Chrome or Safari): ${link}`,
+    `2. Install the app when asked, then open it from your home screen`,
+    `3. Sign in with`,
+    `   Mobile: ${m.mobile}`,
+    `   Temporary PIN: *${pin}*`,
+    `4. Set your own PIN when asked.`,
+    ``,
+    `This PIN is only for you. Please don't share it.`,
+  ].join("\n");
+  const digits = (m.whatsapp || m.mobile).replace(/[^0-9]/g, "");
+  return { ok: true, text, whatsapp: digits.length === 10 ? `91${digits}` : digits, name: m.name };
 }

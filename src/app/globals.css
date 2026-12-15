@@ -216,3 +216,13 @@ body {
   to { width: 0%; }
 }
 .toast-timer { animation: toast-timer linear forwards; opacity: 0.6; }
+
+/* Member app install gate: browser tab → gate only; installed app (standalone) → the real pages. */
+.pwa-app { display: none; }
+.pwa-gate { display: block; }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .pwa-app { display: contents; }
+  .pwa-gate { display: none; }
+}
+html[data-standalone] .pwa-app { display: contents; }
+html[data-standalone] .pwa-gate { display: none; }

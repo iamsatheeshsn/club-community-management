@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Download, EllipsisVertical, MonitorDown, Share, SquarePlus, X } from "lucide-react";
+import { CheckCircle2, Download, EllipsisVertical, ExternalLink, MonitorDown, Share, Smartphone, SquarePlus, X } from "lucide-react";
+import { CopyButton } from "./client-bits";
 import { cn } from "@/lib/format";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -94,10 +95,10 @@ export function InstallAppButton({ variant = "hero", appName }: { variant?: "her
   );
 }
 
-function InstallHelp({ onClose, appName }: { onClose: () => void; appName: string }) {
+function installSteps() {
   const ios = isIos();
   const desktop = !ios && !/Android/i.test(navigator.userAgent);
-  const steps = ios
+  return ios
     ? [
         { icon: Share, text: "Tap the Share button in Safari's toolbar" },
         { icon: SquarePlus, text: "Scroll down and tap “Add to Home Screen”" },
@@ -114,6 +115,11 @@ function InstallHelp({ onClose, appName }: { onClose: () => void; appName: strin
           { icon: SquarePlus, text: "Tap “Install app” or “Add to Home screen”" },
           { icon: CheckCircle2, text: "Confirm, then open the app from your home screen" },
         ];
+}
+
+function InstallHelp({ onClose, appName }: { onClose: () => void; appName: string }) {
+  const ios = isIos();
+  const steps = installSteps();
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center p-3 sm:items-center" role="dialog" aria-modal="true" aria-label="Install the app">
       <div className="animate-fade absolute inset-0 bg-navy-950/50 backdrop-blur-sm" onClick={onClose} />
@@ -146,5 +152,129 @@ function InstallHelp({ onClose, appName }: { onClose: () => void; appName: strin
       </div>
     </div>,
     document.body,
+  );
+}
+
+/**
+ * Full-screen "install first" gate for the member app. The layout shows it instead of the page whenever the
+ * site is open in a normal browser tab (CSS `display-mode`), so members can only sign in and use the app once
+ * it is installed and opened from the home screen.
+ */
+export function InstallGate({ appName, logo }: { appName: string; logo?: string | null }) {
+  const [ready, setReady] = useState(false);
+  const [canPrompt, setCanPrompt] = useState(false);
+  const [done, setDone] = useState(false);
+  const [url, setUrl] = useState("");
+
+  useEffect(() => {
+    const sync = () => {
+      setCanPrompt(!!deferred);
+      // the browser offers install again (e.g. after an uninstall) → it isn't installed any more
+      setDone(localStorage.getItem("cos-app-installed") === "1" && !deferred);
+      setUrl(window.location.href);
+      setReady(true);
+    };
+    sync();
+    listeners.add(sync);
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+    return () => {
+      listeners.delete(sync);
+    };
+  }, []);
+
+  const install = async () => {
+    if (!deferred) return;
+    const e = deferred;
+    deferred = null;
+    setCanPrompt(false);
+    await e.prompt();
+    const { outcome } = await e.userChoice;
+    if (outcome === "accepted") setDone(true);
+  };
+
+  const ios = ready && isIos();
+  const steps = ready ? installSteps() : [];
+
+  return (
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-navy-950 via-brand-800 to-violet-700 px-5 py-10 text-white">
+      <div className="bg-dots-white absolute inset-0 opacity-50 [mask-image:linear-gradient(180deg,black,transparent_75%)]" />
+      <span className="glow-orb -right-16 -top-16 h-56 w-56 bg-sky-400/30" />
+      <span className="glow-orb -bottom-20 -left-10 h-56 w-56 bg-fuchsia-500/25" />
+
+      <div className="relative w-full max-w-sm">
+        <div className="flex flex-col items-center text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logo || "/icon-192.png"} alt="" className="h-20 w-20 rounded-3xl bg-white object-contain p-1.5 shadow-2xl ring-4 ring-white/20" />
+          <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Install the app to continue</h1>
+          <p className="mt-1.5 text-sm text-blue-100/90">
+            {appName} member app works from your home screen, opens full screen and can send you notifications.
+          </p>
+        </div>
+
+        <div className="mt-6 rounded-3xl bg-white p-4 text-ink shadow-2xl">
+          {done ? (
+            <div className="flex flex-col items-center py-3 text-center">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+                <CheckCircle2 className="h-7 w-7" />
+              </span>
+              <p className="mt-3 font-bold text-navy-900">App installed</p>
+              <p className="mt-1 text-sm text-muted">Close this browser tab and open <b className="text-navy-900">{appName}</b> from your home screen or app list to sign in.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.removeItem("cos-app-installed");
+                  setDone(false);
+                }}
+                className="mt-3 text-xs font-semibold text-brand-700 underline">
+                Not installed? Show the steps
+              </button>
+            </div>
+          ) : (
+            <>
+              {canPrompt && (
+                <button type="button" onClick={install} className="mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-violet-600 text-base font-bold text-white shadow-lg shadow-brand-600/30 active:scale-[0.98]">
+                  <Download className="h-5 w-5" /> Install App
+                </button>
+              )}
+              <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-muted">{canPrompt ? "Or install it yourself" : "How to install"}</p>
+              <ol className="space-y-2.5">
+                {steps.map((s, i) => (
+                  <li key={i} className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100">
+                      <s.icon className="h-4 w-4" />
+                    </span>
+                    <span className="text-[13px]">
+                      <b className="mr-1 text-brand-700">{i + 1}.</b>
+                      {s.text}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 text-[11.5px] text-muted ring-1 ring-inset ring-line">
+                <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Already installed? Open {appName} from your home screen instead of this link.
+              </p>
+            </>
+          )}
+        </div>
+
+        {!done && (
+          <div className="mt-4 rounded-2xl bg-white/10 p-3 text-[12px] text-blue-50 ring-1 ring-inset ring-white/20 backdrop-blur">
+            <p className="flex items-center gap-1.5 font-semibold text-white">
+              <ExternalLink className="h-3.5 w-3.5" /> Opened from WhatsApp?
+            </p>
+            <p className="mt-1 text-blue-100/90">
+              Apps can&apos;t be installed from inside WhatsApp. Tap the menu ({ios ? "or the Safari icon" : "⋮"}) and choose “Open in {ios ? "Safari" : "Chrome"}”, or copy the link and paste it in {ios ? "Safari" : "Chrome"}.
+            </p>
+            {url && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-1.5">
+                <span className="truncate font-mono text-[11px] text-ink">{url}</span>
+                <CopyButton text={url} label="Copy link" className="shrink-0 text-xs" />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

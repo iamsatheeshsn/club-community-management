@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { InstallGate } from "@/components/install-app";
+import { db } from "@/lib/db";
+import { fileUrl } from "@/lib/storage";
 
 // Shared by the member login, PIN and app pages, so the app can be installed from any of them.
 export async function generateMetadata({ params }: LayoutProps<"/o/[slug]/app">): Promise<Metadata> {
@@ -12,6 +15,24 @@ export async function generateMetadata({ params }: LayoutProps<"/o/[slug]/app">)
 
 export const viewport: Viewport = { themeColor: "#0b1f4d" };
 
-export default function MemberAppLayout({ children }: LayoutProps<"/o/[slug]/app">) {
-  return children;
+// iPhone/iPad home-screen apps report navigator.standalone; mark <html> before paint so the gate never flashes.
+const STANDALONE_JS = `if(navigator.standalone||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches)document.documentElement.setAttribute("data-standalone","")`;
+
+/**
+ * Members must install the app: in a normal browser tab only the install gate is shown (login included);
+ * opened from the home screen (standalone), the real pages are. Switched by CSS (.pwa-app / .pwa-gate).
+ */
+export default async function MemberAppLayout({ children, params }: LayoutProps<"/o/[slug]/app">) {
+  const { slug } = await params;
+  const org = await db.organization.findUnique({ where: { slug }, select: { name: true, logoFileId: true } });
+  if (!org) return children;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: STANDALONE_JS }} />
+      <div className="pwa-app">{children}</div>
+      <div className="pwa-gate">
+        <InstallGate appName={org.name} logo={fileUrl(org.logoFileId)} />
+      </div>
+    </>
+  );
 }
