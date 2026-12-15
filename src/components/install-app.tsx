@@ -202,6 +202,8 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
   const [help, setHelp] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [stuck, setStuck] = useState(false);
+  const [prompting, setPrompting] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const [android, setAndroid] = useState(false);
 
   useEffect(() => {
@@ -237,16 +239,21 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
   const promptNow = async () => {
     const e = deferred;
     if (!e) return false;
+    setCancelled(false);
+    setPrompting(true);
     try {
-      await e.prompt();
+      await e.prompt(); // resolves once the member clicks Install or Cancel in the browser's window
     } catch {
+      setPrompting(false);
       setCanPrompt(true);
       return false;
     }
     clearPrompt();
     setCanPrompt(false);
     const { outcome } = await e.userChoice;
+    setPrompting(false);
     if (outcome === "accepted") setDone(true);
+    else setCancelled(true);
     return true;
   };
 
@@ -284,7 +291,7 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
       ? installSteps()
       : [
           { icon: Download, text: "Tap the “Install App” button above" },
-          { icon: SquarePlus, text: "Tap “Install” in the pop-up that opens" },
+          { icon: SquarePlus, text: "Tap “Install” in the box your browser opens" },
           { icon: CheckCircle2, text: `Open ${appName} from your home screen and sign in` },
         ];
 
@@ -327,14 +334,26 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
               <button
                 type="button"
                 onClick={install}
-                disabled={waiting}
+                disabled={waiting || prompting}
                 className={cn(
-                  "flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-violet-600 text-base font-bold text-white shadow-lg shadow-brand-600/30 active:scale-[0.98] disabled:opacity-90",
-                  canPrompt && "animate-pulse from-emerald-600 to-emerald-500 shadow-emerald-600/30",
+                  "flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r text-base font-bold text-white shadow-lg transition active:scale-[0.98] disabled:cursor-wait",
+                  canPrompt && !prompting
+                    ? "from-emerald-600 to-teal-500 shadow-emerald-600/30 ring-4 ring-emerald-300/50"
+                    : "from-brand-600 to-violet-600 shadow-brand-600/30",
                 )}>
-                {waiting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
-                {waiting ? "Getting the app ready…" : canPrompt ? "Tap to install now" : "Install App"}
+                {waiting || prompting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
+                {waiting ? "Getting the app ready…" : prompting ? "Finish in the install window…" : canPrompt ? "Install now" : "Install App"}
               </button>
+              {prompting && (
+                <p className="mt-2 rounded-xl bg-brand-50 p-2.5 text-center text-[12px] font-medium text-brand-800 ring-1 ring-inset ring-brand-100">
+                  {android
+                    ? "Tap “Install” in the box that opened at the bottom of the screen."
+                    : "Your browser opened a small Install box at the top of the window, near the address bar. Click “Install” there."}
+                </p>
+              )}
+              {cancelled && !prompting && (
+                <p className="mt-2 text-center text-[12px] font-medium text-amber-700">Install was cancelled. Tap the button to try again.</p>
+              )}
               {waiting && (
                 <p className="mt-2 text-center text-[11.5px] text-muted">Your browser allows installing after a few seconds on this page. Please keep it open; the install pop-up opens by itself.</p>
               )}
