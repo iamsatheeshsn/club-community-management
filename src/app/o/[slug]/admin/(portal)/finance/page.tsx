@@ -1,9 +1,11 @@
-import { Banknote, Landmark, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import Link from "next/link";
+import { Landmark, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { IncomeExpenseBars } from "@/components/charts";
 import { FilterBar, FilterSelect, sp } from "@/components/list-tools";
 import { Card, CardHeader, MiniStat } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
-import { addMonths, fmtMonth, inr, toNum } from "@/lib/format";
+import { latestBankReconciliation } from "@/lib/bank";
+import { addMonths, fmtDate, fmtMonth, inr, toNum } from "@/lib/format";
 import { fyOptions, ledgerFor } from "@/lib/finance-data";
 
 export const metadata = { title: "Finance" };
@@ -13,7 +15,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
   const q = await searchParams;
   const { org } = await requireOrgAdmin(slug);
   const fyKey = sp(q, "fy");
-  const [opts, l] = await Promise.all([fyOptions(org), ledgerFor(org, fyKey)]);
+  const [opts, l, bank] = await Promise.all([fyOptions(org), ledgerFor(org, fyKey), latestBankReconciliation(org.id)]);
   const months = Array.from({ length: 12 }, (_, i) => addMonths(l.fy.start, i));
   const monthly = months.map((m) => {
     const end = addMonths(m, 1);
@@ -39,12 +41,22 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
         </FilterBar>
         <div className="h-5" />
       </Card>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          <MiniStat icon={TrendingUp} tone="green" label="Total Income" value={inr(l.totals.income)} />
-          <MiniStat icon={TrendingDown} tone="rose" label="Total Expense" value={inr(l.totals.expense)} />
-          <MiniStat icon={Wallet} tone="blue" label="Balance" value={inr(l.totals.balance)} sub={`Opening ${inr(l.totals.opening)}`} />
-          <MiniStat icon={Landmark} tone="sky" label="Total in Bank" value={inr(l.totals.bank)} />
-          <MiniStat icon={Banknote} tone="amber" label="Money in Hand" value={inr(l.totals.cash)} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MiniStat icon={TrendingUp} tone="green" label="Total Income" value={inr(l.totals.income)} />
+        <MiniStat icon={TrendingDown} tone="rose" label="Total Expense" value={inr(l.totals.expense)} />
+        <MiniStat icon={Wallet} tone="blue" label="Balance" value={inr(l.totals.balance)} sub={`Opening ${inr(l.totals.opening)}`} />
+        {/* Total in Bank comes from the latest uploaded bank reconciliation statement (Reports › Bank Reconciliation) */}
+        <MiniStat
+          icon={Landmark}
+          tone="sky"
+          label="Total in Bank"
+          value={bank ? inr(bank.bankBalance, { decimals: true }) : "—"}
+          sub={
+            <Link href={`/o/${slug}/admin/reports#bank-reconciliation`} className="hover:text-brand-600 hover:underline">
+              {bank ? `As per statement of ${fmtDate(bank.statementDate)}` : "Upload a bank reconciliation statement"}
+            </Link>
+          }
+        />
       </div>
       <Card>
         <CardHeader title={`Monthly Overview · FY ${l.fy.label}`} />

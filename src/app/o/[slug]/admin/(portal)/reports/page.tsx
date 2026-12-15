@@ -6,13 +6,14 @@ import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { fyOptions, ledgerFor } from "@/lib/finance-data";
 import { fmtDate, inr, num, toNum } from "@/lib/format";
+import { BankReconciliationSection } from "./bank-reconciliation";
 
 export const metadata = { title: "Reports" };
 
 export default async function OrgReports({ params, searchParams }: PageProps<"/o/[slug]/admin/reports">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug);
   const [opts, l] = await Promise.all([fyOptions(org), ledgerFor(org, sp(q, "fy"))]);
   const fy = l.fy;
 
@@ -300,6 +301,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
           </div>
           <Pagination base={`/o/${slug}/admin/reports`} params={q} total={pgM.total} page={pgM.page} size={pgM.size} param="mpage" noun="meetings" />
         </Card>
+        <BankReconciliationSection slug={slug} orgId={org.id} q={q} canWrite={can("finance:write")} />
       </div>
     </>
   );

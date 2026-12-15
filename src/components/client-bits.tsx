@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ModalCloseContext } from "./form";
 import { FileText, ImagePlus, Paperclip, UploadCloud, X } from "lucide-react";
 import { buttonClass, type BtnVariant } from "./ui";
@@ -37,7 +38,10 @@ export function Modal({
       <button type="button" onClick={() => setOpen(true)} className={triggerClass ?? buttonClass(variant, size)}>
         {trigger}
       </button>
-      {open && (
+      {/* Portalled to <body>: an animated (transformed) ancestor such as <main> would otherwise make
+          "fixed" relative to itself, pushing the dialog off-screen when the page is scrolled. */}
+      {open &&
+        createPortal(
         <div className="animate-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/45 p-4 pt-[8vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && close()}>
           <div role="dialog" aria-modal="true" className={cn("animate-pop w-full overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5", wide ? "max-w-2xl" : "max-w-md")}>
             <div className="hero-band flex items-center justify-between px-4 py-3">
@@ -50,8 +54,9 @@ export function Modal({
               <ModalCloseContext.Provider value={close}>{typeof children === "function" ? children(close) : children}</ModalCloseContext.Provider>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }

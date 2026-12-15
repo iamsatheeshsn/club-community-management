@@ -23,6 +23,7 @@ const KINDS = {
   image: { exts: ["jpg", "jpeg", "png", "webp"], max: 2 * 1024 * 1024 },
   notice: { exts: ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"], max: 10 * 1024 * 1024 },
   doc: { exts: ["pdf", "jpg", "jpeg", "png"], max: 5 * 1024 * 1024 },
+  statement: { exts: ["pdf", "xls", "xlsx", "csv", "jpg", "jpeg", "png"], max: 10 * 1024 * 1024 },
 } as const;
 
 const MIME: Record<string, string> = {
@@ -35,6 +36,7 @@ const MIME: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xls: "application/vnd.ms-excel",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  csv: "text/csv",
 };
 
 export class UploadError extends Error {
