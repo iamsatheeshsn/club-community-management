@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Download, EllipsisVertical, ExternalLink, MonitorDown, Share, Smartphone, SquarePlus, X } from "lucide-react";
+import { CheckCircle2, Download, EllipsisVertical, ExternalLink, Loader2, MonitorDown, Share, Smartphone, SquarePlus, X } from "lucide-react";
 import { CopyButton } from "./client-bits";
 import { cn } from "@/lib/format";
 
@@ -35,6 +35,28 @@ if (typeof window !== "undefined") {
     listeners.forEach((l) => l());
   });
 }
+
+/** Resolves true as soon as the browser offers one-tap install, false after `ms`. */
+function waitForPrompt(ms: number): Promise<boolean> {
+  if (deferred) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const on = () => {
+      if (!deferred) return;
+      listeners.delete(on);
+      clearTimeout(timer);
+      resolve(true);
+    };
+    const timer = setTimeout(() => {
+      listeners.delete(on);
+      resolve(false);
+    }, ms);
+    listeners.add(on);
+  });
+}
+
+/** Android: reopen this page in Chrome (leaves WhatsApp's / other apps' built-in browsers, which can't install). */
+const chromeIntent = () =>
+  `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
 
 const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -178,10 +200,14 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
   const [done, setDone] = useState(false);
   const [url, setUrl] = useState("");
   const [help, setHelp] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  const [android, setAndroid] = useState(false);
 
   useEffect(() => {
     const sync = () => {
       setCanPrompt(!!deferred);
+      setAndroid(/Android/i.test(navigator.userAgent));
       // the browser offers install again (e.g. after an uninstall) → it isn't installed any more
       setDone(localStorage.getItem("cos-app-installed") === "1" && !deferred);
       setUrl(window.location.href);
@@ -206,18 +232,47 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
     };
   }, []);
 
+  // Opens the browser's own install pop-up. Chrome only allows it from a tap (a few seconds of "user activation"),
+  // so a failed call keeps the prompt and the button asks for one more tap.
+  const promptNow = async () => {
+    const e = deferred;
+    if (!e) return false;
+    try {
+      await e.prompt();
+    } catch {
+      setCanPrompt(true);
+      return false;
+    }
+    clearPrompt();
+    setCanPrompt(false);
+    const { outcome } = await e.userChoice;
+    if (outcome === "accepted") setDone(true);
+    return true;
+  };
+
   const install = async () => {
-    // no one-tap install offered here (iPhone, Firefox, in-app browsers, …) → show the steps for this device
-    if (!deferred) {
+    if (deferred) {
+      await promptNow();
+      return;
+    }
+    // iPhone, Firefox and other browsers without one-tap install → the steps for this device
+    if (isIos() || !("onbeforeinstallprompt" in window)) {
       setHelp(true);
       return;
     }
-    const e = deferred;
-    clearPrompt();
-    setCanPrompt(false);
-    await e.prompt();
-    const { outcome } = await e.userChoice;
-    if (outcome === "accepted") setDone(true);
+    // Chrome/Edge/Samsung only offer install after the page has been used briefly (a tap and ~30 seconds),
+    // so wait for it here instead of giving up straight away.
+    setStuck(false);
+    setWaiting(true);
+    const tapped = Date.now();
+    const ok = await waitForPrompt(40_000);
+    setWaiting(false);
+    if (!ok) {
+      setStuck(true);
+      return;
+    }
+    if (Date.now() - tapped < 4000) await promptNow();
+    else setCanPrompt(true);
   };
 
   const ios = ready && isIos();
@@ -269,10 +324,37 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
             </div>
           ) : (
             <>
-              <button type="button" onClick={install} className="mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-violet-600 text-base font-bold text-white shadow-lg shadow-brand-600/30 active:scale-[0.98]">
-                <Download className="h-5 w-5" /> Install App
-                {canPrompt && <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.35)]" />}
+              <button
+                type="button"
+                onClick={install}
+                disabled={waiting}
+                className={cn(
+                  "flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-violet-600 text-base font-bold text-white shadow-lg shadow-brand-600/30 active:scale-[0.98] disabled:opacity-90",
+                  canPrompt && "animate-pulse from-emerald-600 to-emerald-500 shadow-emerald-600/30",
+                )}>
+                {waiting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
+                {waiting ? "Getting the app ready…" : canPrompt ? "Tap to install now" : "Install App"}
               </button>
+              {waiting && (
+                <p className="mt-2 text-center text-[11.5px] text-muted">Your browser allows installing after a few seconds on this page. Please keep it open; the install pop-up opens by itself.</p>
+              )}
+              {stuck && (
+                <div className="mt-3 rounded-2xl bg-amber-50 p-3 text-[12.5px] text-amber-900 ring-1 ring-inset ring-amber-200">
+                  <p className="font-semibold">Your browser didn&apos;t offer to install here.</p>
+                  <p className="mt-0.5 text-amber-800">It may already be installed, or this page is open inside another app.</p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {android && (
+                      <a href={chromeIntent()} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 font-semibold text-ink ring-1 ring-inset ring-amber-200">
+                        <ExternalLink className="h-3.5 w-3.5" /> Open in Chrome
+                      </a>
+                    )}
+                    <button type="button" onClick={() => setHelp(true)} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 font-semibold text-ink ring-1 ring-inset ring-amber-200">
+                      <EllipsisVertical className="h-3.5 w-3.5" /> Install from browser menu
+                    </button>
+                  </div>
+                </div>
+              )}
+              <div className="mb-4" />
               <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-muted">{ios ? "How to install on iPhone" : "How to install"}</p>
               <ol className="space-y-2.5">
                 {steps.map((s, i) => (
@@ -305,7 +387,12 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
             <p className="flex items-center gap-1.5 font-semibold text-white">
               <ExternalLink className="h-3.5 w-3.5" /> Opened from WhatsApp?
             </p>
-            <p className="mt-1 text-blue-100/90">
+            {android && (
+              <a href={chromeIntent()} className="mt-2 flex h-10 items-center justify-center gap-2 rounded-xl bg-white font-semibold text-navy-900">
+                <ExternalLink className="h-4 w-4" /> Open in Chrome
+              </a>
+            )}
+            <p className="mt-2 text-blue-100/90">
               Apps can&apos;t be installed from inside WhatsApp. Tap the menu ({ios ? "or the Safari icon" : "⋮"}) and choose “Open in {ios ? "Safari" : "Chrome"}”, or copy the link and paste it in {ios ? "Safari" : "Chrome"}.
             </p>
             {url && (
