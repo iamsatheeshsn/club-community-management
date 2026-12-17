@@ -12,6 +12,9 @@ import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "../src/li
 
 const DIR = path.join(process.cwd(), "prisma", "seed-assets", "gulmohar");
 export const GULMOHAR_SLUG = "gulmohar97";
+/** The club admin's own password, as a bcrypt hash only (never the password itself: this repository is public).
+ *  The club keeps the password; SEED_GULMOHAR_ADMIN_HASH overrides it without a code change. */
+const ADMIN_PASSWORD_HASH = process.env.SEED_GULMOHAR_ADMIN_HASH || "$2b$10$HoZv7iSVEVRml26c/chqS.TxJt5VLVbFqvVGoflQ/t9h.bwobJCaW";
 /** The one member who can sign in to the member app (General Secretary). */
 export const GULMOHAR_LOGIN = { code: "GM97-003", mobile: "9000097003" };
 
@@ -28,7 +31,7 @@ type Club = {
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const dn = (s: string | null) => (s ? d(s) : null);
 
-export async function seedGulmohar(db: PrismaClient, opts: { orgPasswordHash: string; memberPinHash: string }) {
+export async function seedGulmohar(db: PrismaClient, opts: { memberPinHash: string }) {
   const club = JSON.parse(readFileSync(path.join(DIR, "club.json"), "utf8")) as Club;
   const { logo, banner, ...o } = club.org;
   const org = await db.organization.create({ data: { ...o, startDate: d(o.startDate), endDate: d(o.endDate), isActive: true } });
@@ -43,7 +46,7 @@ export async function seedGulmohar(db: PrismaClient, opts: { orgPasswordHash: st
       : null;
 
   await db.organization.update({ where: { id: org.id }, data: { logoFileId: await file(logo, "logo", true), bannerFileId: await file(banner, "banner", true) } });
-  await db.orgUser.create({ data: { orgId: org.id, username: "admin", passwordHash: opts.orgPasswordHash, name: "Gulmohar Admin", role: "ORG_ADMIN" } });
+  await db.orgUser.create({ data: { orgId: org.id, username: "admin", passwordHash: ADMIN_PASSWORD_HASH, name: "Gulmohar Admin", role: "ORG_ADMIN" } });
 
   const cats = new Map<string, number>();
   for (const name of club.categories) cats.set(name, (await db.memberCategory.create({ data: { orgId: org.id, name } })).id);

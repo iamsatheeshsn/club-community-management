@@ -367,12 +367,12 @@ async function main() {
 
   console.log(`Profile photos: ${await assignDemoPhotos(db)}`);
   // A real club, seeded after the stock photos so its members keep their own.
-  await seedGulmohar(db, { orgPasswordHash: orgPw, memberPinHash: pin });
+  await seedGulmohar(db, { memberPinHash: pin });
   console.log("Seed complete.");
   console.log(`  Super Admin:  /admin/login  ${SUPER.username} / ${SUPER.password}`);
   console.log(`  Org Admin:    /o/demo/admin/login  admin | treasurer | secretary | viewer / ${ORG_PASSWORD}`);
   console.log(`  Member PWA:   /o/demo/app/login  mobile of any member (see Members list) / PIN ${MEMBER_PIN}`);
-  console.log(`  Gulmohar:     /o/${GULMOHAR_SLUG}/admin/login  admin / ${ORG_PASSWORD}  ·  /o/${GULMOHAR_SLUG}/app/login  ${GULMOHAR_LOGIN.mobile} / PIN ${MEMBER_PIN}`);
+  console.log(`  Gulmohar:     /o/${GULMOHAR_SLUG}/admin/login  admin / (the club's own password)  ·  /o/${GULMOHAR_SLUG}/app/login  ${GULMOHAR_LOGIN.mobile} / PIN ${MEMBER_PIN}`);
 }
 
 main()
