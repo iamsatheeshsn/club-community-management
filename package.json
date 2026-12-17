@@ -12,7 +12,8 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
     "postinstall": "prisma generate",
-    "vercel-build": "node scripts/vercel-build.mjs"
+    "vercel-build": "node scripts/vercel-build.mjs",
+    "images:optimize": "tsx scripts/optimize-images.ts"
   },
   "dependencies": {
     "@prisma/adapter-libsql": "^7.10.1",
@@ -35,6 +36,7 @@
     "recharts": "^3.11.3",
     "sanitize-html": "^2.18.2",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },

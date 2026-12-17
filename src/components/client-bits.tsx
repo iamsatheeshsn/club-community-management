@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ModalCloseContext } from "./form";
-import { Check, Copy, FileText, ImagePlus, Paperclip, UploadCloud, X } from "lucide-react";
+import { Check, Copy, FileText, ImagePlus, Loader2, Paperclip, Sparkles, UploadCloud, X } from "lucide-react";
 import { buttonClass, type BtnVariant } from "./ui";
 import { cn } from "@/lib/format";
+import { compressImage, formatBytes } from "@/lib/compress-image";
+import { imageRule } from "@/lib/image-rules";
 
 /** Button that opens a modal dialog. Children receive a close() function. */
 export function Modal({
@@ -61,14 +63,103 @@ export function Modal({
   );
 }
 
-/** Image picker with drag & drop and preview. */
-export function ImageDrop({ name, current, label = "Drag & drop image here or click to upload", hint = "JPG, PNG (Max 2 MB)", round }: { name: string; current?: string | null; label?: string; hint?: string; round?: boolean }) {
+type Picked = { name: string; size: number; from?: number };
+
+/**
+ * Compresses the images chosen in a file input (see compressImage) and puts the smaller files back into the
+ * input, so the form uploads them instead. While that runs, submitting the form is held and resumed afterwards,
+ * so a quick click on Save never sends the original. `rule` is an upload module from IMAGE_RULES.
+ */
+function useImageOptimizer(ref: RefObject<HTMLInputElement | null>, rule: string | undefined) {
+  const [busy, setBusy] = useState(false);
+  const pending = useRef<Promise<unknown> | null>(null);
+  useEffect(() => {
+    const form = ref.current?.form;
+    if (!form) return;
+    const hold = (e: SubmitEvent) => {
+      const job = pending.current;
+      if (!job) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const submitter = e.submitter as HTMLElement | null;
+      void job.then(() => form.requestSubmit(submitter && form.contains(submitter) ? submitter : undefined));
+    };
+    form.addEventListener("submit", hold, true);
+    return () => form.removeEventListener("submit", hold, true);
+  }, [ref]);
+
+  const optimize = async (files: File[]): Promise<Picked[]> => {
+    const plain = files.map((f) => ({ name: f.name, size: f.size }));
+    if (!files.some((f) => f.type.startsWith("image/"))) return plain;
+    setBusy(true);
+    const job = Promise.all(files.map((f) => compressImage(f, imageRule(rule))));
+    pending.current = job;
+    try {
+      const out = await job;
+      const input = ref.current;
+      if (input && pending.current === job && out.some((f, k) => f !== files[k])) {
+        const dt = new DataTransfer();
+        out.forEach((f) => dt.items.add(f));
+        input.files = dt.files;
+      }
+      return out.map((f, k) => ({ name: f.name, size: f.size, from: f !== files[k] ? files[k].size : undefined }));
+    } catch {
+      return plain;
+    } finally {
+      if (pending.current === job) {
+        pending.current = null;
+        setBusy(false);
+      }
+    }
+  };
+  return { busy, optimize };
+}
+
+function SavedNote({ busy, picked }: { busy: boolean; picked: Picked[] }) {
+  if (busy)
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-600">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Optimizing image…
+      </span>
+    );
+  const shrunk = picked.filter((p) => p.from);
+  if (!shrunk.length) return null;
+  const before = shrunk.reduce((n, p) => n + p.from!, 0);
+  const after = shrunk.reduce((n, p) => n + p.size, 0);
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+      <Sparkles className="h-3.5 w-3.5" /> Optimized {formatBytes(before)} → {formatBytes(after)}
+    </span>
+  );
+}
+
+/** Image picker with drag & drop and preview. Pictures are resized and converted to WebP before upload. */
+export function ImageDrop({
+  name,
+  current,
+  label = "Drag & drop image here or click to upload",
+  hint = "JPG, PNG or WebP · optimized automatically",
+  round,
+  optimize: rule,
+}: {
+  name: string;
+  current?: string | null;
+  label?: string;
+  hint?: string;
+  round?: boolean;
+  /** Upload module whose size rule applies (IMAGE_RULES); defaults from the field name. */
+  optimize?: string;
+}) {
   const [preview, setPreview] = useState<string | null>(current ?? null);
   const ref = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
+  const [picked, setPicked] = useState<Picked[]>([]);
+  const { busy, optimize } = useImageOptimizer(ref, rule ?? (name === "logo" ? "logo" : name === "photo" ? "members" : "banner"));
   const pick = (f?: File) => {
     if (!f) return;
     setPreview(URL.createObjectURL(f));
+    setPicked([]);
+    void optimize([f]).then(setPicked);
   };
   return (
     <div
@@ -98,16 +189,17 @@ export function ImageDrop({ name, current, label = "Drag & drop image here or cl
         <ImagePlus className="h-9 w-9 text-slate-400" />
       )}
       <span className="text-sm text-ink">{preview ? "Click to change" : label}</span>
-      <span className="text-xs text-muted">{hint}</span>
+      {busy || picked.some((p) => p.from) ? <SavedNote busy={busy} picked={picked} /> : <span className="text-xs text-muted">{hint}</span>}
       <input ref={ref} type="file" name={name} accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
     </div>
   );
 }
 
-/** Multi/single file picker showing chosen file names. */
-export function FilesDrop({ name, multiple, accept, hint }: { name: string; multiple?: boolean; accept: string; hint: string }) {
+/** Multi/single file picker showing chosen file names. Images among them are compressed before upload. */
+export function FilesDrop({ name, multiple, accept, hint, optimize: rule }: { name: string; multiple?: boolean; accept: string; hint: string; optimize?: string }) {
   const ref = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<string[]>([]);
+  const [files, setFiles] = useState<Picked[]>([]);
+  const { busy, optimize } = useImageOptimizer(ref, rule);
   // A form reset (e.g. React resetting the form after a server action) empties the input; drop the stale names too.
   useEffect(() => {
     const form = ref.current?.form;
@@ -116,6 +208,10 @@ export function FilesDrop({ name, multiple, accept, hint }: { name: string; mult
     form.addEventListener("reset", clear);
     return () => form.removeEventListener("reset", clear);
   }, []);
+  const choose = (list: File[]) => {
+    setFiles(list.map((f) => ({ name: f.name, size: f.size })));
+    void optimize(list).then(setFiles);
+  };
   return (
     <div>
       <div onClick={() => ref.current?.click()} className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-line bg-slate-50/60 px-4 py-4 hover:border-brand-200">
@@ -128,15 +224,21 @@ export function FilesDrop({ name, multiple, accept, hint }: { name: string; mult
         </div>
         <span className={buttonClass("outline", "sm")}>Choose File</span>
       </div>
-      <input ref={ref} type="file" name={name} multiple={multiple} accept={accept} className="hidden" onChange={(e) => setFiles(Array.from(e.target.files ?? []).map((f) => f.name))} />
+      <input ref={ref} type="file" name={name} multiple={multiple} accept={accept} className="hidden" onChange={(e) => choose(Array.from(e.target.files ?? []))} />
       {files.length > 0 && (
         <ul className="mt-2 space-y-1">
-          {files.map((f) => (
-            <li key={f} className="flex items-center gap-2 text-xs text-ink">
-              <FileText className="h-3.5 w-3.5 text-muted" /> {f}
+          {files.map((f, k) => (
+            <li key={`${f.name}-${k}`} className="flex items-center gap-2 text-xs text-ink">
+              <FileText className="h-3.5 w-3.5 text-muted" /> {f.name}
+              <span className="text-muted">· {f.from ? `${formatBytes(f.from)} → ${formatBytes(f.size)}` : formatBytes(f.size)}</span>
             </li>
           ))}
         </ul>
+      )}
+      {busy && (
+        <div className="mt-1.5">
+          <SavedNote busy picked={[]} />
+        </div>
       )}
     </div>
   );

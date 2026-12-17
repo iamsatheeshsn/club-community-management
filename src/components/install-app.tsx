@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { CheckCircle2, Download, EllipsisVertical, ExternalLink, Loader2, MonitorDown, Share, Smartphone, SquarePlus, X } from "lucide-react";
 import { CopyButton } from "./client-bits";
 import { cn } from "@/lib/format";
+import { thumbUrl } from "@/lib/image-rules";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -304,7 +305,7 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
       <div className="relative w-full max-w-sm">
         <div className="flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logo || "/icon-192.png"} alt="" className="h-20 w-20 rounded-3xl bg-white object-contain p-1.5 shadow-2xl ring-4 ring-white/20" />
+          <img src={thumbUrl(logo, 80) || "/icon-192.png"} alt="" className="h-20 w-20 rounded-3xl bg-white object-contain p-1.5 shadow-2xl ring-4 ring-white/20" />
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Install the app to continue</h1>
           <p className="mt-1.5 text-sm text-blue-100/90">
             {appName} member app works from your home screen, opens full screen and can send you notifications.

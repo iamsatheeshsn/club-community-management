@@ -1,6 +1,29 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { db } from "@/lib/db";
 import { getMemberSession, getOrgSession, getSuperSession } from "@/lib/auth/session";
-import { readUpload } from "@/lib/storage";
+import { resizeForDisplay } from "@/lib/image-optimize";
+import { OPTIMIZABLE, THUMB_SIZES } from "@/lib/image-rules";
+import { UPLOAD_ROOT, readUpload } from "@/lib/storage";
+
+// Resized copies (?s= / ?w=) are cached next to the uploads, or in the temp folder where the app folder is
+// read-only (Vercel). The key includes the file size, so a file optimized in place gets fresh thumbnails.
+const THUMB_DIR = process.env.VERCEL ? path.join(tmpdir(), "cos-thumbs") : path.join(UPLOAD_ROOT, ".thumbs");
+
+async function thumbnail(asset: { id: number; size: number; storedPath: string }, px: number, fit: "cover" | "width") {
+  const file = path.join(THUMB_DIR, `${asset.id}-${asset.size}-${fit === "cover" ? "s" : "w"}${px}.webp`);
+  const cached = await readFile(file).catch(() => null);
+  if (cached) return new Uint8Array(cached);
+  const original = await readUpload(asset.storedPath);
+  if (!original) return null;
+  const out = await resizeForDisplay(original, px, fit).catch(() => null);
+  if (!out) return original; // undecodable: serve the original rather than fail
+  await mkdir(THUMB_DIR, { recursive: true })
+    .then(() => writeFile(file, out))
+    .catch(() => {});
+  return new Uint8Array(out);
+}
 
 // Serves uploaded files. Public assets (org logos/banners) are open; everything else
 // requires a session belonging to the same organization (or the platform super admin).
@@ -26,16 +49,24 @@ export async function GET(req: Request, ctx: RouteContext<"/api/files/[id]">) {
     if (!allowed) return new Response("Not found", { status: 404 });
   }
 
-  const bytes = await readUpload(asset.storedPath);
+  const params = new URL(req.url).searchParams;
+  const download = params.has("download");
+  // ?s=128 (shortest side, for avatars) or ?w=640 (width, for banners): a small WebP copy for display.
+  const want = Number(params.get("s") ?? params.get("w"));
+  const px = !download && OPTIMIZABLE.test(asset.mime) && (THUMB_SIZES as readonly number[]).includes(want) ? want : 0;
+  const bytes = px ? await thumbnail(asset, px, params.has("s") ? "cover" : "width") : await readUpload(asset.storedPath);
   if (!bytes) return new Response("File missing", { status: 404 });
-  const download = new URL(req.url).searchParams.has("download");
+  const resized = px > 0 && bytes.length > 0 && bytes[8] === 0x57 && bytes[9] === 0x45; // "WE"BP header
+  const mime = resized ? "image/webp" : asset.mime;
   const inline = !download && (asset.mime.startsWith("image/") || asset.mime === "application/pdf");
+  const name = resized ? asset.originalName.replace(/\.[^.]+$/, "") + ".webp" : asset.originalName;
   return new Response(bytes as Uint8Array<ArrayBuffer>, {
     headers: {
-      "Content-Type": asset.mime,
+      "Content-Type": mime,
       "Content-Length": String(bytes.length),
-      "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(asset.originalName)}"`,
-      "Cache-Control": asset.isPublic ? "public, max-age=3600" : "private, max-age=600",
+      "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(name)}"`,
+      // File ids are never reused, so browsers may keep images for a day (logos and banners for a week).
+      "Cache-Control": asset.isPublic ? "public, max-age=604800, stale-while-revalidate=86400" : "private, max-age=86400",
       "X-Content-Type-Options": "nosniff",
     },
   });

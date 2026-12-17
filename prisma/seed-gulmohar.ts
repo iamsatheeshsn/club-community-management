@@ -40,7 +40,7 @@ export async function seedGulmohar(db: PrismaClient, opts: { memberPinHash: stri
     name
       ? (
           await db.fileAsset.create({
-            data: { orgId: org.id, module, originalName: path.basename(name), storedPath: `seed:gulmohar/${name}`, mime: "image/jpeg", size: statSync(path.join(DIR, name)).size, isPublic, uploadedBy: "Club setup" },
+            data: { orgId: org.id, module, originalName: path.basename(name), storedPath: `seed:gulmohar/${name}`, mime: name.endsWith(".webp") ? "image/webp" : "image/jpeg", size: statSync(path.join(DIR, name)).size, isPublic, uploadedBy: "Club setup" },
           })
         ).id
       : null;

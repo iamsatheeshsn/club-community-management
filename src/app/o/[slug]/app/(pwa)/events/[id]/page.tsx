@@ -12,6 +12,7 @@ import { fileUrl } from "@/lib/storage";
 import { registerForEvent, submitEventPayment } from "@/server/member-app";
 import { ReferenceForm, RegisterButton } from "../event-actions";
 import { RegisteredMembers } from "./registered-list";
+import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Event" };
 
@@ -34,7 +35,7 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
       <div className="overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line/50">
         {e.bannerFileId ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={fileUrl(e.bannerFileId)!} alt="" className="h-44 w-full object-cover" />
+          <img src={thumbUrl(fileUrl(e.bannerFileId)!, 400, "width")} alt="" className="h-44 w-full object-cover" />
         ) : (
           <div className="relative h-28 overflow-hidden bg-gradient-to-br from-navy-900 via-brand-600 to-sky-500">
             <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent)]" />

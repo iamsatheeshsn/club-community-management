@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/domain";
 import { fmtDate, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
+import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Events" };
 
@@ -45,7 +46,7 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
             <Link key={e.id} href={`${base}/${e.id}`} className="block overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50 transition active:scale-[0.98]">
               {e.bannerFileId ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={fileUrl(e.bannerFileId)!} alt="" className="h-36 w-full object-cover" />
+                <img src={thumbUrl(fileUrl(e.bannerFileId)!, 400, "width")} alt="" loading="lazy" className="h-36 w-full object-cover" />
               ) : (
                 <div className="relative flex h-24 items-end justify-between overflow-hidden bg-gradient-to-br from-navy-900 via-brand-600 to-sky-500 p-4 text-white">
                   <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent)]" />

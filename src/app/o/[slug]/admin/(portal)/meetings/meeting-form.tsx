@@ -120,7 +120,7 @@ export function MeetingForm({
               </Card>
               <Card className="space-y-3 p-5">
                 <h2 className="text-base font-bold">Attachments</h2>
-                <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" hint="PDF, DOC, XLS, JPG, PNG · Max 10 MB each" />
+                <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" hint="PDF, DOC, XLS, JPG, PNG · Max 10 MB each" optimize="meetings" />
               </Card>
               <div className="flex justify-end gap-3">
                 <LinkButton href={cancelHref} variant="outline">

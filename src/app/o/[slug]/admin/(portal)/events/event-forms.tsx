@@ -80,11 +80,11 @@ export function EventForm({ action, values, bannerUrl, attachmentUrl, cancelHref
             <div className="space-y-4">
               <Card className="space-y-3 p-5">
                 <h2 className="text-base font-bold">Event Banner</h2>
-                <ImageDrop name="banner" current={bannerUrl} />
+                <ImageDrop name="banner" current={bannerUrl} optimize="events" />
               </Card>
               <Card className="space-y-3 p-5">
                 <h2 className="text-base font-bold">Attachment</h2>
-                <FilesDrop name="attachment" accept=".pdf,.jpg,.jpeg,.png" hint="Brochure / rules · PDF, JPG, PNG · Max 5 MB" />
+                <FilesDrop name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="Brochure / rules · PDF, JPG, PNG · Max 5 MB · images optimized automatically" optimize="events" />
                 {attachmentUrl && (
                   <a href={attachmentUrl} target="_blank" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline">
                     <Paperclip className="h-4 w-4" /> Current attachment

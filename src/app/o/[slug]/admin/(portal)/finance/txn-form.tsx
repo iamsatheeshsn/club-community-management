@@ -76,7 +76,7 @@ export function TxnForm({
                 <Textarea name="description" defaultValue={values.description} placeholder="Enter details" />
               </Field>
               <Field label={inc ? "Attachment (Optional)" : "Bill / Invoice (Optional)"}>
-                <FilesDrop name="attachment" accept=".pdf,.jpg,.jpeg,.png" hint="PDF, JPG, PNG · Max 5 MB" />
+                <FilesDrop name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="PDF, JPG, PNG · Max 5 MB" optimize="finance" />
                 {attachmentUrl && (
                   <a href={attachmentUrl} target="_blank" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline">
                     <Paperclip className="h-4 w-4" /> View current attachment

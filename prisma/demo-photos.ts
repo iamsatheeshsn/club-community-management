@@ -9,7 +9,7 @@ const DIR = path.join(process.cwd(), "prisma", "seed-assets", "avatars");
 
 export async function assignDemoPhotos(db: PrismaClient, opts: { onlyMissing?: boolean } = {}) {
   const files = readdirSync(DIR)
-    .filter((f) => f.endsWith(".jpg"))
+    .filter((f) => f.endsWith(".webp"))
     .sort();
   const men = files.filter((f) => f.startsWith("m-"));
   const women = files.filter((f) => f.startsWith("f-"));
@@ -30,7 +30,7 @@ export async function assignDemoPhotos(db: PrismaClient, opts: { onlyMissing?: b
   const asset = async (orgId: number | null, file: string, module: string) =>
     (
       await db.fileAsset.create({
-        data: { orgId, module, originalName: file, storedPath: `seed:avatars/${file}`, mime: "image/jpeg", size: sizes.get(file) ?? 0, isPublic: false, uploadedBy: "Demo data" },
+        data: { orgId, module, originalName: file, storedPath: `seed:avatars/${file}`, mime: "image/webp", size: sizes.get(file) ?? 0, isPublic: false, uploadedBy: "Demo data" },
       })
     ).id;
   const missing = opts.onlyMissing ? { photoFileId: null } : {};

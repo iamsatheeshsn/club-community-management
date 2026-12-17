@@ -39,7 +39,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { 
           <Input name="bankName" maxLength={120} placeholder="e.g. SBI Savings ••••4821" />
         </Field>
         <Field label="Statement File" required>
-          <FilesDrop name="statement" accept=".pdf,.xls,.xlsx,.csv,.jpg,.jpeg,.png" hint="PDF, Excel, CSV, JPG or PNG · max 10 MB" />
+          <FilesDrop name="statement" accept=".pdf,.xls,.xlsx,.csv,.jpg,.jpeg,.png,.webp" hint="PDF, Excel, CSV, JPG or PNG · max 10 MB" optimize="bank-reconciliation" />
         </Field>
         <Field label="Notes">
           <Textarea name="notes" rows={2} maxLength={500} placeholder="Optional remarks, e.g. uncleared cheques" />

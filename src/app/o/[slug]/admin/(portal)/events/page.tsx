@@ -8,6 +8,7 @@ import { eventPhase } from "@/lib/domain";
 import { fmtDate, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import type { Prisma } from "@/generated/prisma/client";
+import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Events" };
 
@@ -105,7 +106,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
                         <Link href={`${base}/${e.id}`} className="flex items-center gap-3">
                           {e.bannerFileId ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={fileUrl(e.bannerFileId)!} alt="" className="h-10 w-14 rounded-lg object-cover" />
+                            <img src={thumbUrl(fileUrl(e.bannerFileId)!, 56)} alt="" loading="lazy" className="h-10 w-14 rounded-lg object-cover" />
                           ) : (
                             <span className="flex h-10 w-14 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
                               <CalendarDays className="h-5 w-5" />

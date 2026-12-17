@@ -13,6 +13,7 @@ import { fileUrl } from "@/lib/storage";
 import { adminRegister, deleteEvent, recordEventPayment, rejectEventPayment, removeRegistration, toggleEventRegistration, undoEventPayment, verifyEventPayment } from "@/server/events";
 import type { Prisma } from "@/generated/prisma/client";
 import { EventPayForm, RegisterMemberForm } from "../event-forms";
+import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Event" };
 
@@ -80,7 +81,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
         <Card className="overflow-hidden">
           {e.bannerFileId && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={fileUrl(e.bannerFileId)!} alt="" className="h-52 w-full object-cover" />
+            <img src={thumbUrl(fileUrl(e.bannerFileId)!, 640, "width")} alt="" className="h-52 w-full object-cover" />
           )}
           <div className="space-y-4 p-5">
             <div className="flex flex-wrap gap-2">

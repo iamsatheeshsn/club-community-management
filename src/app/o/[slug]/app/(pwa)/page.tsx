@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/domain";
 import { fmtDate, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
+import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Home" };
 
@@ -122,7 +123,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
               <Link key={e.id} href={`${base}/events/${e.id}`} className="flex gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50 transition active:scale-[0.98]">
                 {e.bannerFileId ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={fileUrl(e.bannerFileId)!} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                  <img src={thumbUrl(fileUrl(e.bannerFileId)!, 64)} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                 ) : (
                   <span className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-md shadow-brand-500/30">
                     <span className="text-xl font-extrabold leading-none">{e.fromDate.getUTCDate()}</span>

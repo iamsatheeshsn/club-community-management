@@ -71,7 +71,7 @@ export function NoticeForm({
               </Field>
               <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
                 <Field label="Attachments (Optional)">
-                  <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" hint="PDF, DOC, DOCX, XLS, XLSX, JPG, PNG · Max 10 MB per file" />
+                  <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" hint="PDF, DOC, DOCX, XLS, XLSX, JPG, PNG · Max 10 MB per file" optimize="notices" />
                 </Field>
                 <Field label="Publish To" required error={fe.audience}>
                   <Select name="audience" defaultValue={values.audience ?? "ALL"}>

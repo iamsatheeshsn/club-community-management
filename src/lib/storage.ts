@@ -4,6 +4,8 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, get, put } from "@vercel/blob";
 import { db } from "@/lib/db";
+import { optimizeImage } from "@/lib/image-optimize";
+import { THUMB_SIZES } from "@/lib/image-rules";
 
 // Uploads go to local disk (storage/uploads) by default. When a Vercel Blob store is
 // connected (BLOB_READ_WRITE_TOKEN is set, e.g. on Vercel) they go to Blob instead;
@@ -21,11 +23,13 @@ const SEED_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), "prism
 
 const KINDS = {
   image: { exts: ["jpg", "jpeg", "png", "webp"], max: 2 * 1024 * 1024 },
-  notice: { exts: ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"], max: 10 * 1024 * 1024 },
-  doc: { exts: ["pdf", "jpg", "jpeg", "png"], max: 5 * 1024 * 1024 },
-  statement: { exts: ["pdf", "xls", "xlsx", "csv", "jpg", "jpeg", "png"], max: 10 * 1024 * 1024 },
+  notice: { exts: ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png", "webp"], max: 10 * 1024 * 1024 },
+  doc: { exts: ["pdf", "jpg", "jpeg", "png", "webp"], max: 5 * 1024 * 1024 },
+  statement: { exts: ["pdf", "xls", "xlsx", "csv", "jpg", "jpeg", "png", "webp"], max: 10 * 1024 * 1024 },
   proof: { exts: ["jpg", "jpeg", "png", "webp", "pdf"], max: 4 * 1024 * 1024 }, // under Vercel's 4.5 MB request cap
 } as const;
+
+const IMAGE_EXTS = ["jpg", "jpeg", "png", "webp"];
 
 const MIME: Record<string, string> = {
   jpg: "image/jpeg",
@@ -48,21 +52,34 @@ export function isFile(v: FormDataEntryValue | null): v is File {
   return !!v && typeof v === "object" && "arrayBuffer" in v && (v as File).size > 0;
 }
 
-/** Validates and stores an uploaded file under storage/uploads/{org}/{module}/ and returns its FileAsset id. */
+/** Validates and stores an uploaded file under storage/uploads/{org}/{module}/ and returns its FileAsset id.
+ *  Images are resized for their module and converted to WebP first (see optimizeImage), so the size limit
+ *  applies to the optimized file: a large phone photo is accepted once it has been shrunk. */
 export async function saveUpload(
   file: File,
   opts: { orgId: number | null; module: string; kind: keyof typeof KINDS; isPublic?: boolean; by?: string },
 ): Promise<number> {
   const rule = KINDS[opts.kind];
-  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  let ext = (file.name.split(".").pop() || "").toLowerCase();
   if (!(rule.exts as readonly string[]).includes(ext)) {
     throw new UploadError(`${file.name}: file type not allowed (${rule.exts.join(", ").toUpperCase()})`);
   }
-  if (file.size > rule.max) {
+  let bytes: Buffer = Buffer.from(await file.arrayBuffer());
+  let name = file.name;
+  if (IMAGE_EXTS.includes(ext)) {
+    if (!looksLikeImage(bytes)) throw new UploadError(`${file.name}: not a valid image`);
+    const optimized = await optimizeImage(bytes, opts.module).catch(() => {
+      throw new UploadError(`${file.name}: not a valid image`);
+    });
+    if (optimized) {
+      bytes = optimized.bytes;
+      ext = optimized.ext;
+      name = `${file.name.replace(/\.[^.]+$/, "")}.${ext}`;
+    }
+  }
+  if (bytes.length > rule.max) {
     throw new UploadError(`${file.name}: file is larger than ${rule.max / 1024 / 1024} MB`);
   }
-  const bytes = Buffer.from(await file.arrayBuffer());
-  if ((opts.kind === "image" || (opts.kind === "proof" && ext !== "pdf")) && !looksLikeImage(bytes)) throw new UploadError(`${file.name}: not a valid image`);
 
   const rel = `${opts.orgId ?? "platform"}/${opts.module}/${randomUUID()}.${ext}`;
   const mime = MIME[ext] ?? "application/octet-stream";
@@ -80,10 +97,10 @@ export async function saveUpload(
     data: {
       orgId: opts.orgId,
       module: opts.module,
-      originalName: file.name.slice(0, 250),
+      originalName: name.slice(0, 250),
       storedPath,
       mime,
-      size: file.size,
+      size: bytes.length,
       isPublic: opts.isPublic ?? false,
       uploadedBy: opts.by,
     },
@@ -96,6 +113,8 @@ export async function deleteUpload(id: number | null | undefined) {
   const asset = await db.fileAsset.findUnique({ where: { id } });
   if (!asset) return;
   await db.fileAsset.delete({ where: { id } });
+  // resized copies made by /api/files/[id]?s=|w= (local disk only; the temp-folder cache on Vercel is short-lived)
+  for (const fit of ["s", "w"]) for (const px of THUMB_SIZES) await unlink(path.join(UPLOAD_ROOT, ".thumbs", `${id}-${asset.size}-${fit}${px}.webp`)).catch(() => {});
   if (asset.storedPath.startsWith(SEED_PREFIX)) return;
   if (asset.storedPath.startsWith(BLOB_PREFIX)) {
     await del(asset.storedPath.slice(BLOB_PREFIX.length)).catch(() => {});

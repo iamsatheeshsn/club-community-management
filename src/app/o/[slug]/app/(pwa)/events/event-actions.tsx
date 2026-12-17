@@ -32,7 +32,7 @@ export function ReferenceForm({ action, current, proofUrl }: { action: Act; curr
             <label className="mb-1.5 block text-sm font-semibold text-navy-900">
               Payment Screenshot <span className="font-normal text-muted">(optional)</span>
             </label>
-            <FilesDrop name="proof" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hint={proofUrl ? "Choose a new one only to replace the screenshot already sent" : "Helps the treasurer verify faster · JPG, PNG or PDF · max 4 MB"} />
+            <FilesDrop name="proof" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hint={proofUrl ? "Choose a new one only to replace the screenshot already sent" : "Helps the treasurer verify faster · JPG, PNG or PDF · max 4 MB"} optimize="payment-proof" />
             {proofUrl && (
               <a href={proofUrl} target="_blank" rel="noopener" className="mt-1.5 inline-block text-xs font-semibold text-brand-700 underline">
                 View screenshot already sent

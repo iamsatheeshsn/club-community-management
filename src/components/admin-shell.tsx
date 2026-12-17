@@ -11,6 +11,7 @@ import { NotificationBell } from "./notification-bell";
 import type { NotificationItem } from "@/lib/notifications";
 import { cn } from "@/lib/format";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { thumbUrl } from "@/lib/image-rules";
 
 export type NavItem = { href: string; label: string; icon: IconName; exact?: boolean; section?: string };
 
@@ -170,7 +171,7 @@ export function BrandMark({ logo, small, fill }: { logo?: string | null; small?:
   if (logo) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={logo} alt="" className={fill ? "h-full w-full rounded-[inherit] bg-white object-contain" : cn(size, "shrink-0 rounded-lg bg-white object-contain p-0.5")} />
+      <img src={thumbUrl(logo, fill ? 96 : small ? 24 : 44)} alt="" decoding="async" className={fill ? "h-full w-full rounded-[inherit] bg-white object-contain" : cn(size, "shrink-0 rounded-lg bg-white object-contain p-0.5")} />
     );
   }
   return <AppLogo className={size} />;

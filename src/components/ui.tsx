@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn, initials } from "@/lib/format";
+import { thumbUrl } from "@/lib/image-rules";
 
 /* ───────── buttons ───────── */
 const btnBase =
@@ -264,7 +265,7 @@ export function Avatar({ src, name, size = 36, className }: { src?: string | nul
   const style = { width: size, height: size };
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={name} style={style} className={cn("shrink-0 rounded-full object-cover ring-2 ring-white", className)} />;
+    return <img src={thumbUrl(src, size)} alt={name} loading="lazy" decoding="async" style={style} className={cn("shrink-0 rounded-full object-cover ring-2 ring-white", className)} />;
   }
   const palette = ["bg-violet-100 text-violet-700", "bg-sky-100 text-sky-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-700", "bg-rose-100 text-rose-700"];
   const p = palette[name.length % palette.length];

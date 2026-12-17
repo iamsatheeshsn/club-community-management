@@ -56,7 +56,7 @@ export function MinutesForm({
               <Textarea name="discussionPoints" defaultValue={discussionPoints} className="min-h-[140px]" placeholder="Key points discussed, action items, owners…" />
             </Field>
             <Field label="Add Attachments (minutes, photos)">
-              <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" hint="PDF, DOC, XLS, JPG, PNG · Max 10 MB each" />
+              <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" hint="PDF, DOC, XLS, JPG, PNG · Max 10 MB each" optimize="meetings" />
             </Field>
           </Card>
         </div>

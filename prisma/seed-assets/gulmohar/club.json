@@ -9,8 +9,8 @@
     "endDate": "2027-11-30",
     "upiPayeeName": "Gulmohar Memories of 97",
     "fyStartMonth": 4,
-    "logo": "logo.jpg",
-    "banner": "cover.jpg"
+    "logo": "logo.webp",
+    "banner": "cover.webp"
   },
   "categories": [
     "Batch Member",
@@ -35,10 +35,10 @@
       "status": "PUBLISHED",
       "createdBy": "Club setup",
       "files": [
-        "notice-1-1.jpg",
-        "notice-1-2.jpg",
-        "notice-1-3.jpg",
-        "notice-1-4.jpg"
+        "notice-1-1.webp",
+        "notice-1-2.webp",
+        "notice-1-3.webp",
+        "notice-1-4.webp"
       ]
     },
     {
@@ -52,8 +52,8 @@
       "status": "PUBLISHED",
       "createdBy": "Club setup",
       "files": [
-        "notice-2-1.jpg",
-        "notice-2-2.jpg"
+        "notice-2-1.webp",
+        "notice-2-2.webp"
       ]
     },
     {
@@ -79,7 +79,7 @@
       "status": "ARCHIVED",
       "createdBy": "Club setup",
       "files": [
-        "notice-4-1.jpg"
+        "notice-4-1.webp"
       ]
     }
   ],
@@ -96,7 +96,7 @@
       "amount": 0,
       "regOpen": false,
       "description": "എന്റെ വിദ്യാലയം സീസൺ 10. Inaugurated by our respected teachers Valya Krishnan Kutty Sir and Kochu Krishnan Kutty Sir. Children of Gulmohar families who passed SSLC, Plus Two, CBSE 10th/12th, ICSE and ISC exams were honoured.",
-      "banner": "event-1.jpg"
+      "banner": "event-1.webp"
     }
   ],
   "members": [
@@ -105,182 +105,182 @@
       "name": "Prakash S",
       "category": "Batch Member",
       "notes": "പ്രകാശ് എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-001.jpg"
+      "photo": "members/GM97-001.webp"
     },
     {
       "code": "GM97-002",
       "name": "Sajitha A N",
       "category": "Batch Member",
       "notes": "സജിത എ എൻ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-002.jpg"
+      "photo": "members/GM97-002.webp"
     },
     {
       "code": "GM97-003",
       "name": "Ratheesh Neelima",
       "category": "Batch Member",
       "notes": "രതീഷ് നീലിമ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-003.jpg"
+      "photo": "members/GM97-003.webp"
     },
     {
       "code": "GM97-004",
       "name": "Neeraja M",
       "category": "Batch Member",
       "notes": "നീരജ എം — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-004.jpg"
+      "photo": "members/GM97-004.webp"
     },
     {
       "code": "GM97-005",
       "name": "Sivaji T S",
       "category": "Batch Member",
       "notes": "ശിവജി ടി എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-005.jpg"
+      "photo": "members/GM97-005.webp"
     },
     {
       "code": "GM97-006",
       "name": "Shobha U S",
       "category": "Batch Member",
       "notes": "ശോഭ യു എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-006.jpg"
+      "photo": "members/GM97-006.webp"
     },
     {
       "code": "GM97-007",
       "name": "Sujith S V",
       "category": "Batch Member",
       "notes": "സുജിത്ത് എസ് വി — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-007.jpg"
+      "photo": "members/GM97-007.webp"
     },
     {
       "code": "GM97-008",
       "name": "Sheethal U G",
       "category": "Batch Member",
       "notes": "ശീതൾ യു ജി — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-008.jpg"
+      "photo": "members/GM97-008.webp"
     },
     {
       "code": "GM97-009",
       "name": "Sujith S",
       "category": "Batch Member",
       "notes": "സുജിത്ത് എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-009.jpg"
+      "photo": "members/GM97-009.webp"
     },
     {
       "code": "GM97-010",
       "name": "Reji Reghunathan",
       "category": "Batch Member",
       "notes": "രജി രഘുനാഥൻ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-010.jpg"
+      "photo": "members/GM97-010.webp"
     },
     {
       "code": "GM97-011",
       "name": "Rajesh Kumar M",
       "category": "Batch Member",
       "notes": "രാജേഷ് കുമാർ എം — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-011.jpg"
+      "photo": "members/GM97-011.webp"
     },
     {
       "code": "GM97-012",
       "name": "Dhanya S S",
       "category": "Batch Member",
       "notes": "ധന്യ എസ് എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-012.jpg"
+      "photo": "members/GM97-012.webp"
     },
     {
       "code": "GM97-013",
       "name": "Shine Saarasam",
       "category": "Batch Member",
       "notes": "ഷൈൻ സാരസം — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-013.jpg"
+      "photo": "members/GM97-013.webp"
     },
     {
       "code": "GM97-014",
       "name": "Babitha P S",
       "category": "Batch Member",
       "notes": "ബബിത പി എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-014.jpg"
+      "photo": "members/GM97-014.webp"
     },
     {
       "code": "GM97-015",
       "name": "Saju S",
       "category": "Batch Member",
       "notes": "സജു എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-015.jpg"
+      "photo": "members/GM97-015.webp"
     },
     {
       "code": "GM97-016",
       "name": "Raji T K",
       "category": "Batch Member",
       "notes": "രാജി റ്റി കെ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-016.jpg"
+      "photo": "members/GM97-016.webp"
     },
     {
       "code": "GM97-017",
       "name": "Smitha Baiju",
       "category": "Batch Member",
       "notes": "സ്മിത ബൈജു — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-017.jpg"
+      "photo": "members/GM97-017.webp"
     },
     {
       "code": "GM97-018",
       "name": "Sheeba Madhu",
       "category": "Batch Member",
       "notes": "ഷീബ മധു — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-018.jpg"
+      "photo": "members/GM97-018.webp"
     },
     {
       "code": "GM97-019",
       "name": "Umeshkar J T",
       "category": "Batch Member",
       "notes": "ഉമേഷ്കർ ജെ റ്റി — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-019.jpg"
+      "photo": "members/GM97-019.webp"
     },
     {
       "code": "GM97-020",
       "name": "Shaiju C",
       "category": "Batch Member",
       "notes": "ഷൈജു സി — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-020.jpg"
+      "photo": "members/GM97-020.webp"
     },
     {
       "code": "GM97-021",
       "name": "Vimal Kumar",
       "category": "Batch Member",
       "notes": "വിമൽ കുമാർ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-021.jpg"
+      "photo": "members/GM97-021.webp"
     },
     {
       "code": "GM97-022",
       "name": "Aneesh Chandra",
       "category": "Batch Member",
       "notes": "അനീഷ് ചന്ദ്ര — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-022.jpg"
+      "photo": "members/GM97-022.webp"
     },
     {
       "code": "GM97-023",
       "name": "Sreerekha C S",
       "category": "Batch Member",
       "notes": "ശ്രീരേഖ സി എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-023.jpg"
+      "photo": "members/GM97-023.webp"
     },
     {
       "code": "GM97-024",
       "name": "Praveena Rajeev",
       "category": "Batch Member",
       "notes": "പ്രവീണ രാജീവ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-024.jpg"
+      "photo": "members/GM97-024.webp"
     },
     {
       "code": "GM97-025",
       "name": "Sreelakshmi L R",
       "category": "Batch Member",
       "notes": "ശ്രീലക്ഷ്മി എൽ ആർ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-025.jpg"
+      "photo": "members/GM97-025.webp"
     },
     {
       "code": "GM97-026",
       "name": "Abhilash T R",
       "category": "Batch Member",
       "notes": "അഭിലാഷ് റ്റി ആർ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
-      "photo": "members/GM97-026.jpg"
+      "photo": "members/GM97-026.webp"
     }
   ],
   "committees": [

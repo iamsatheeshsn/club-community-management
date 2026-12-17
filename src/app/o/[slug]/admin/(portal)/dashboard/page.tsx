@@ -10,6 +10,7 @@ import { computeLedger } from "@/lib/domain";
 import { addMonths, fmtDate, inr, monthStart, timeAgo, todayUTC } from "@/lib/format";
 import { currentFeePlan, currentFy, fyOpening } from "@/lib/org";
 import { fileUrl } from "@/lib/storage";
+import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Dashboard" };
 
@@ -80,7 +81,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
         <span className="glow-orb -left-10 -top-16 h-48 w-48 bg-sky-400/25" />
         {banner ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={banner} alt="" className="absolute inset-y-0 right-0 h-full w-1/2 object-cover opacity-80 [mask-image:linear-gradient(to_right,transparent,black_40%)]" />
+          <img src={thumbUrl(banner, 640, "width")} alt="" className="absolute inset-y-0 right-0 h-full w-1/2 object-cover opacity-80 [mask-image:linear-gradient(to_right,transparent,black_40%)]" />
         ) : (
           <CommunityScene className="absolute bottom-0 right-40 hidden h-full w-1/3 text-sky-200/60 md:block" />
         )}
