@@ -24,7 +24,7 @@ export default async function MemberLoginPage({ params, searchParams }: PageProp
           <span className="glow-orb -right-10 -top-10 h-44 w-44 bg-sky-300/40" />
           <span className="glow-orb -bottom-12 -left-8 h-40 w-40 bg-violet-500/40" />
           <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-white p-3 shadow-2xl shadow-navy-950/40 ring-4 ring-white/30">
-            <BrandMark logo={fileUrl(org.logoFileId)} />
+            <BrandMark logo={fileUrl(org.logoFileId)} fill />
           </div>
           <h1 className="relative mt-5 text-2xl font-extrabold">{org.name}</h1>
           <p className="relative mt-1 text-sm text-blue-100">{org.tagline || "Connect • Manage • Grow"}</p>

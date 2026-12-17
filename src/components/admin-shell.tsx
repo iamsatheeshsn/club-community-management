@@ -164,11 +164,14 @@ export function AdminShell({
   );
 }
 
-export function BrandMark({ logo, small }: { logo?: string | null; small?: boolean }) {
+/** The club's logo (or the CommunityOS mark when it has none). `fill` makes an uploaded logo fill its tile, for login pages. */
+export function BrandMark({ logo, small, fill }: { logo?: string | null; small?: boolean; fill?: boolean }) {
   const size = small ? "h-6 w-6" : "h-11 w-11";
   if (logo) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={logo} alt="" className={cn(size, "shrink-0 rounded-lg bg-white object-contain p-0.5")} />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={logo} alt="" className={fill ? "h-full w-full rounded-[inherit] bg-white object-contain" : cn(size, "shrink-0 rounded-lg bg-white object-contain p-0.5")} />
+    );
   }
   return <AppLogo className={size} />;
 }
