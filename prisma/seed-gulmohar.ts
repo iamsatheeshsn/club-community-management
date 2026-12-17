@@ -3,7 +3,7 @@
  * photos cropped from the club's own posters); files are referenced as "seed:gulmohar/<file>" like the demo avatars.
  *
  * seedGulmohar() builds the whole club and is called by prisma/seed.ts (which first empties the database).
- * addGulmoharMeetings(), addGulmoharEvents() and activateGulmoharMember() are exported separately so an existing copy of the club
+ * addGulmoharMeetings(), addGulmoharEvents(), addGulmoharFees() and activateGulmoharMember() are exported separately so an existing copy of the club
  * can be brought up to date without re-seeding. */
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -112,6 +112,7 @@ export async function seedGulmohar(db: PrismaClient, opts: { memberPinHash: stri
   await activateGulmoharMember(db, org.id, opts.memberPinHash);
   await addGulmoharMeetings(db, org.id);
   await addGulmoharEvents(db, org.id);
+  await addGulmoharFees(db, org.id);
   return org.id;
 }
 
@@ -274,5 +275,74 @@ export async function addGulmoharEvents(db: PrismaClient, orgId: number) {
       (i) => new Date(start + ((i * 3) % (span + 1)) * 86400000),
       (i, k) => (past ? "PAID" : k === me ? (e.code === "AN10" ? "UNPAID" : "PAID") : i % 5 === 3 ? "UNPAID" : i % 6 === 4 ? "PENDING_VERIFICATION" : "PAID"),
     );
+  }
+}
+
+/** Annual membership 2026–27 (₹600) for all 26 members, 21 paid and 5 due (the member who can sign in among the due),
+ *  plus contributions: sponsorship for Ente Vidyalayam Season 10 and pledges to the 10th anniversary fund.
+ *  Every payment posts a receipt to Finance with the same wording the app uses. */
+export async function addGulmoharFees(db: PrismaClient, orgId: number) {
+  if (await db.feePlan.count({ where: { orgId } })) return;
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const members = await db.member.findMany({ where: { orgId }, orderBy: { membershipCode: "asc" }, select: { id: true, name: true, membershipCode: true } });
+  const byCode = new Map(members.map((m) => [m.membershipCode, m]));
+  const cat = async (name: string) => (await db.financeCategory.findFirstOrThrow({ where: { orgId, type: "INCOME", name } })).id;
+  const [feeCat, contribCat] = [await cat("Membership Fee"), await cat("Contribution")];
+  const last = await db.transaction.findMany({ where: { orgId, type: "INCOME", refNo: { startsWith: "RCPT-" } }, select: { refNo: true } });
+  let rcpt = last.reduce((m, t) => Math.max(m, Number(t.refNo.slice(5)) || 0), 1000);
+  const receipt = (date: Date, categoryId: number, m: { name: string; membershipCode: string }, amount: number, mode: "CASH" | "GPAY" | "UPI", description: string, source: "MEMBERSHIP_FEE" | "CONTRIBUTION", sourceId: number) =>
+    db.transaction.create({
+      data: { orgId, type: "INCOME", date, refNo: `RCPT-${++rcpt}`, categoryId, party: `${m.name} (${m.membershipCode})`, amount, mode, account: mode === "CASH" ? "CASH" : "BANK", description, source, sourceId, createdBy: "Gulmohar Admin" },
+    });
+  const modeOf = (i: number) => (["CASH", "GPAY", "UPI"] as const)[i % 3];
+  const refOf = (mode: string, i: number) => (mode === "CASH" ? null : String(615200000000 + ((i + 1) * 7919 * 104729) % 99999999));
+
+  const plan = await db.feePlan.create({ data: { orgId, name: "Annual Membership 2026–27", periodStart: d("2026-04-01"), periodEnd: d("2027-03-31"), amount: 600 } });
+  for (const [i, m] of members.entries()) {
+    const due = i % 5 === 2; // GM97-003, 008, 013, 018, 023
+    const paidOn = new Date(Math.min(d("2026-04-05").getTime() + ((i * 9) % 200) * 86400000, today.getTime()));
+    const mode = modeOf(i);
+    const reference = due ? null : refOf(mode, i);
+    const fee = await db.memberFee.create({
+      data: { orgId, memberId: m.id, feePlanId: plan.id, amount: 600, status: due ? "PENDING" : "PAID", paidOn: due ? null : paidOn, mode: due ? null : mode, reference },
+    });
+    if (!due) {
+      const t = await receipt(paidOn, feeCat, m, 600, mode, `${plan.name}${reference ? ` · Ref ${reference}` : ""}`, "MEMBERSHIP_FEE", fee.id);
+      await db.memberFee.update({ where: { id: fee.id }, data: { transactionId: t.id } });
+    }
+  }
+
+  const sponsor = "Ente Vidyalayam Season 10";
+  const fund = "10th Anniversary Fund";
+  // [code, title, purpose, amount, date, paid]
+  const contributions: [string, string, string, number, string, boolean][] = [
+    ["GM97-001", sponsor, "Student felicitation & mementos", 5000, "2026-10-20", true],
+    ["GM97-010", sponsor, "Student felicitation & mementos", 3000, "2026-10-22", true],
+    ["GM97-002", sponsor, "Student felicitation & mementos", 2500, "2026-10-25", true],
+    ["GM97-005", sponsor, "Student felicitation & mementos", 2000, "2026-10-28", true],
+    ["GM97-004", sponsor, "Student felicitation & mementos", 2000, "2026-11-01", true],
+    ["GM97-006", sponsor, "Student felicitation & mementos", 1500, "2026-11-04", true],
+    ["GM97-011", sponsor, "Student felicitation & mementos", 1000, "2026-11-07", true],
+    ["GM97-019", sponsor, "Student felicitation & mementos", 1000, "2026-11-10", true],
+    ["GM97-026", sponsor, "Student felicitation & mementos", 1000, "2026-11-14", true],
+    ["GM97-012", fund, "Anniversary celebration 2027", 2000, "2026-12-08", true],
+    ["GM97-020", fund, "Anniversary celebration 2027", 2000, "2026-12-09", true],
+    ["GM97-007", fund, "Anniversary celebration 2027", 2000, "2026-12-10", false],
+    ["GM97-009", fund, "Anniversary celebration 2027", 2000, "2026-12-10", false],
+    ["GM97-014", fund, "Anniversary celebration 2027", 2000, "2026-12-11", false],
+  ];
+  for (const [i, [code, title, purpose, amount, day, paid]] of contributions.entries()) {
+    const m = byCode.get(code);
+    if (!m) continue;
+    const date = new Date(Math.min(d(day).getTime(), today.getTime()));
+    const mode = modeOf(i + 1);
+    const c = await db.contribution.create({
+      data: { orgId, memberId: m.id, title, purpose, amount, date, status: paid ? "PAID" : "PENDING", mode: paid ? mode : null, reference: paid ? refOf(mode, i + 40) : null },
+    });
+    if (paid) {
+      const t = await receipt(date, contribCat, m, amount, mode, `${title} – ${purpose}`, "CONTRIBUTION", c.id);
+      await db.contribution.update({ where: { id: c.id }, data: { transactionId: t.id } });
+    }
   }
 }
