@@ -5,7 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // sanitize-html is bundled on purpose: it require()s htmlparser2, which is ES-module only. Loaded from
   // node_modules that only works on Node 22.12+, so on Vercel the notices pages crashed (ERR_REQUIRE_ESM).
-  serverExternalPackages: ["@prisma/adapter-mariadb", "mariadb", "@prisma/adapter-libsql", "@libsql/client", "libsql"],
+  // pdfkit reads its font metrics from node_modules/pdfkit/js/data at run time, so it must not be bundled.
+  serverExternalPackages: ["pdfkit", "@prisma/adapter-mariadb", "mariadb", "@prisma/adapter-libsql", "@libsql/client", "libsql"],
   // Demo builds (scripts/vercel-build.mjs) bake these in; they are empty for normal builds.
   env: {
     DEMO_MODE: process.env.DEMO_MODE ?? "",
@@ -14,6 +15,8 @@ const nextConfig: NextConfig = {
   // Ship the bundled demo database and the demo profile photos (prisma/seed-assets) with every server function.
   outputFileTracingIncludes: {
     "/**": ["./prisma/demo/demo.db", "./prisma/seed-assets/**/*"],
+    // pdfkit's standard-font metrics (Helvetica.afm etc.), read from disk when a PDF is drawn
+    "/api/members-pdf": ["./node_modules/pdfkit/js/data/**/*"],
   },
   experimental: {
     serverActions: {

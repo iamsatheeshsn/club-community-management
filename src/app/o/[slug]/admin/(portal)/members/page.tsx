@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, Clock, Download, Eye, Pencil, Phone, Plus, Power, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, Clock, Eye, FileText, Pencil, Phone, Plus, Power, UserPlus, Users } from "lucide-react";
 import { InlineAction } from "@/components/form";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp } from "@/components/list-tools";
 import { Avatar, Card, EmptyState, LinkButton, MiniStat, PageHeader, StatusPill, Table, Td, Th } from "@/components/ui";
@@ -69,8 +69,8 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
           q={search}
           qPlaceholder="Search by Member ID, Name or Mobile"
           extra={
-            <a href={`/api/export/members?org=${slug}${exportQs ? `&${exportQs}` : ""}`} className="flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-slate-50" title="Export CSV">
-              <Download className="h-4 w-4" /> Export
+            <a href={`/api/members-pdf?org=${slug}${exportQs ? `&${exportQs}` : ""}`} className="flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-slate-50" title="Download the filtered member list as a PDF, with photos">
+              <FileText className="h-4 w-4 text-rose-600" /> Export PDF
             </a>
           }
         >

@@ -1,4 +1,5 @@
-import { Download, Printer } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Download, FileText, Printer } from "lucide-react";
 import { PrintButton } from "@/components/client-bits";
 import { FilterBar, FilterSelect, sp, Pagination, paginate } from "@/components/list-tools";
 import { Card, CardHeader, PageHeader, Table, Td, Th } from "@/components/ui";
@@ -8,6 +9,15 @@ import { fyOptions, ledgerFor } from "@/lib/finance-data";
 import { fmtDate, inr, num, toNum } from "@/lib/format";
 
 export const metadata = { title: "Reports" };
+
+/** "More →" in a report card's header: opens the full page behind that summary. Hidden when printing. */
+function More({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} aria-label={label} className="no-print flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-50 hover:text-brand-700">
+      More <ArrowRight className="h-3.5 w-3.5" />
+    </Link>
+  );
+}
 
 export default async function OrgReports({ params, searchParams }: PageProps<"/o/[slug]/admin/reports">) {
   const { slug } = await params;
@@ -50,6 +60,9 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
     byCat.set(k, row);
   }
 
+  const admin = `/o/${slug}/admin`;
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+
   return (
     <>
       <PageHeader
@@ -60,8 +73,8 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
             <a href={`/api/export/ledger?org=${slug}&fy=${fy.key}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">
               <Download className="h-4 w-4" /> Ledger CSV
             </a>
-            <a href={`/api/export/members?org=${slug}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">
-              <Download className="h-4 w-4" /> Members CSV
+            <a href={`/api/members-pdf?org=${slug}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+              <FileText className="h-4 w-4" /> Members PDF
             </a>
             <PrintButton>
               <Printer className="h-4 w-4" /> Print
@@ -77,7 +90,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Income vs Expense by Category" />
+          <CardHeader title="Income vs Expense by Category" action={<More href={`${admin}/finance?fy=${fy.key}`} label="More: finance overview" />} />
           <div className="p-4">
             {(() => {
               const max = Math.max(1, ...inc.map(([, v]) => v), ...exp.map(([, v]) => v));
@@ -112,7 +125,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
           </div>
         </Card>
         <Card>
-          <CardHeader title="Summary" />
+          <CardHeader title="Summary" action={<More href={`${admin}/finance/ledger?fy=${fy.key}`} label="More: full ledger" />} />
           <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <tbody>
@@ -150,7 +163,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
         </Card>
 
         <Card>
-          <CardHeader title="Membership Fee Collection" />
+          <CardHeader title="Membership Fee Collection" action={<More href={`${admin}/membership-fees`} label="More: membership fees" />} />
           <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <thead>
@@ -190,7 +203,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
         </Card>
 
         <Card>
-          <CardHeader title="Event Collection" />
+          <CardHeader title="Event Collection" action={<More href={`${admin}/events`} label="More: all events" />} />
           <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <thead>
@@ -232,7 +245,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
         </Card>
 
         <Card>
-          <CardHeader title="Members by Category" />
+          <CardHeader title="Members by Category" action={<More href={`${admin}/members`} label="More: all members" />} />
           <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <thead>
@@ -260,7 +273,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
         </Card>
 
         <Card>
-          <CardHeader title="Meeting Attendance" />
+          <CardHeader title="Meeting Attendance" action={<More href={`${admin}/meetings?status=COMPLETED&from=${day(fy.start)}&to=${day(fy.end)}`} label="More: completed meetings" />} />
           <div className="p-4">
             <Table className="[&_table]:min-w-0">
               <thead>
