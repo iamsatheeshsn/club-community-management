@@ -3,7 +3,7 @@ import { Search, Users, X } from "lucide-react";
 import { Pagination, sp, type SP } from "@/components/list-tools";
 import { Avatar } from "@/components/ui";
 import { db } from "@/lib/db";
-import { cn, fmtDate } from "@/lib/format";
+import { cn } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 
 type Filter = "all" | "paid" | "verifying" | "unpaid";
@@ -11,15 +11,24 @@ const STATUS_OF: Record<Exclude<Filter, "all">, "PAID" | "PENDING_VERIFICATION" 
 const PAGE = 20;
 
 const BADGE = {
-  PAID: { label: "Paid", cls: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
-  PENDING_VERIFICATION: { label: "Verifying", cls: "bg-amber-50 text-amber-700 ring-amber-200" },
-  UNPAID: { label: "Unpaid", cls: "bg-rose-50 text-rose-700 ring-rose-200" },
-  REGISTERED: { label: "Registered", cls: "bg-brand-50 text-brand-700 ring-brand-200" },
+  PAID: { label: "Paid", text: "text-emerald-700", dot: "bg-emerald-500" },
+  PENDING_VERIFICATION: { label: "Verifying", text: "text-amber-700", dot: "bg-amber-500" },
+  UNPAID: { label: "Unpaid", text: "text-rose-700", dot: "bg-rose-500" },
+  REGISTERED: { label: "Registered", text: "text-brand-700", dot: "bg-brand-500" },
 } as const;
 
+/** "12 Dec" (India time); the year only when it isn't this year. */
+function shortDate(d: Date) {
+  const tz = "Asia/Kolkata";
+  const year = (x: Date) => new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: tz }).format(x);
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...(year(d) !== year(new Date()) ? { year: "numeric" } : {}), timeZone: tz }).format(d);
+}
+
 /**
- * Member app › Event › Registered Members. Built for hundreds of registrations: status tabs with counts,
+ * Member app › Event › Registered Members. Built for hundreds of registrations: a one-line status bar with counts,
  * name / member ID search and 20-per-page paging, all done in the database. Free events show "Registered".
+ * Rows give the name the full width (wrapping to two lines rather than cutting off); the status sits on the
+ * detail line and as a dot on the photo.
  */
 export async function RegisteredMembers({ slug, eventId, paid, memberId, q }: { slug: string; eventId: number; paid: boolean; memberId: number; q: SP }) {
   const base = `/o/${slug}/app/events/${eventId}`;
@@ -71,7 +80,7 @@ export async function RegisteredMembers({ slug, eventId, paid, memberId, q }: { 
 
   return (
     <section id="registered" className="scroll-mt-20 overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line/50">
-      <div className="p-4 pb-3">
+      <div className="px-3.5 pb-3 pt-3.5">
         <h3 className="flex items-center gap-2 font-bold text-navy-900">
           <Users className="h-5 w-5 text-brand-600" /> Registered Members
           <span className="ml-auto rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700">{all}</span>
@@ -80,12 +89,13 @@ export async function RegisteredMembers({ slug, eventId, paid, memberId, q }: { 
         {paid && all > 0 && (
           <>
             {/* paid share of registrations */}
-            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2.5 flex h-1.5 overflow-hidden rounded-full bg-slate-100">
               <span className="bg-emerald-500" style={{ width: `${(count("PAID") / all) * 100}%` }} />
               <span className="bg-amber-400" style={{ width: `${(count("PENDING_VERIFICATION") / all) * 100}%` }} />
               <span className="bg-rose-400" style={{ width: `${(count("UNPAID") / all) * 100}%` }} />
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-1.5">
+            {/* status filter: one slim segmented bar */}
+            <nav aria-label="Filter by payment status" className="mt-2.5 flex gap-0.5 rounded-xl bg-slate-100 p-0.5">
               {tabs.map((t) => {
                 const on = filter === t.key;
                 return (
@@ -95,23 +105,21 @@ export async function RegisteredMembers({ slug, eventId, paid, memberId, q }: { 
                     scroll={false}
                     aria-current={on ? "true" : undefined}
                     className={cn(
-                      "flex flex-col items-center rounded-xl px-1 py-1.5 ring-1 ring-inset transition active:scale-95",
-                      on ? "bg-navy-900 text-white ring-navy-900" : "bg-white text-ink ring-line",
+                      "flex h-8 min-w-0 flex-auto items-center justify-center gap-1 rounded-[10px] px-1.5 text-[11.5px] max-[359px]:px-1 max-[359px]:text-[11px] font-semibold transition active:scale-95",
+                      on ? "bg-white text-navy-900 shadow-sm ring-1 ring-line/70" : "text-muted",
                     )}>
-                    <span className="text-base font-extrabold leading-5">{t.n}</span>
-                    <span className={cn("flex items-center gap-1 text-[10.5px] font-semibold", on ? "text-white/85" : "text-muted")}>
-                      {t.key !== "all" && <span className={cn("h-1.5 w-1.5 rounded-full", t.dot)} />}
-                      {t.label}
-                    </span>
+                    {t.key !== "all" && <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full max-[359px]:hidden", t.dot)} />}
+                    <span className="truncate">{t.label}</span>
+                    <span className={cn("shrink-0 font-extrabold tabular-nums", on ? "text-brand-700" : "text-ink")}>{t.n}</span>
                   </Link>
                 );
               })}
-            </div>
+            </nav>
           </>
         )}
 
         {all > 0 && (
-          <form action={`${base}#registered`} className="relative mt-3">
+          <form action={`${base}#registered`} className="relative mt-2.5">
             {filter !== "all" && <input type="hidden" name="rs" value={filter} />}
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
@@ -119,7 +127,7 @@ export async function RegisteredMembers({ slug, eventId, paid, memberId, q }: { 
               defaultValue={search}
               placeholder="Search name or member ID"
               enterKeyHint="search"
-              className="h-10 w-full rounded-xl border-0 bg-slate-50 pl-9 pr-9 text-sm text-ink ring-1 ring-inset ring-line focus:outline-none focus:ring-2 focus:ring-brand-400"
+              className="h-9 w-full rounded-xl border-0 bg-slate-50 pl-9 pr-9 text-sm text-ink ring-1 ring-inset ring-line focus:outline-none focus:ring-2 focus:ring-brand-400"
             />
             {search && (
               <Link href={href({ rq: undefined })} scroll={false} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted hover:bg-slate-200">
@@ -140,21 +148,26 @@ export async function RegisteredMembers({ slug, eventId, paid, memberId, q }: { 
             const me = r.memberId === memberId;
             const b = paid ? BADGE[r.paymentStatus] : BADGE.REGISTERED;
             return (
-              <li key={r.id} className={cn("flex items-center gap-3 px-4 py-2.5", me && "bg-brand-50/60")}>
-                <Avatar src={fileUrl(r.member.photoFileId)} name={r.member.name} size={40} />
+              <li key={r.id} className={cn("flex items-center gap-3 px-3.5 py-2.5", me && "bg-brand-50/60")}>
+                <span className="relative shrink-0">
+                  <Avatar src={fileUrl(r.member.photoFileId)} name={r.member.name} size={38} />
+                  <span aria-hidden className={cn("absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-white", b.dot)} />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold text-navy-900">{r.member.name}</span>
-                    {me && <span className="shrink-0 rounded-full bg-brand-600 px-1.5 py-px text-[10px] font-bold text-white">You</span>}
+                  <div className="text-sm font-semibold leading-snug text-navy-900 [overflow-wrap:anywhere] line-clamp-2">
+                    {r.member.name}
+                    {me && <span className="ml-1.5 inline-block rounded-full bg-brand-600 px-1.5 py-px align-[1px] text-[10px] font-bold leading-4 text-white">You</span>}
                   </div>
-                  <div className="truncate text-[11px] text-muted">
-                    {r.member.membershipCode} · Registered {fmtDate(r.registeredAt)}
+                  <div className="mt-0.5 flex items-center gap-2 text-[11px] leading-4">
+                    <span className="min-w-0 truncate text-muted">
+                      {r.member.membershipCode} · {shortDate(r.registeredAt)}
+                    </span>
+                    <span className={cn("ml-auto inline-flex shrink-0 items-center gap-1 font-semibold", b.text)}>
+                      <span className={cn("h-1.5 w-1.5 rounded-full", b.dot)} />
+                      {b.label}
+                    </span>
                   </div>
                 </div>
-                <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset", b.cls)}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
-                  {b.label}
-                </span>
               </li>
             );
           })}

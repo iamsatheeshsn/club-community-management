@@ -59,7 +59,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
           <Avatar src={fileUrl(member.photoFileId)} name={member.name} size={52} className="shadow-lg ring-4 ring-white/25" />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] text-blue-100">{org.tagline ? org.tagline : "Welcome back,"}</p>
-            <h1 className="truncate text-lg font-extrabold tracking-tight">{member.name}</h1>
+            <h1 className="line-clamp-2 [overflow-wrap:anywhere] text-lg font-extrabold leading-tight tracking-tight">{member.name}</h1>
             {category && <span className="mt-1 inline-block rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ring-white/20">{category.name}</span>}
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -88,11 +88,11 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
           </span>
           <div className="min-w-0 flex-1 text-sm">
             <div className="font-semibold text-amber-900">Meeting invitation{invites.length > 1 ? `s (${invites.length})` : ""}</div>
-            <div className="truncate text-amber-800">
+            <div className="line-clamp-2 text-amber-800">
               {invites[0].meeting.title} · {fmtDate(invites[0].meeting.date)}
             </div>
           </div>
-          <span className="rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-bold text-white shadow">Respond</span>
+          <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-bold text-white shadow">Respond</span>
         </Link>
       )}
 
@@ -131,7 +131,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold text-navy-900">{e.name}</div>
+                  <div className="line-clamp-2 [overflow-wrap:anywhere] font-semibold leading-snug text-navy-900">{e.name}</div>
                   <div className="mt-0.5 flex items-center gap-1 text-xs text-muted">
                     <CalendarDays className="h-3.5 w-3.5" /> {fmtDate(e.fromDate)}
                   </div>

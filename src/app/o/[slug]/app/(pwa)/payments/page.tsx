@@ -67,7 +67,7 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
                 <Icon className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-navy-900">{r.title}</div>
+                <div className="line-clamp-2 [overflow-wrap:anywhere] text-sm font-semibold leading-snug text-navy-900">{r.title}</div>
                 <div className="truncate text-xs text-muted">
                   {r.kind} · {fmtDate(r.date)}
                   {r.mode && ` · ${payModeLabel(r.mode)}`}

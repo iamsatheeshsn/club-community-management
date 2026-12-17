@@ -73,16 +73,26 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
         <div className="relative mt-2 flex items-center gap-3">
           <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={56} className="shadow-lg ring-2 ring-white/30" />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-extrabold tracking-tight">{m.name}</h1>
-            <p className="truncate text-[11px] text-white/75">
+            <h1 className="line-clamp-2 [overflow-wrap:anywhere] text-base font-extrabold leading-tight tracking-tight">{m.name}</h1>
+            <p className="line-clamp-2 text-[11px] text-white/75">
               {m.membershipCode}
               {category && ` · ${category.name}`}
             </p>
-            {roles.length > 0 && <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold text-amber-200">{roles.map((r) => `${r.designation}, ${r.committee.name}`).join(" · ")}</p>}
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt="Member QR code" className="h-16 w-16 shrink-0 rounded-xl bg-white p-1 shadow-lg" />
         </div>
+        {/* committee roles get the full card width, one per line, so long (bilingual) titles are never cut */}
+        {roles.length > 0 && (
+          <ul className="relative mt-2.5 space-y-1 border-t border-white/15 pt-2.5">
+            {roles.map((r, i) => (
+              <li key={i} className="text-[11px] leading-snug">
+                <span className="font-semibold text-amber-200">{r.designation}</span>
+                <span className="text-white/70"> · {r.committee.name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {sections.map(([title, rows]) => {
         const shown = rows.filter(([, v]) => v !== null && v !== undefined && v !== "");
