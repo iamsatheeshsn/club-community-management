@@ -1,0 +1,419 @@
+{
+  "org": {
+    "slug": "gulmohar97",
+    "name": "Gulmohar Memories of 97",
+    "regNo": "TVM/TC.510/2017",
+    "tagline": "നല്ല സൗഹൃദങ്ങൾ · നല്ല കൂട്ടായ്മകൾ · നല്ല പങ്കുവയ്ക്കലുകൾ",
+    "monthlyAmount": 0,
+    "startDate": "2026-12-01",
+    "endDate": "2027-11-30",
+    "upiPayeeName": "Gulmohar Memories of 97",
+    "fyStartMonth": 4,
+    "logo": "logo.jpg",
+    "banner": "cover.jpg"
+  },
+  "categories": [
+    "Batch Member",
+    "Associate Member"
+  ],
+  "openingBalances": [
+    {
+      "fyStart": "2026-04-01",
+      "bank": 0,
+      "cash": 0
+    }
+  ],
+  "notices": [
+    {
+      "title": "എന്റെ വിദ്യാലയം സീസൺ 10 · Ente Vidyalayam Season 10",
+      "bodyHtml": "<p>ഗുൽമോഹർ മെമ്മറീസ് ഓഫ് 97 — <strong>എന്റെ വിദ്യാലയം സീസൺ 10</strong>.</p><p>ബഹുമാനപ്പെട്ട ഗുരുനാഥന്മാർ വല്യ കൃഷ്‌ണൻ കുട്ടി സാറും കൊച്ചു കൃഷ്ണൻ കുട്ടി സാറും ചേർന്ന് ഉദ്ഘാടനം ചെയ്തു. വിവിധ പരീക്ഷകളിൽ വിജയിച്ച ഗുൽമോഹർ കുടുംബത്തിലെ മക്കളെ ആദരിച്ചു.</p><p>Season 10 of <em>Ente Vidyalayam</em> was held on 22 November 2026 at Govt. VHSS Vellanad. It was inaugurated by our respected teachers, and children of Gulmohar families who passed their exams were honoured. Photos are attached.</p>",
+      "priority": "MEDIUM",
+      "noticeDate": "2026-11-23",
+      "publishDate": "2026-11-23",
+      "validFrom": "2026-11-23",
+      "validTo": "2027-01-31",
+      "status": "PUBLISHED",
+      "createdBy": "Club setup",
+      "files": [
+        "notice-1-1.jpg",
+        "notice-1-2.jpg",
+        "notice-1-3.jpg",
+        "notice-1-4.jpg"
+      ]
+    },
+    {
+      "title": "2026–27 ചുമതല വഹിക്കുന്നവർ · Office Bearers 2026–27",
+      "bodyHtml": "<p>ഗുൽമോഹർ മെമ്മറീസ് ഓഫ് 97 — 2026-27 വർഷത്തെ വിവിധ ചുമതല വഹിക്കുന്നവർ.</p><p>Our office bearers for 2026–27. See the attached posters.</p><p><em>Poster design: Nilama Akhil</em></p>",
+      "priority": "HIGH",
+      "noticeDate": "2026-06-18",
+      "publishDate": "2026-06-18",
+      "validFrom": "2026-06-18",
+      "validTo": "2027-06-30",
+      "status": "PUBLISHED",
+      "createdBy": "Club setup",
+      "files": [
+        "notice-2-1.jpg",
+        "notice-2-2.jpg"
+      ]
+    },
+    {
+      "title": "ആദ്യ കൂട്ടായ്മയുടെ ഒൻപതാം വാർഷികം · 9th anniversary of our first reunion",
+      "bodyHtml": "<p>വീണ്ടുമൊരു മാർച്ച് 26… ആദ്യ കൂട്ടായ്മയുടെ ഒൻപതാം വാർഷികം.</p><p>26 March marks nine years since our first reunion.</p>",
+      "priority": "LOW",
+      "noticeDate": "2026-03-26",
+      "publishDate": "2026-03-26",
+      "validFrom": "2026-03-26",
+      "validTo": "2026-04-30",
+      "status": "PUBLISHED",
+      "createdBy": "Club setup",
+      "files": []
+    },
+    {
+      "title": "2025–26 ചുമതല വഹിക്കുന്നവർ · Office Bearers 2025–26",
+      "bodyHtml": "<p>ഗുൽമോഹർ മെമ്മറീസ് ഓഫ് 97 — 2025-26 വർഷത്തെ വിവിധ ചുമതല വഹിക്കുന്നവർ.</p><p><em>Poster design: Nilama Akhil</em></p>",
+      "priority": "MEDIUM",
+      "noticeDate": "2025-07-13",
+      "publishDate": "2025-07-13",
+      "validFrom": "2025-07-13",
+      "validTo": "2026-06-17",
+      "status": "ARCHIVED",
+      "createdBy": "Club setup",
+      "files": [
+        "notice-4-1.jpg"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "Ente Vidyalayam – Season 10",
+      "code": "EV10",
+      "eventType": "Felicitation",
+      "venue": "Govt. VHSS Vellanad",
+      "fromDate": "2026-11-22",
+      "toDate": "2026-11-22",
+      "regStart": null,
+      "regEnd": null,
+      "amount": 0,
+      "regOpen": false,
+      "description": "എന്റെ വിദ്യാലയം സീസൺ 10. Inaugurated by our respected teachers Valya Krishnan Kutty Sir and Kochu Krishnan Kutty Sir. Children of Gulmohar families who passed SSLC, Plus Two, CBSE 10th/12th, ICSE and ISC exams were honoured.",
+      "banner": "event-1.jpg"
+    }
+  ],
+  "members": [
+    {
+      "code": "GM97-001",
+      "name": "Prakash S",
+      "category": "Batch Member",
+      "notes": "പ്രകാശ് എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-001.jpg"
+    },
+    {
+      "code": "GM97-002",
+      "name": "Sajitha A N",
+      "category": "Batch Member",
+      "notes": "സജിത എ എൻ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-002.jpg"
+    },
+    {
+      "code": "GM97-003",
+      "name": "Ratheesh Neelima",
+      "category": "Batch Member",
+      "notes": "രതീഷ് നീലിമ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-003.jpg"
+    },
+    {
+      "code": "GM97-004",
+      "name": "Neeraja M",
+      "category": "Batch Member",
+      "notes": "നീരജ എം — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-004.jpg"
+    },
+    {
+      "code": "GM97-005",
+      "name": "Sivaji T S",
+      "category": "Batch Member",
+      "notes": "ശിവജി ടി എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-005.jpg"
+    },
+    {
+      "code": "GM97-006",
+      "name": "Shobha U S",
+      "category": "Batch Member",
+      "notes": "ശോഭ യു എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-006.jpg"
+    },
+    {
+      "code": "GM97-007",
+      "name": "Sujith S V",
+      "category": "Batch Member",
+      "notes": "സുജിത്ത് എസ് വി — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-007.jpg"
+    },
+    {
+      "code": "GM97-008",
+      "name": "Sheethal U G",
+      "category": "Batch Member",
+      "notes": "ശീതൾ യു ജി — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-008.jpg"
+    },
+    {
+      "code": "GM97-009",
+      "name": "Sujith S",
+      "category": "Batch Member",
+      "notes": "സുജിത്ത് എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-009.jpg"
+    },
+    {
+      "code": "GM97-010",
+      "name": "Reji Reghunathan",
+      "category": "Batch Member",
+      "notes": "രജി രഘുനാഥൻ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-010.jpg"
+    },
+    {
+      "code": "GM97-011",
+      "name": "Rajesh Kumar M",
+      "category": "Batch Member",
+      "notes": "രാജേഷ് കുമാർ എം — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-011.jpg"
+    },
+    {
+      "code": "GM97-012",
+      "name": "Dhanya S S",
+      "category": "Batch Member",
+      "notes": "ധന്യ എസ് എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-012.jpg"
+    },
+    {
+      "code": "GM97-013",
+      "name": "Shine Saarasam",
+      "category": "Batch Member",
+      "notes": "ഷൈൻ സാരസം — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-013.jpg"
+    },
+    {
+      "code": "GM97-014",
+      "name": "Babitha P S",
+      "category": "Batch Member",
+      "notes": "ബബിത പി എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-014.jpg"
+    },
+    {
+      "code": "GM97-015",
+      "name": "Saju S",
+      "category": "Batch Member",
+      "notes": "സജു എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-015.jpg"
+    },
+    {
+      "code": "GM97-016",
+      "name": "Raji T K",
+      "category": "Batch Member",
+      "notes": "രാജി റ്റി കെ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-016.jpg"
+    },
+    {
+      "code": "GM97-017",
+      "name": "Smitha Baiju",
+      "category": "Batch Member",
+      "notes": "സ്മിത ബൈജു — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-017.jpg"
+    },
+    {
+      "code": "GM97-018",
+      "name": "Sheeba Madhu",
+      "category": "Batch Member",
+      "notes": "ഷീബ മധു — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-018.jpg"
+    },
+    {
+      "code": "GM97-019",
+      "name": "Umeshkar J T",
+      "category": "Batch Member",
+      "notes": "ഉമേഷ്കർ ജെ റ്റി — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-019.jpg"
+    },
+    {
+      "code": "GM97-020",
+      "name": "Shaiju C",
+      "category": "Batch Member",
+      "notes": "ഷൈജു സി — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-020.jpg"
+    },
+    {
+      "code": "GM97-021",
+      "name": "Vimal Kumar",
+      "category": "Batch Member",
+      "notes": "വിമൽ കുമാർ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-021.jpg"
+    },
+    {
+      "code": "GM97-022",
+      "name": "Aneesh Chandra",
+      "category": "Batch Member",
+      "notes": "അനീഷ് ചന്ദ്ര — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-022.jpg"
+    },
+    {
+      "code": "GM97-023",
+      "name": "Sreerekha C S",
+      "category": "Batch Member",
+      "notes": "ശ്രീരേഖ സി എസ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-023.jpg"
+    },
+    {
+      "code": "GM97-024",
+      "name": "Praveena Rajeev",
+      "category": "Batch Member",
+      "notes": "പ്രവീണ രാജീവ് — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-024.jpg"
+    },
+    {
+      "code": "GM97-025",
+      "name": "Sreelakshmi L R",
+      "category": "Batch Member",
+      "notes": "ശ്രീലക്ഷ്മി എൽ ആർ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-025.jpg"
+    },
+    {
+      "code": "GM97-026",
+      "name": "Abhilash T R",
+      "category": "Batch Member",
+      "notes": "അഭിലാഷ് റ്റി ആർ — from the 2026–27 office-bearers poster. Add the real mobile number, then set the status to Active.",
+      "photo": "members/GM97-026.jpg"
+    }
+  ],
+  "committees": [
+    {
+      "name": "Office Bearers & Governing Council 2026–27",
+      "description": "ഭരണസമിതി 2026–27 · Office bearers and governing council members for 2026–27.",
+      "fromDate": "2026-06-18",
+      "toDate": "2027-06-17",
+      "isActive": true,
+      "members": [
+        [
+          "GM97-001",
+          "Patron · രക്ഷാധികാരി"
+        ],
+        [
+          "GM97-002",
+          "President · പ്രസിഡന്റ്"
+        ],
+        [
+          "GM97-003",
+          "General Secretary · ജനറൽ സെക്രട്ടറി"
+        ],
+        [
+          "GM97-004",
+          "Treasurer · ട്രഷറർ"
+        ],
+        [
+          "GM97-006",
+          "Vice President · വൈസ് പ്രസിഡന്റ്"
+        ],
+        [
+          "GM97-007",
+          "Organising Secretary · ഓർഗനൈസിംഗ് സെക്രട്ടറി"
+        ],
+        [
+          "GM97-009",
+          "Joint Secretary · ജോയിന്റ് സെക്രട്ടറി"
+        ],
+        [
+          "GM97-010",
+          "NRI Affairs Coordinator · പ്രവാസികാര്യ കോർഡിനേറ്റർ"
+        ],
+        [
+          "GM97-011",
+          "Council Member · ഭരണസമിതി അംഗം"
+        ],
+        [
+          "GM97-012",
+          "Council Member · ഭരണസമിതി അംഗം"
+        ],
+        [
+          "GM97-013",
+          "Council Member · ഭരണസമിതി അംഗം"
+        ],
+        [
+          "GM97-014",
+          "Council Member · ഭരണസമിതി അംഗം"
+        ],
+        [
+          "GM97-015",
+          "Council Member · ഭരണസമിതി അംഗം"
+        ],
+        [
+          "GM97-016",
+          "Council Member · ഭരണസമിതി അംഗം"
+        ],
+        [
+          "GM97-017",
+          "Council Member · ഭരണസമിതി അംഗം"
+        ],
+        [
+          "GM97-018",
+          "Council Member · ഭരണസമിതി അംഗം"
+        ],
+        [
+          "GM97-026",
+          "Coordinator · കോർഡിനേറ്റർ"
+        ]
+      ]
+    },
+    {
+      "name": "Advisory Committee 2026–27",
+      "description": "ഉപദേശകസമിതി 2026–27.",
+      "fromDate": "2026-06-18",
+      "toDate": "2027-06-17",
+      "isActive": true,
+      "members": [
+        [
+          "GM97-005",
+          "Chairman · ചെയർമാൻ"
+        ],
+        [
+          "GM97-019",
+          "Member · ഉപദേശകസമിതി അംഗം"
+        ],
+        [
+          "GM97-020",
+          "Member · ഉപദേശകസമിതി അംഗം"
+        ],
+        [
+          "GM97-021",
+          "Member · ഉപദേശകസമിതി അംഗം"
+        ],
+        [
+          "GM97-022",
+          "Member · ഉപദേശകസമിതി അംഗം"
+        ]
+      ]
+    },
+    {
+      "name": "PRC 2026–27",
+      "description": "പി ആർ സി 2026–27.",
+      "fromDate": "2026-06-18",
+      "toDate": "2027-06-17",
+      "isActive": true,
+      "members": [
+        [
+          "GM97-008",
+          "PRC Chief · PRC ചീഫ്"
+        ],
+        [
+          "GM97-023",
+          "PRC Member · പി ആർ സി അംഗം"
+        ],
+        [
+          "GM97-024",
+          "PRC Member · പി ആർ സി അംഗം"
+        ],
+        [
+          "GM97-025",
+          "PRC Member · പി ആർ സി അംഗം"
+        ]
+      ]
+    }
+  ]
+}

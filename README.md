@@ -51,7 +51,7 @@ Production: `npm run build && npm start`. Uploaded files go to `storage/uploads/
 | Treasurer / Secretary / Viewer | `/o/demo/admin/login` | `treasurer` / `secretary` / `viewer` | `Admin@123` |
 | Member | `/o/demo/app/login` | any member's mobile number (see Members list) | PIN `1234` |
 
-Seeded organizations: `demo` (rich data), `riverside` (expiring soon, one month overdue), `alumni` (expired → logins blocked), `arts` (deactivated → logins blocked).
+Seeded organizations: `demo` (rich data), `riverside` (expiring soon, one month overdue), `alumni` (expired → logins blocked), `arts` (deactivated → logins blocked), and `gulmohar97` — Gulmohar Memories of 97, a real SSLC-batch reunion club (see `prisma/seed-gulmohar.ts`; member app login `9000097003` / PIN `1234`).
 
 ## Deploying to Vercel
 
