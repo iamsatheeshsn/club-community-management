@@ -3,7 +3,7 @@
  * photos cropped from the club's own posters); files are referenced as "seed:gulmohar/<file>" like the demo avatars.
  *
  * seedGulmohar() builds the whole club and is called by prisma/seed.ts (which first empties the database).
- * addGulmoharMeetings() and activateGulmoharMember() are exported separately so an existing copy of the club
+ * addGulmoharMeetings(), addGulmoharEvents() and activateGulmoharMember() are exported separately so an existing copy of the club
  * can be brought up to date without re-seeding. */
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -108,6 +108,7 @@ export async function seedGulmohar(db: PrismaClient, opts: { orgPasswordHash: st
 
   await activateGulmoharMember(db, org.id, opts.memberPinHash);
   await addGulmoharMeetings(db, org.id);
+  await addGulmoharEvents(db, org.id);
   return org.id;
 }
 
@@ -189,4 +190,86 @@ export async function addGulmoharMeetings(db: PrismaClient, orgId: number) {
       invitees: { create: everyone },
     },
   });
+}
+
+type Pay = "PAID" | "PENDING_VERIFICATION" | "UNPAID";
+const EVENTS = [
+  { code: "ONAM26", name: "Onam Celebration 2026", eventType: "Cultural", venue: "Govt. VHSS Vellanad", from: "2026-08-30", to: "2026-08-30", regStart: "2026-08-01", regEnd: "2026-08-25", amount: 400, regs: 22, stride: 3, offset: 0,
+    description: "ഓണാഘോഷം 2026 — Onam sadya, pookkalam and games for batch members and their families." },
+  { code: "XMAS26", name: "Christmas & New Year Get-together", eventType: "Get-together", venue: "Vellanad", from: "2026-12-27", to: "2026-12-27", regStart: "2026-12-05", regEnd: "2026-12-24", amount: 300, regs: 15, stride: 5, offset: 1,
+    description: "ക്രിസ്മസ് – പുതുവത്സര സംഗമം — an evening together with carols, cake and dinner." },
+  { code: "TRIP27", name: "Family Trip to Ponmudi", eventType: "Tour", venue: "Ponmudi", from: "2027-02-14", to: "2027-02-14", regStart: "2026-12-10", regEnd: "2027-02-05", amount: 1200, regs: 9, stride: 7, offset: 4,
+    description: "പൊന്മുടി കുടുംബയാത്ര — a day trip for members and families. Bus, breakfast and lunch included." },
+  { code: "AN10", name: "10th Anniversary Celebration", eventType: "Anniversary", venue: "Govt. VHSS Vellanad", from: "2027-03-28", to: "2027-03-28", regStart: "2026-12-15", regEnd: "2027-03-20", amount: 500, regs: 7, stride: 9, offset: 6,
+    description: "പത്താം വാർഷികാഘോഷം — ten years since our first reunion. Cultural programmes, felicitations and lunch." },
+];
+
+/** Registrations for Ente Vidyalayam Season 10 plus four more events (one past, three upcoming) with paid, pending and unpaid
+ *  registrations; paid ones post an "Event Collection" receipt like the app does. The member who can sign in (GM97-003) is
+ *  registered for some events and left free to register for the Ponmudi trip. */
+export async function addGulmoharEvents(db: PrismaClient, orgId: number) {
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const members = await db.member.findMany({ where: { orgId }, orderBy: { membershipCode: "asc" }, select: { id: true, name: true, membershipCode: true } });
+  const me = members.findIndex((m) => m.membershipCode === GULMOHAR_LOGIN.code);
+  const category = await db.financeCategory.findFirstOrThrow({ where: { orgId, type: "INCOME", name: "Event Collection" } });
+  const last = await db.transaction.findMany({ where: { orgId, type: "INCOME", refNo: { startsWith: "RCPT-" } }, select: { refNo: true } });
+  let rcpt = last.reduce((m, t) => Math.max(m, Number(t.refNo.slice(5)) || 0), 1000);
+
+  const pick = (n: number, stride: number, offset: number) => {
+    const out: number[] = [];
+    for (let i = 0; out.length < Math.min(n, members.length); i++) {
+      const k = (offset + i * stride) % members.length;
+      if (!out.includes(k)) out.push(k);
+    }
+    return out;
+  };
+  const register = async (ev: { id: number; name: string; amount: number }, idx: number[], dayOf: (i: number) => Date, statusOf: (i: number, k: number) => Pay) => {
+    for (const [i, k] of idx.entries()) {
+      const m = members[k];
+      const day = dayOf(i);
+      const at = new Date(day.getTime() + (240 + ((i * 7) % 12) * 60 + ((i * 13) % 60)) * 60000); // 9:30 am – 9:30 pm IST
+      const free = ev.amount === 0;
+      const status: Pay = free ? "PAID" : statusOf(i, k);
+      const mode = free || status === "UNPAID" ? null : i % 3 === 0 ? "CASH" : "GPAY";
+      const ref = mode === "GPAY" ? String(612400000000 + (ev.id * 7919 + i * 104729) % 99999999) : null;
+      const reg = await db.eventRegistration.create({
+        data: { orgId, eventId: ev.id, memberId: m.id, registeredAt: at, paymentStatus: status, mode, referenceNo: ref, paidAt: status === "PAID" && !free ? at : null, verifiedBy: status === "PAID" && !free ? "Gulmohar Admin" : null },
+      });
+      if (status === "PAID" && !free) {
+        const t = await db.transaction.create({
+          data: { orgId, type: "INCOME", date: day, refNo: `RCPT-${++rcpt}`, categoryId: category.id, party: m.name, amount: ev.amount, mode: mode!, account: mode === "CASH" ? "CASH" : "BANK", description: `${ev.name} registration`, source: "EVENT", sourceId: reg.id, createdBy: "Gulmohar Admin" },
+        });
+        await db.eventRegistration.update({ where: { id: reg.id }, data: { transactionId: t.id } });
+      }
+    }
+  };
+
+  // Ente Vidyalayam Season 10 (free): 20 members registered in the fortnight before the day.
+  const ev10 = await db.event.findFirst({ where: { orgId, name: { startsWith: "Ente Vidyalayam" } } });
+  if (ev10 && !(await db.eventRegistration.count({ where: { eventId: ev10.id } }))) {
+    const idx = pick(20, 1, 0);
+    await register({ id: ev10.id, name: ev10.name, amount: Number(ev10.amount) }, idx, (i) => d(`2026-11-${String(5 + (i % 15)).padStart(2, "0")}`), () => "PAID");
+  }
+
+  for (const e of EVENTS) {
+    const from = d(e.from);
+    const regEnd = d(e.regEnd);
+    const ev = await db.event.create({
+      data: { orgId, code: e.code, name: e.name, eventType: e.eventType, venue: e.venue, fromDate: from, toDate: d(e.to), regStart: d(e.regStart), regEnd, amount: e.amount, regOpen: regEnd >= today, description: e.description },
+    });
+    let idx = pick(e.regs, e.stride, e.offset);
+    if (e.code === "TRIP27") idx = idx.filter((k) => k !== me);
+    else if (me >= 0 && !idx.includes(me)) idx = [me, ...idx.slice(0, -1)];
+    const past = d(e.to) < today;
+    const start = d(e.regStart).getTime();
+    const end = Math.min(regEnd.getTime(), today.getTime());
+    const span = Math.max(1, Math.round((end - start) / 86400000));
+    await register(
+      { id: ev.id, name: e.name, amount: e.amount },
+      idx,
+      (i) => new Date(start + ((i * 3) % (span + 1)) * 86400000),
+      (i, k) => (past ? "PAID" : k === me ? (e.code === "AN10" ? "UNPAID" : "PAID") : i % 5 === 3 ? "UNPAID" : i % 6 === 4 ? "PENDING_VERIFICATION" : "PAID"),
+    );
+  }
 }
