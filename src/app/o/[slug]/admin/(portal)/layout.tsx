@@ -20,6 +20,8 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
     { href: `${base}/notices`, label: "Notices", icon: "notices", section: "Engage", need: ["notices"] },
     { href: `${base}/events`, label: "Events", icon: "events", section: "Engage", need: ["events"] },
     { href: `${base}/meetings`, label: "Meetings", icon: "meetings", section: "Engage", need: ["meetings"] },
+    { href: `${base}/polls`, label: "Polls", icon: "polls", section: "Engage", need: ["polls"] },
+    { href: `${base}/forums`, label: "Discussion Forums", icon: "forums", section: "Engage", need: ["forums"] },
     { href: `${base}/finance`, label: "Finance", icon: "finance", section: "Money", need: ["finance", "bank"] },
     { href: `${base}/reports`, label: "Reports", icon: "reports", section: "Money", need: ["reports"] },
     { href: `${base}/settings`, label: "Settings", icon: "settings", section: "Admin" },

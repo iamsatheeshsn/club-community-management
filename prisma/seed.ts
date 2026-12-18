@@ -5,6 +5,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { makeAdapter } from "../src/lib/db-adapter";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, designationRows } from "../src/lib/constants";
 import { assignDemoPhotos } from "./demo-photos";
+import { DEMO_ENGAGE, seedEngagement } from "./seed-engage";
 import { GULMOHAR_LOGIN, GULMOHAR_SLUG, seedGulmohar } from "./seed-gulmohar";
 import { FEATURES, type Feature } from "../src/lib/permissions";
 
@@ -34,6 +35,13 @@ const PLACES = ["Green Valley", "Lake View", "Hill Top", "Riverside", "Market Ro
 async function main() {
   console.log("Clearing tables…");
   // order matters for FK constraints
+  await db.forumLike.deleteMany();
+  await db.forumImage.deleteMany();
+  await db.forumReply.deleteMany();
+  await db.forumThread.deleteMany();
+  await db.pollVote.deleteMany();
+  await db.pollOption.deleteMany();
+  await db.poll.deleteMany();
   await db.eventRegistration.deleteMany();
   await db.event.deleteMany();
   await db.meetingAttachment.deleteMany();
@@ -107,7 +115,7 @@ async function main() {
         { orgId: org.id, username: "admin", passwordHash: orgPw, name: "Satheesh S", role: "ORG_ADMIN" },
         // limited admin users: their own feature permissions (see src/lib/permissions.ts); the admin has full access
         { orgId: org.id, username: "treasurer", passwordHash: orgPw, name: "Lekha Mohan", role: "VIEWER", mobile: "9847100201", permissions: access(["fees", "registrations", "finance", "bank"]) },
-        { orgId: org.id, username: "secretary", passwordHash: orgPw, name: "Ravi Shankar", role: "VIEWER", mobile: "9847100202", permissions: access(["members", "committees", "notices", "events", "meetings"]) },
+        { orgId: org.id, username: "secretary", passwordHash: orgPw, name: "Ravi Shankar", role: "VIEWER", mobile: "9847100202", permissions: access(["members", "committees", "notices", "events", "meetings", "polls", "forums"]) },
         { orgId: org.id, username: "viewer", passwordHash: orgPw, name: "Audit Viewer", role: "VIEWER", permissions: access([]) },
       ],
     });
@@ -371,6 +379,9 @@ async function main() {
     for (const [kind, message, hrs] of acts) {
       await db.activity.create({ data: { orgId: org.id, kind, message, createdAt: new Date(Date.now() - hrs * 3600000) } });
     }
+
+    // polls and discussion forum
+    await seedEngagement(db, org.id, DEMO_ENGAGE);
   }
 
   console.log(`Profile photos: ${await assignDemoPhotos(db)}`);

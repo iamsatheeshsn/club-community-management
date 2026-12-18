@@ -17,6 +17,7 @@ export const IMAGE_RULES: Record<string, ImageRule> = {
   finance: { max: 2000, quality: 0.85 },
   "bank-reconciliation": { max: 2400, quality: 0.85 },
   "payment-proof": { max: 1600, quality: 0.85 },
+  forums: { max: 1600, quality: 0.8 },
 };
 export const DEFAULT_IMAGE_RULE: ImageRule = { max: 1920, quality: 0.82 };
 

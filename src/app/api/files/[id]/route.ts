@@ -29,7 +29,7 @@ async function thumbnail(asset: { id: number; size: number; storedPath: string }
 // requires a session belonging to the same organization (or the platform super admin).
 // Members only get files the member app shows them, plus payment screenshots they uploaded:
 // not finance attachments, bank statements or other members' payment proofs.
-const MEMBER_MODULES = new Set(["members", "events", "meetings", "notices", "logo", "banner"]);
+const MEMBER_MODULES = new Set(["members", "events", "meetings", "notices", "forums", "logo", "banner"]);
 
 async function memberMayRead(asset: { id: number; module: string }, memberId: number) {
   if (MEMBER_MODULES.has(asset.module)) return true;

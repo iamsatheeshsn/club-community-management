@@ -25,7 +25,10 @@ function makeClient() {
   return new PrismaClient({ adapter: makeAdapter(databaseUrl()) });
 }
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+// In development one client is kept per generated client class across hot reloads. After `prisma generate`
+// (a schema change) the class is new, so a fresh client with the new models is made without restarting `next dev`.
+const globalForPrisma = globalThis as unknown as { prismaClients?: WeakMap<typeof PrismaClient, PrismaClient> };
 
-export const db = globalForPrisma.prisma ?? makeClient();
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
+const clients = (globalForPrisma.prismaClients ??= new WeakMap());
+export const db = clients.get(PrismaClient) ?? makeClient();
+if (process.env.NODE_ENV !== "production") clients.set(PrismaClient, db);

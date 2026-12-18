@@ -9,6 +9,7 @@ import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { PrismaClient } from "../src/generated/prisma/client";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "../src/lib/constants";
+import { GULMOHAR_ENGAGE, seedEngagement } from "./seed-engage";
 
 const DIR = path.join(process.cwd(), "prisma", "seed-assets", "gulmohar");
 export const GULMOHAR_SLUG = "gulmohar97";
@@ -113,6 +114,7 @@ export async function seedGulmohar(db: PrismaClient, opts: { memberPinHash: stri
   await addGulmoharMeetings(db, org.id);
   await addGulmoharEvents(db, org.id);
   await addGulmoharFees(db, org.id);
+  await seedEngagement(db, org.id, GULMOHAR_ENGAGE, { image: async (name) => (await file(name, "forums"))! });
   return org.id;
 }
 

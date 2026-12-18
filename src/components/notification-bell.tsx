@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AlertTriangle, BadgeIndianRupee, Bell, BellOff, Building2, CalendarDays, CalendarClock, CheckCheck, CreditCard, Megaphone, UserPlus, Wallet } from "lucide-react";
+import { AlertTriangle, BadgeIndianRupee, Bell, BellOff, Building2, CalendarClock, CalendarDays, CheckCheck, CreditCard, Megaphone, MessagesSquare, UserPlus, Vote, Wallet } from "lucide-react";
 import type { NotificationItem } from "@/lib/notifications";
 import { cn } from "@/lib/format";
 
-const ICON = { payment: CreditCard, fees: Wallet, meeting: CalendarClock, event: CalendarDays, member: UserPlus, notice: Megaphone, alert: AlertTriangle, org: Building2, subscription: BadgeIndianRupee } as const;
+const ICON = { payment: CreditCard, fees: Wallet, meeting: CalendarClock, event: CalendarDays, member: UserPlus, notice: Megaphone, alert: AlertTriangle, org: Building2, subscription: BadgeIndianRupee, poll: Vote, forum: MessagesSquare } as const;
 const TONE = {
   amber: "bg-amber-50 text-amber-600 ring-amber-100",
   rose: "bg-rose-50 text-rose-600 ring-rose-100",

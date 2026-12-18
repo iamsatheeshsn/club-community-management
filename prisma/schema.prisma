@@ -59,6 +59,8 @@ model Organization {
   meetings             Meeting[]
   events               Event[]
   activities           Activity[]
+  polls                Poll[]
+  forumThreads         ForumThread[]
 }
 
 model SubscriptionPayment {
@@ -166,6 +168,10 @@ model Member {
   invitations       MeetingInvitee[]
   registrations     EventRegistration[]
   pushSubscriptions PushSubscription[]
+  pollVotes         PollVote[]
+  forumThreads      ForumThread[]
+  forumReplies      ForumReply[]
+  forumLikes        ForumLike[]
 
   @@unique([orgId, membershipCode])
   @@unique([orgId, mobile])
@@ -576,4 +582,138 @@ model BankReconciliation {
   createdAt     DateTime     @default(now())
 
   @@index([orgId, createdAt])
+}
+
+/**
+ * ───────── Polls ─────────
+ */
+
+enum PollStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// When members may see the results: right away, once they have voted, or only after the poll closes.
+enum PollResults {
+  ALWAYS
+  AFTER_VOTE
+  AFTER_CLOSE
+}
+
+model Poll {
+  id            Int          @id @default(autoincrement())
+  orgId         Int
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  question      String       @db.VarChar(250)
+  description   String?      @db.Text
+  /// Members may pick more than one option (up to maxChoices, null = any number).
+  multiple      Boolean      @default(false)
+  maxChoices    Int?
+  /// Admins see who voted for what unless the poll is anonymous.
+  anonymous     Boolean      @default(false)
+  results       PollResults  @default(AFTER_VOTE)
+  startDate     DateTime     @db.Date
+  endDate       DateTime     @db.Date
+  /// Set when an admin closes the poll before its end date.
+  closedAt      DateTime?
+  status        PollStatus   @default(DRAFT)
+  audienceType  AudienceType @default(ALL)
+  audienceRefId Int?
+  createdBy     String       @db.VarChar(120)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  options       PollOption[]
+  votes         PollVote[]
+
+  @@index([orgId, status])
+}
+
+model PollOption {
+  id        Int        @id @default(autoincrement())
+  pollId    Int
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  text      String     @db.VarChar(200)
+  sortOrder Int        @default(0)
+  votes     PollVote[]
+
+  @@index([pollId])
+}
+
+model PollVote {
+  id        Int        @id @default(autoincrement())
+  pollId    Int
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  optionId  Int
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  memberId  Int
+  member    Member     @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([optionId, memberId])
+  @@index([pollId, memberId])
+}
+
+/**
+ * ───────── Discussion forums ─────────
+ */
+
+/// A discussion started by a member (in the app) or an admin. Either memberId or orgUserId is set;
+/// authorName keeps the name shown even if that person is removed later.
+model ForumThread {
+  id         Int          @id @default(autoincrement())
+  orgId      Int
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  title      String       @db.VarChar(160)
+  body       String       @db.Text
+  memberId   Int?
+  member     Member?      @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  orgUserId  Int?
+  authorName String       @db.VarChar(120)
+  pinned     Boolean      @default(false)
+  locked     Boolean      @default(false)
+  /// Last reply (or creation) time, for "latest activity" ordering.
+  lastPostAt DateTime     @default(now())
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  images     ForumImage[]
+  replies    ForumReply[]
+  likes      ForumLike[]
+
+  @@index([orgId, lastPostAt])
+}
+
+model ForumReply {
+  id          Int         @id @default(autoincrement())
+  threadId    Int
+  thread      ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  body        String      @db.Text
+  memberId    Int?
+  member      Member?     @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  orgUserId   Int?
+  authorName  String      @db.VarChar(120)
+  imageFileId Int?
+  createdAt   DateTime    @default(now())
+
+  @@index([threadId, createdAt])
+}
+
+model ForumImage {
+  id        Int         @id @default(autoincrement())
+  threadId  Int
+  thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  fileId    Int
+  sortOrder Int         @default(0)
+
+  @@index([threadId])
+}
+
+model ForumLike {
+  id        Int         @id @default(autoincrement())
+  threadId  Int
+  thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  memberId  Int
+  member    Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([threadId, memberId])
 }

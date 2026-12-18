@@ -1,6 +1,6 @@
 import Link from "next/link";
 import QRCode from "qrcode";
-import { BadgeCheck, BookOpen, CalendarClock, CalendarDays, ChevronRight, Contact, CreditCard, MapPin, Megaphone, User, Users, UsersRound, Wallet } from "lucide-react";
+import { BadgeCheck, BookOpen, CalendarClock, CalendarDays, ChevronRight, Contact, CreditCard, MapPin, Megaphone, MessagesSquare, User, Users, UsersRound, Vote, Wallet } from "lucide-react";
 import { PushBanner } from "@/components/push-controls";
 import { Avatar, Pill } from "@/components/ui";
 import { pushPublicKey } from "@/lib/push";
@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/domain";
 import { fmtDate, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
+import { pollWhere } from "@/lib/member-data";
 import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Home" };
@@ -19,6 +20,8 @@ const TILES = [
   { href: "events", label: "Events", icon: CalendarDays, cls: "from-emerald-400 to-green-500" },
   { href: "notices", label: "Notices", icon: Megaphone, cls: "from-amber-400 to-orange-500" },
   { href: "meetings", label: "Meetings", icon: CalendarClock, cls: "from-orange-400 to-red-500" },
+  { href: "polls", label: "Polls", icon: Vote, cls: "from-violet-500 to-fuchsia-600" },
+  { href: "forums", label: "Discussions", icon: MessagesSquare, cls: "from-sky-400 to-indigo-500" },
   { href: "committees", label: "Committees", icon: UsersRound, cls: "from-teal-400 to-emerald-600" },
   { href: "membership", label: "Membership", icon: BadgeCheck, cls: "from-sky-400 to-blue-600" },
   { href: "payments", label: "Payments", icon: Wallet, cls: "from-rose-400 to-pink-500" },
@@ -30,7 +33,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
   const { org, member } = await requireMember(slug);
   const base = `/o/${slug}/app`;
   const today = todayUTC();
-  const [qr, events, invites, category, publicKey] = await Promise.all([
+  const [qr, events, invites, category, publicKey, openPolls] = await Promise.all([
     QRCode.toDataURL(`${org.slug}:${member.membershipCode}`, { margin: 1, width: 160, color: { dark: "#0b1f4d", light: "#ffffff" } }),
     db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 3, include: { registrations: { where: { memberId: member.id } } } }),
     db.meetingInvitee.findMany({
@@ -40,6 +43,9 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
     }),
     member.categoryId ? db.memberCategory.findUnique({ where: { id: member.categoryId } }) : null,
     pushPublicKey(),
+    pollWhere(org.id, member).then((w) =>
+      db.poll.findMany({ where: { ...w, closedAt: null, endDate: { gte: today }, votes: { none: { memberId: member.id } } }, orderBy: { endDate: "asc" }, take: 5, select: { id: true, question: true, endDate: true } }),
+    ),
   ]);
   const valid = member.status === "ACTIVE" && (!member.validTill || member.validTill >= today);
 
@@ -93,6 +99,20 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
             </div>
           </div>
           <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-bold text-white shadow">Respond</span>
+        </Link>
+      )}
+
+      {openPolls.length > 0 && (
+        <Link href={`${base}/polls/${openPolls[0].id}`} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 p-4 text-white shadow-lg shadow-violet-600/25">
+          <span className="glow-orb -right-6 -top-8 h-24 w-24 bg-fuchsia-400/40" />
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 ring-1 ring-inset ring-white/30">
+            <Vote className="h-5 w-5" />
+          </span>
+          <div className="relative min-w-0 flex-1 text-sm">
+            <div className="font-bold">{openPolls.length > 1 ? `${openPolls.length} polls need your vote` : "A poll needs your vote"}</div>
+            <div className="line-clamp-1 text-violet-100">{openPolls[0].question}</div>
+          </div>
+          <span className="relative shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-violet-700 shadow">Vote</span>
         </Link>
       )}
 

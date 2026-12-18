@@ -247,6 +247,7 @@ const STATUS_TONE: Record<string, [PillTone, string]> = {
   COMPLETED: ["green", "Completed"],
   CANCELLED: ["red", "Cancelled"],
   OPEN: ["green", "Open"],
+  LIVE: ["green", "Live"],
   CLOSED: ["slate", "Closed"],
   ACCEPTED: ["green", "Accepted"],
   REJECTED: ["red", "Rejected"],

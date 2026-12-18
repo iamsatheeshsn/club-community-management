@@ -26,3 +26,14 @@ export function resolutionVisible(visibility: string, meetingCommitteeId: number
   // COMMITTEE: members of that committee (or, for General Body meetings, the invitees)
   return meetingCommitteeId ? myCommittees.includes(meetingCommitteeId) : invited;
 }
+
+/** Polls this member can see in the app: published, open or already started, addressed to them. */
+export async function pollWhere(orgId: number, member: { id: number; categoryId: number | null }): Promise<Prisma.PollWhereInput> {
+  const today = todayUTC();
+  const committees = await memberCommitteeIds(member.id);
+  const aud: Prisma.PollWhereInput[] = [{ audienceType: "ALL" }];
+  if (member.categoryId) aud.push({ audienceType: "CATEGORY", audienceRefId: member.categoryId });
+  if (committees.length) aud.push({ audienceType: "COMMITTEE", audienceRefId: { in: committees } });
+  return { orgId, status: "PUBLISHED", startDate: { lte: today }, OR: aud };
+}
+

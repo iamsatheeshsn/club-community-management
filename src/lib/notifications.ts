@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { billingMonths, orgStatus, subscriptionMonthStatus } from "@/lib/domain";
 import { addDays, fmtDate, monthStart, todayUTC } from "@/lib/format";
-import { noticeWhere } from "@/lib/member-data";
+import { noticeWhere, pollWhere } from "@/lib/member-data";
 
 /** One entry in a bell panel. `id` must stay stable while the underlying situation is unchanged. */
 export type NotificationItem = {
@@ -10,7 +10,7 @@ export type NotificationItem = {
   title: string;
   text: string;
   href: string;
-  icon: "payment" | "fees" | "meeting" | "event" | "member" | "notice" | "alert" | "org" | "subscription";
+  icon: "payment" | "fees" | "meeting" | "event" | "member" | "notice" | "alert" | "org" | "subscription" | "poll" | "forum";
   tone: "amber" | "rose" | "blue" | "green" | "violet" | "sky";
   when?: string;
 };
@@ -70,7 +70,7 @@ export async function superNotifications(): Promise<NotificationItem[]> {
 export async function memberNotifications(org: { id: number; slug: string }, member: { id: number; categoryId: number | null }): Promise<NotificationItem[]> {
   const base = `/o/${org.slug}/app`;
   const today = todayUTC();
-  const [notices, invites, dueFees, dueRegs] = await Promise.all([
+  const [notices, invites, dueFees, dueRegs, polls, replies] = await Promise.all([
     db.notice.findMany({ where: { ...(await noticeWhere(org.id, member)), publishDate: { gte: addDays(today, -7), lte: today } }, orderBy: { publishDate: "desc" }, take: 5 }),
     db.meetingInvitee.findMany({
       where: { memberId: member.id, response: null, meeting: { orgId: org.id, status: "SCHEDULED", date: { gte: today }, responseMode: { not: "NONE" } } },
@@ -80,8 +80,17 @@ export async function memberNotifications(org: { id: number; slug: string }, mem
     }),
     db.memberFee.findMany({ where: { memberId: member.id, status: "UNPAID" }, include: { feePlan: true }, take: 3 }),
     db.eventRegistration.findMany({ where: { memberId: member.id, paymentStatus: "UNPAID", event: { toDate: { gte: today } } }, include: { event: true }, take: 3 }),
+    db.poll.findMany({ where: { ...(await pollWhere(org.id, member)), closedAt: null, endDate: { gte: today }, votes: { none: { memberId: member.id } } }, orderBy: { endDate: "asc" }, take: 3 }),
+    db.forumReply.findMany({
+      where: { thread: { orgId: org.id, memberId: member.id }, createdAt: { gte: addDays(today, -7) }, OR: [{ memberId: null }, { memberId: { not: member.id } }] },
+      orderBy: { createdAt: "desc" },
+      include: { thread: { select: { title: true } } },
+      take: 3,
+    }),
   ]);
   const out: NotificationItem[] = [];
+  for (const p of polls) out.push({ id: `poll-${p.id}`, title: "Poll: cast your vote", text: p.question, href: `${base}/polls/${p.id}`, icon: "poll", tone: "violet", when: `Closes ${fmtDate(p.endDate)}` });
+  for (const r of replies) out.push({ id: `reply-${r.id}`, title: `${r.authorName} replied`, text: r.thread.title, href: `${base}/forums/${r.threadId}`, icon: "forum", tone: "sky", when: fmtDate(r.createdAt) });
   for (const i of invites) out.push({ id: `inv-${i.id}`, title: "Meeting invitation", text: `${i.meeting.title}: please respond`, href: `${base}/meetings/${i.meetingId}`, icon: "meeting", tone: "violet", when: fmtDate(i.meeting.date) });
   for (const r of dueRegs) out.push({ id: `reg-${r.id}`, title: "Event payment due", text: r.event.name, href: `${base}/events/${r.eventId}`, icon: "payment", tone: "amber", when: fmtDate(r.event.fromDate) });
   for (const f of dueFees) out.push({ id: `fee-${f.id}`, title: "Membership fee pending", text: f.feePlan.name, href: `${base}/membership`, icon: "fees", tone: "rose" });
