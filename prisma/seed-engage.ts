@@ -19,8 +19,8 @@ type PollDef = {
   turnout?: number;
   /** relative popularity of each option */
   weights?: number[];
-  /** leave the first member (the demo login) without a vote, so the app shows "needs your vote" */
-  skipFirst?: boolean;
+  /** index (by member id, among the voters) of a member left without a vote, e.g. the demo login, so the app shows "needs your vote" */
+  skipMember?: number;
 };
 
 type Post = { by: number | "admin"; text: string; hoursAgo: number; image?: string };
@@ -38,7 +38,7 @@ export const DEMO_ENGAGE: EngageContent = {
       end: 5,
       turnout: 0.6,
       weights: [3, 2, 5, 1],
-      skipFirst: true,
+      skipMember: 0,
     },
     {
       question: "Which new activities should the club add next year?",
@@ -145,14 +145,22 @@ export const GULMOHAR_ENGAGE: EngageContent = {
       options: ["January 2027", "April 2027 (summer holidays)", "May 2027", "December 2027"],
       start: -2,
       end: 12,
+      turnout: 0.7,
+      weights: [2, 6, 3, 2],
+      // GM97-003, the member who can log in, still has to vote
+      skipMember: 2,
     },
     {
       question: "What should we gift our school for the 30th anniversary?",
+      description: "Pick up to two. We will present the most popular gift at the anniversary function.",
       options: ["Library books", "Sports equipment", "Smart classroom projector", "Scholarship fund"],
-      start: 5,
+      start: -1,
       end: 20,
       multiple: true,
       maxChoices: 2,
+      results: "ALWAYS",
+      turnout: 0.55,
+      weights: [3, 4, 5, 4],
     },
   ],
   threads: [
@@ -238,7 +246,7 @@ export async function seedEngagement(db: PrismaClient, orgId: number, content: E
     const votes: { pollId: number; optionId: number; memberId: number; createdAt: Date }[] = [];
     const span = Math.max(1, Math.min(p.end, 0) - p.start);
     pool.forEach((m, i) => {
-      if ((p.skipFirst && i === 0) || ((i * 37) % 100) / 100 >= p.turnout!) return;
+      if (i === p.skipMember || ((i * 37) % 100) / 100 >= p.turnout!) return;
       const first = bag[(i * 7 + 3) % bag.length];
       const picks = new Set([first]);
       if (p.multiple && i % 3 !== 0) picks.add(bag[(i * 11 + 5) % bag.length]);

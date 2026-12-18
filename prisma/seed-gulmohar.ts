@@ -86,7 +86,7 @@ export async function seedGulmohar(db: PrismaClient, opts: { memberPinHash: stri
         membershipCode: m.code,
         name: m.name,
         mobile: `TBD-${m.code}`,
-        status: "PENDING",
+        status: "ACTIVE",
         categoryId: m.category ? cats.get(m.category) : null,
         notes: m.notes,
         photoFileId: await file(m.photo, "members"),
@@ -118,7 +118,8 @@ export async function seedGulmohar(db: PrismaClient, opts: { memberPinHash: stri
   return org.id;
 }
 
-/** Gives the General Secretary a mobile number and PIN so the member app can be tried; everyone else stays Pending. */
+/** Gives the General Secretary a mobile number and PIN so the member app can be tried. Everyone else is Active (so they count
+ *  in polls and reports) but has no mobile number yet, so cannot log in. */
 export async function activateGulmoharMember(db: PrismaClient, orgId: number, pinHash: string) {
   await db.member.update({
     where: { orgId_membershipCode: { orgId, membershipCode: GULMOHAR_LOGIN.code } },
