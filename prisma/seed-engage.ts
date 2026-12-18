@@ -84,11 +84,14 @@ export const DEMO_ENGAGE: EngageContent = {
       text: "This is the place to share ideas, photos and questions with fellow members.\n\nA few simple rules: be kind, stay on topic and no advertising. Admins may remove posts that break these rules.",
       hoursAgo: 24 * 12,
       pinned: true,
-      likes: 14,
+      likes: 26,
       replies: [
         { by: 3, text: "Great idea! Much better than scrolling through the WhatsApp group.", hoursAgo: 24 * 11 },
         { by: 8, text: "Can we share match photos here too?", hoursAgo: 24 * 11 - 5 },
         { by: "admin", text: "Yes, absolutely. You can attach up to four photos to every post.", hoursAgo: 24 * 11 - 6 },
+        { by: 17, text: "Thank you for setting this up. Will the notices still come on the app?", hoursAgo: 24 * 10 },
+        { by: "admin", text: "Yes, notices stay where they are. This board is for conversations between members.", hoursAgo: 24 * 10 - 2 },
+        { by: 21, text: "Nice and simple to use, even for those of us who aren't great with phones 👍", hoursAgo: 24 * 7 },
       ],
     },
     {
@@ -96,12 +99,16 @@ export const DEMO_ENGAGE: EngageContent = {
       title: "Anyone up for a morning run this Sunday?",
       text: "Planning a 5 km run around the lake, starting 6:00 am from the club gate. All paces welcome!",
       hoursAgo: 30,
-      likes: 9,
+      likes: 18,
       replies: [
         { by: 5, text: "Count me in 🏃", hoursAgo: 28 },
         { by: 11, text: "I'll join, but I may walk the last kilometre 😄", hoursAgo: 20 },
+        { by: 19, text: "Can we start at 6:15 instead? The buses from Market Road only come at 5:50.", hoursAgo: 16 },
+        { by: 2, text: "Sure, let's make it 6:15 at the club gate.", hoursAgo: 15 },
         { by: 0, text: "See you there. I'll bring some water bottles.", hoursAgo: 6 },
         { by: 14, text: "Is it okay to bring my 12-year-old son?", hoursAgo: 3 },
+        { by: 2, text: "Of course! Kids are very welcome. We'll keep a relaxed pace for the first lap.", hoursAgo: 2 },
+        { by: 23, text: "I'll bring the first-aid kit from the club office, just in case.", hoursAgo: 1 },
       ],
     },
     {
@@ -109,13 +116,16 @@ export const DEMO_ENGAGE: EngageContent = {
       title: "Ideas for the annual day cultural programme",
       text: "The cultural committee is collecting ideas. Skits, music, a quiz, a family talent show… what would you like to see this year?",
       hoursAgo: 24 * 4,
-      likes: 11,
+      likes: 21,
       replies: [
         { by: 12, text: "A family quiz would be fun, with mixed teams of kids and parents.", hoursAgo: 24 * 4 - 3 },
         { by: 9, text: "Please keep a slot for the veterans' music band!", hoursAgo: 24 * 3 },
         { by: 15, text: "+1 for the talent show. Last year's dance by the juniors was the highlight.", hoursAgo: 24 * 2 },
         { by: 1, text: "Could we do a short photo slideshow of the year's events at the start?", hoursAgo: 26 },
+        { by: 25, text: "A short drama by the seniors would be lovely. Happy to help with the script.", hoursAgo: 22 },
         { by: "admin", text: "Noted, everyone. The committee meets on Friday and will share a draft programme here.", hoursAgo: 10 },
+        { by: 6, text: "Thanks for all the ideas! Volunteers for the quiz, please reply here so we can plan the rounds.", hoursAgo: 7 },
+        { by: 12, text: "I'll volunteer for the quiz 🙋", hoursAgo: 5 },
       ],
     },
     {
@@ -123,8 +133,12 @@ export const DEMO_ENGAGE: EngageContent = {
       title: "Lost: blue water bottle near court 2",
       text: "Left a blue steel bottle with my name sticker near court 2 on Tuesday evening. Has anyone seen it?",
       hoursAgo: 24 * 2,
-      likes: 2,
-      replies: [{ by: "admin", text: "It's with the caretaker at the club office. You can collect it any evening.", hoursAgo: 24 * 2 - 4 }],
+      likes: 7,
+      replies: [
+        { by: 4, text: "I saw a blue bottle on the bench near the scoreboard yesterday.", hoursAgo: 24 * 2 - 2 },
+        { by: "admin", text: "It's with the caretaker at the club office. You can collect it any evening.", hoursAgo: 24 * 2 - 4 },
+        { by: 10, text: "Got it back. Thank you both! 🙏", hoursAgo: 24 },
+      ],
     },
     {
       by: "admin",
@@ -132,7 +146,11 @@ export const DEMO_ENGAGE: EngageContent = {
       text: "The main ground will be closed on Saturday and Sunday for re-turfing. The indoor courts stay open as usual.",
       hoursAgo: 24 * 6,
       locked: true,
-      likes: 5,
+      likes: 13,
+      replies: [
+        { by: 7, text: "Will the Sunday coaching batch move to the indoor court?", hoursAgo: 24 * 6 - 3 },
+        { by: "admin", text: "Yes, the coaches will run both batches indoors on Sunday at the usual time. Closing this thread now.", hoursAgo: 24 * 6 - 4 },
+      ],
     },
   ],
 };
@@ -284,7 +302,12 @@ export async function seedEngagement(db: PrismaClient, orgId: number, content: E
         data: { threadId: thread.id, body: r.text, ...author(r.by), imageFileId: r.image && opts.image ? await opts.image(r.image) : null, createdAt: hoursAgo(r.hoursAgo) },
       });
     }
-    const likers = members.filter((_, i) => (i * 5 + t.title.length) % members.length < (t.likes ?? 0)).slice(0, t.likes ?? 0);
+    // a fixed but well-mixed set of members (101 is prime, so every member gets a different rank)
+    const likers = members
+      .map((m, i) => ({ m, rank: (i * 37 + t.title.length * 11) % 101 }))
+      .sort((a, b) => a.rank - b.rank)
+      .slice(0, t.likes ?? 0)
+      .map((x) => x.m);
     if (likers.length) await db.forumLike.createMany({ data: likers.map((m) => ({ threadId: thread.id, memberId: m.id, createdAt: hoursAgo(t.hoursAgo / 2) })) });
   }
 }
