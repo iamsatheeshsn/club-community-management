@@ -15,7 +15,7 @@ export const metadata = { title: "Notices" };
 export default async function NoticesPage({ params, searchParams }: PageProps<"/o/[slug]/admin/notices">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "notices");
   const base = `/o/${slug}/admin/notices`;
   const today = todayUTC();
   const search = sp(q, "q") ?? "";
@@ -55,7 +55,7 @@ export default async function NoticesPage({ params, searchParams }: PageProps<"/
         title="Notices & Announcements"
         subtitle="Create, manage and publish notices for members."
         actions={
-          can("notices:write") && (
+          can("notices:create") && (
             <LinkButton href={`${base}/new`}>
               <Plus className="h-4 w-4" /> Create Notice
             </LinkButton>
@@ -124,35 +124,39 @@ export default async function NoticesPage({ params, searchParams }: PageProps<"/
                         <StatusPill status={st} />
                       </Td>
                       <Td>
-                        {can("notices:write") && (
+                        {(can("notices:edit") || can("notices:create") || can("notices:delete")) && (
                           <div className="flex justify-end gap-0.5">
-                            {n.status === "DRAFT" && (
+                            {can("notices:edit") && n.status === "DRAFT" && (
                               <InlineAction action={act} hidden={{ id: n.id, op: "publish" }} confirm="Publish this notice to members now?">
                                 <button className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50" title="Publish">
                                   <Send className="h-4 w-4" />
                                 </button>
                               </InlineAction>
                             )}
-                            <Link href={`${base}/${n.id}/edit`} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" title="Edit">
-                              <Pencil className="h-4 w-4" />
-                            </Link>
-                            <InlineAction action={act} hidden={{ id: n.id, op: "duplicate" }} confirm={`Create a draft copy of “${n.title}”?`}>
+                            {can("notices:edit") && (
+                              <Link href={`${base}/${n.id}/edit`} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" title="Edit">
+                                <Pencil className="h-4 w-4" />
+                              </Link>
+                            )}
+                            {can("notices:create") && <InlineAction action={act} hidden={{ id: n.id, op: "duplicate" }} confirm={`Create a draft copy of “${n.title}”?`}>
                               <button className="rounded-lg p-2 text-muted hover:bg-slate-100" title="Duplicate as draft">
                                 <Copy className="h-4 w-4" />
                               </button>
-                            </InlineAction>
-                            {n.status === "PUBLISHED" && (
+                            </InlineAction>}
+                            {can("notices:edit") && n.status === "PUBLISHED" && (
                               <InlineAction action={act} hidden={{ id: n.id, op: "archive" }} confirm="Archive this notice? Members will no longer see it.">
                                 <button className="rounded-lg p-2 text-muted hover:bg-slate-100" title="Archive">
                                   <Archive className="h-4 w-4" />
                                 </button>
                               </InlineAction>
                             )}
-                            <InlineAction action={act} hidden={{ id: n.id, op: "delete" }} confirm="Delete this notice and its attachments permanently?">
-                              <button className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="Delete">
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </InlineAction>
+                            {can("notices:delete") && (
+                              <InlineAction action={act} hidden={{ id: n.id, op: "delete" }} confirm="Delete this notice and its attachments permanently?">
+                                <button className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="Delete">
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </InlineAction>
+                            )}
                           </div>
                         )}
                       </Td>

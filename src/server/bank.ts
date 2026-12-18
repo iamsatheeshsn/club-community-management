@@ -27,7 +27,7 @@ function refresh(slug: string) {
 
 /** Uploads a bank reconciliation statement. The latest upload becomes "Total in Bank" on the Finance page. */
 export async function uploadBankReconciliation(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "finance:write");
+  const { org, user } = await requireOrgAdmin(slug, "bank:create");
   const p = schema.safeParse(formObject(fd));
   const file = fd.get("statement");
   if (!p.success || !isFile(file)) {
@@ -54,7 +54,7 @@ export async function uploadBankReconciliation(slug: string, _: ActionResult, fd
 }
 
 export async function deleteBankReconciliation(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "finance:write");
+  const { org } = await requireOrgAdmin(slug, "bank:delete");
   const r = await db.bankReconciliation.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!r) return;
   await db.bankReconciliation.delete({ where: { id: r.id } });

@@ -9,7 +9,7 @@ import { Avatar, Card, CardHeader, DL, Field, Input, LinkButton, PageHeader, Pil
 import { db } from "@/lib/db";
 import { billingMonths, orgStatus, subscriptionMonthStatus } from "@/lib/domain";
 import { fmtDate, fmtMonth, inr, todayUTC } from "@/lib/format";
-import { ROLE_LABELS, type OrgRoleName } from "@/lib/permissions";
+import { normalizePermissions, permissionSummary } from "@/lib/permissions";
 import { fileUrl } from "@/lib/storage";
 import { resetOrgUserPassword } from "@/server/super";
 
@@ -83,7 +83,7 @@ export default async function OrgDetailPage({ params, searchParams }: PageProps<
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">{u.name}</p>
                     <p className="text-xs text-muted">
-                      @{u.username} · {ROLE_LABELS[u.role as OrgRoleName]}
+                      @{u.username} · {permissionSummary(normalizePermissions(u.permissions))}
                     </p>
                     {!u.isActive && <Pill tone="red">Disabled</Pill>}
                   </div>

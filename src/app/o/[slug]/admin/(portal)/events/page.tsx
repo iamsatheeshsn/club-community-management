@@ -15,7 +15,7 @@ export const metadata = { title: "Events" };
 export default async function EventsPage({ params, searchParams }: PageProps<"/o/[slug]/admin/events">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "events");
   const base = `/o/${slug}/admin/events`;
   const today = todayUTC();
   const when = sp(q, "when");
@@ -28,12 +28,12 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
   const { page, size, skip, take } = pageOf(q, 10);
   const [total, events, upcoming, allCount, regCount, collected, pending] = await Promise.all([
     db.event.count({ where }),
-    db.event.findMany({ where, orderBy: { fromDate: "desc" }, skip, take, include: { registrations: { select: { paymentStatus: true } } } }),
+    db.event.findMany({ where, orderBy: { fromDate: "desc" }, skip, take, include: { registrations: { select: { paymentStatus: true, referenceNo: true } } } }),
     db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 4, include: { _count: { select: { registrations: true } } } }),
     db.event.count({ where: { orgId: org.id } }),
     db.eventRegistration.count({ where: { orgId: org.id } }),
     db.transaction.aggregate({ where: { orgId: org.id, source: "EVENT" }, _sum: { amount: true } }),
-    db.eventRegistration.count({ where: { orgId: org.id, paymentStatus: "PENDING_VERIFICATION" } }),
+    db.eventRegistration.count({ where: { orgId: org.id, paymentStatus: "UNPAID", referenceNo: { not: null } } }),
   ]);
   const featured = upcoming[0];
 
@@ -43,7 +43,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
         title="Events"
         subtitle="Plan events, manage registrations and payments."
         actions={
-          can("events:write") && (
+          can("events:create") && (
             <LinkButton href={`${base}/new`}>
               <Plus className="h-4 w-4" /> Create Event
             </LinkButton>
@@ -73,7 +73,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={CalendarRange} tone="blue" label="Total Events" value={allCount} />
         <MiniStat icon={CalendarDays} tone="green" label="Upcoming" value={upcoming.length} />
-        <MiniStat icon={Ticket} tone="violet" label="Registrations" value={regCount} sub={pending ? `${pending} payments to verify` : undefined} />
+        <MiniStat icon={Ticket} tone="violet" label="Registrations" value={regCount} sub={pending ? `${pending} payment screenshot${pending === 1 ? "" : "s"} to check` : undefined} />
         <MiniStat icon={IndianRupee} tone="amber" label="Collected" value={inr(collected._sum.amount)} />
       </div>
       <Card>
@@ -99,7 +99,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
                 {events.map((e) => {
                   const ph = eventPhase(e, today);
                   const paid = e.registrations.filter((r) => r.paymentStatus === "PAID").length;
-                  const verify = e.registrations.filter((r) => r.paymentStatus === "PENDING_VERIFICATION").length;
+                  const verify = e.registrations.filter((r) => r.paymentStatus === "UNPAID" && r.referenceNo).length;
                   return (
                     <tr key={e.id} className="hover:bg-slate-50/60">
                       <Td>
@@ -129,7 +129,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
                         {toNum(e.amount) > 0 && <span className="text-xs text-muted"> ({paid} paid)</span>}
                         {verify > 0 && (
                           <Pill tone="amber" className="ml-2">
-                            {verify} to verify
+                            {verify} to check
                           </Pill>
                         )}
                       </Td>

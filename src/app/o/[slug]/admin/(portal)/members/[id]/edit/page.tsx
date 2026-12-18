@@ -11,7 +11,7 @@ export const metadata = { title: "Edit Member" };
 
 export default async function EditMemberPage({ params }: PageProps<"/o/[slug]/admin/members/[id]/edit">) {
   const { slug, id } = await params;
-  const { org } = await requireOrgAdmin(slug, "members:write");
+  const { org, can } = await requireOrgAdmin(slug, "members:edit", "page");
   const m = await db.member.findFirst({ where: { id: Number(id) || 0, orgId: org.id } });
   if (!m) notFound();
   const categories = await db.memberCategory.findMany({ where: { orgId: org.id }, orderBy: { name: "asc" } });
@@ -28,7 +28,9 @@ export default async function EditMemberPage({ params }: PageProps<"/o/[slug]/ad
   return (
     <>
       <PageHeader title="Edit Member" subtitle={`${m.name} · ${m.membershipCode}`} back={{ href: `/o/${slug}/admin/members/${m.id}`, label: m.name }} />
-      <MemberForm action={saveMember.bind(null, slug, m.id)} categories={categories} isNew={false} cancelHref={`/o/${slug}/admin/members/${m.id}`} values={values} />
+      <MemberForm action={saveMember.bind(null, slug, m.id)} categories={categories}
+        slug={slug}
+        canAddCategory={can("masterdata:create")} isNew={false} cancelHref={`/o/${slug}/admin/members/${m.id}`} values={values} />
     </>
   );
 }

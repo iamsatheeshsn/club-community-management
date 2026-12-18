@@ -21,16 +21,6 @@ export const PAY_MODES = [
   { value: "BANK", label: "Bank Transfer" },
   { value: "CHEQUE", label: "Cheque" },
 ] as const;
-export const DESIGNATIONS = [
-  "Chairman",
-  "President",
-  "Vice President",
-  "Secretary",
-  "Joint Secretary",
-  "Treasurer",
-  "Convener",
-  "Member",
-];
 
 export const DEFAULT_INCOME_CATEGORIES = [
   "Membership Fee",
@@ -56,4 +46,22 @@ export const DEFAULT_EXPENSE_CATEGORIES = [
 
 export function payModeLabel(m: string | null | undefined) {
   return PAY_MODES.find((p) => p.value === m)?.label ?? "—";
+}
+
+/** Committee designations every organization starts with (Settings › Master Data can add or remove them). */
+export const DEFAULT_DESIGNATIONS = ["President", "Chairman", "Vice President", "Secretary", "Joint Secretary", "Treasurer", "Committee Member"];
+
+/** Rows that start an organization's designation list: the defaults, then any other designation its committees
+ *  already use (case-insensitive, so the unique name index never trips). */
+export function designationRows(orgId: number, used: string[]) {
+  const seen = new Set(DEFAULT_DESIGNATIONS.map((d) => d.toLowerCase()));
+  const extra: string[] = [];
+  for (const raw of used) {
+    const name = raw.trim().slice(0, 60);
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      extra.push(name);
+    }
+  }
+  return [...DEFAULT_DESIGNATIONS.map((name, i) => ({ orgId, name, sortOrder: (i + 1) * 10 })), ...extra.map((name) => ({ orgId, name, sortOrder: 100 }))];
 }

@@ -77,7 +77,7 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
                 <div className="mt-3 flex items-center justify-between">
                   <span className="text-xs text-muted">{e._count.registrations} registered</span>
                   {reg ? (
-                    <Pill tone={reg.paymentStatus === "PAID" ? "green" : "amber"}>{reg.paymentStatus === "PAID" ? "Registered ✓" : reg.paymentStatus === "PENDING_VERIFICATION" ? "Payment verifying" : "Payment due"}</Pill>
+                    <Pill tone={reg.paymentStatus === "PAID" ? "green" : "amber"}>{reg.paymentStatus === "PAID" ? "Registered ✓" : "Not Paid"}</Pill>
                   ) : ph === "OPEN" ? (
                     <span className="rounded-full bg-emerald-500 px-4 py-1.5 text-xs font-bold text-white">Register</span>
                   ) : (

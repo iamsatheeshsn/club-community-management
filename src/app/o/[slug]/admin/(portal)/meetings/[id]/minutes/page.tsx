@@ -11,7 +11,7 @@ export const metadata = { title: "Agendas & Resolutions" };
 
 export default async function Page({ params }: PageProps<"/o/[slug]/admin/meetings/[id]/minutes">) {
   const { slug, id } = await params;
-  const { org } = await requireOrgAdmin(slug, "meetings:write");
+  const { org } = await requireOrgAdmin(slug, "meetings:edit", "page");
   const m = await db.meeting.findFirst({
     where: { id: Number(id) || 0, orgId: org.id },
     include: { committee: true, agendas: { orderBy: { seq: "asc" } }, invitees: { include: { member: true }, orderBy: { member: { name: "asc" } } } },

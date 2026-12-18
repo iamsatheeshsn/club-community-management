@@ -23,7 +23,7 @@ function refresh(slug: string) {
 const planSchema = z.object({ name: zReq("Plan name", 120), periodStart: zDate("Period start"), periodEnd: zDate("Period end"), amount: money });
 
 export async function saveFeePlan(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org } = await requireOrgAdmin(slug, "fees:write");
+  const { org } = await requireOrgAdmin(slug, id ? "fees:edit" : "fees:create");
   const p = planSchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const start = parseDateInput(p.data.periodStart)!;
@@ -36,7 +36,7 @@ export async function saveFeePlan(slug: string, id: number | null, _: ActionResu
       if (!plan) return { error: "Plan not found." };
       await db.feePlan.update({ where: { id }, data });
       // keep the amount of unpaid dues in sync with the plan
-      await db.memberFee.updateMany({ where: { feePlanId: id, orgId: org.id, status: "PENDING" }, data: { amount: p.data.amount } });
+      await db.memberFee.updateMany({ where: { feePlanId: id, orgId: org.id, status: "UNPAID" }, data: { amount: p.data.amount } });
     } else {
       await db.feePlan.create({ data: { ...data, orgId: org.id } });
     }
@@ -48,7 +48,7 @@ export async function saveFeePlan(slug: string, id: number | null, _: ActionResu
 }
 
 export async function assignFeePlan(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "fees:write");
+  const { org } = await requireOrgAdmin(slug, "fees:create");
   const plan = await db.feePlan.findFirst({ where: { id: Number(fd.get("planId")), orgId: org.id } });
   if (!plan) return;
   const members = await db.member.findMany({ where: { orgId: org.id, status: "ACTIVE", fees: { none: { feePlanId: plan.id } } }, select: { id: true } });
@@ -70,7 +70,7 @@ export async function assignFeePlan(slug: string, fd: FormData) {
 const paySchema = z.object({ paidOn: zDate("Payment date"), mode: z.enum(MODES, { error: "Select a mode" }), reference: zOpt(100) });
 
 export async function recordFeePayment(slug: string, feeId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "fees:write");
+  const { org, user } = await requireOrgAdmin(slug, "fees:edit");
   const p = paySchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const fee = await db.memberFee.findFirst({ where: { id: feeId, orgId: org.id }, include: { member: true, feePlan: true } });
@@ -101,17 +101,17 @@ export async function recordFeePayment(slug: string, feeId: number, _: ActionRes
 }
 
 export async function undoFeePayment(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "fees:write");
+  const { org } = await requireOrgAdmin(slug, "fees:edit");
   const fee = await db.memberFee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!fee || fee.status !== "PAID") return;
   await removeTransaction(org.id, fee.transactionId);
-  await db.memberFee.update({ where: { id: fee.id }, data: { status: "PENDING", paidOn: null, mode: null, reference: null, transactionId: null } });
+  await db.memberFee.update({ where: { id: fee.id }, data: { status: "UNPAID", paidOn: null, mode: null, reference: null, transactionId: null } });
   refresh(slug);
   await flash("Payment undone.");
 }
 
 export async function removeMemberFee(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "fees:write");
+  const { org } = await requireOrgAdmin(slug, "fees:delete");
   const fee = await db.memberFee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!fee || fee.status === "PAID") return;
   await db.memberFee.delete({ where: { id: fee.id } });
@@ -127,13 +127,13 @@ const contribSchema = z.object({
   purpose: zOpt(160),
   amount: money,
   date: zDate("Date"),
-  status: z.enum(["PENDING", "PAID"]),
+  status: z.enum(["UNPAID", "PAID"]),
   mode: z.enum(MODES).optional().or(z.literal("").transform(() => undefined)),
   reference: zOpt(100),
 });
 
 export async function saveContribution(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "fees:write");
+  const { org, user } = await requireOrgAdmin(slug, "fees:create");
   const p = contribSchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const v = p.data;
@@ -169,7 +169,7 @@ export async function saveContribution(slug: string, _: ActionResult, fd: FormDa
 }
 
 export async function markContributionPaid(slug: string, id: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "fees:write");
+  const { org, user } = await requireOrgAdmin(slug, "fees:edit");
   const p = paySchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const c = await db.contribution.findFirst({ where: { id, orgId: org.id }, include: { member: true } });
@@ -198,7 +198,7 @@ export async function markContributionPaid(slug: string, id: number, _: ActionRe
 }
 
 export async function deleteContribution(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "fees:write");
+  const { org } = await requireOrgAdmin(slug, "fees:delete");
   const c = await db.contribution.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!c) return;
   await removeTransaction(org.id, c.transactionId);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { accountForMode, billingMonths, computeLedger, eventPhase, fyFromKey, fyRange, orgAccessAllowed, orgStatus, subscriptionMonthStatus, upiLink } from "@/lib/domain";
-import { can } from "@/lib/permissions";
+import { can, normalizePermissions, permissionSummary } from "@/lib/permissions";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -84,12 +84,32 @@ describe("events", () => {
 });
 
 describe("permissions", () => {
-  it("maps roles to capabilities", () => {
-    expect(can("ORG_ADMIN", "users:write")).toBe(true);
-    expect(can("TREASURER", "finance:write")).toBe(true);
-    expect(can("TREASURER", "notices:write")).toBe(false);
-    expect(can("SECRETARY", "meetings:write")).toBe(true);
-    expect(can("SECRETARY", "finance:write")).toBe(false);
-    expect(can("VIEWER", "members:write")).toBe(false);
+  it("gives full access to administrators (null set)", () => {
+    expect(can(null, "users:delete")).toBe(true);
+    expect(can(null, "finance:create")).toBe(true);
+  });
+
+  it("checks each feature and action separately", () => {
+    const p = normalizePermissions({ finance: ["view", "create"], notices: ["view"] });
+    expect(can(p, "finance:create")).toBe(true);
+    expect(can(p, "finance:delete")).toBe(false);
+    expect(can(p, "notices:view")).toBe(true);
+    expect(can(p, "notices:edit")).toBe(false);
+    expect(can(p, "members:view")).toBe(false);
+  });
+
+  it("adds view to create / edit / delete and drops unknown entries", () => {
+    const p = normalizePermissions({ members: ["edit"], reports: ["view", "delete"], bogus: ["view"], events: "view" });
+    expect(p).toEqual({ members: ["view", "edit"], reports: ["view"] });
+    expect(normalizePermissions("nonsense")).toEqual({});
+    expect(normalizePermissions(null)).toBeNull();
+  });
+
+  it("summarises access for the users list", () => {
+    expect(permissionSummary(null)).toBe("Full access");
+    expect(permissionSummary({})).toBe("No access");
+    expect(permissionSummary({ members: ["view"], fees: ["view"] })).toBe("View only · 2 features");
+    expect(permissionSummary({ members: ["view", "edit"], fees: ["view"] })).toBe("Manages Members · 1 view-only");
+    expect(permissionSummary({ members: ["view", "edit"], fees: ["view", "create"], events: ["view", "delete"] })).toBe("Manages Members, Membership Fees +1");
   });
 });

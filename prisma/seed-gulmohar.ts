@@ -196,7 +196,8 @@ export async function addGulmoharMeetings(db: PrismaClient, orgId: number) {
   });
 }
 
-type Pay = "PAID" | "PENDING_VERIFICATION" | "UNPAID";
+/** SENT = the member sent a UPI reference that the treasurer hasn't checked yet: still Not Paid (UNPAID). */
+type Pay = "PAID" | "SENT" | "UNPAID";
 const EVENTS = [
   { code: "ONAM26", name: "Onam Celebration 2026", eventType: "Cultural", venue: "Govt. VHSS Vellanad", from: "2026-08-30", to: "2026-08-30", regStart: "2026-08-01", regEnd: "2026-08-25", amount: 400, regs: 22, stride: 3, offset: 0,
     description: "ഓണാഘോഷം 2026 — Onam sadya, pookkalam and games for batch members and their families." },
@@ -208,7 +209,7 @@ const EVENTS = [
     description: "പത്താം വാർഷികാഘോഷം — ten years since our first reunion. Cultural programmes, felicitations and lunch." },
 ];
 
-/** Registrations for Ente Vidyalayam Season 10 plus four more events (one past, three upcoming) with paid, pending and unpaid
+/** Registrations for Ente Vidyalayam Season 10 plus four more events (one past, three upcoming) with paid and not-paid
  *  registrations; paid ones post an "Event Collection" receipt like the app does. The member who can sign in (GM97-003) is
  *  registered for some events and left free to register for the Ponmudi trip. */
 export async function addGulmoharEvents(db: PrismaClient, orgId: number) {
@@ -234,8 +235,9 @@ export async function addGulmoharEvents(db: PrismaClient, orgId: number) {
       const day = dayOf(i);
       const at = new Date(day.getTime() + (240 + ((i * 7) % 12) * 60 + ((i * 13) % 60)) * 60000); // 9:30 am – 9:30 pm IST
       const free = ev.amount === 0;
-      const status: Pay = free ? "PAID" : statusOf(i, k);
-      const mode = free || status === "UNPAID" ? null : i % 3 === 0 ? "CASH" : "GPAY";
+      const pay: Pay = free ? "PAID" : statusOf(i, k);
+      const status = pay === "PAID" ? "PAID" : "UNPAID";
+      const mode = free || pay === "UNPAID" ? null : pay === "SENT" || i % 3 !== 0 ? "GPAY" : "CASH";
       const ref = mode === "GPAY" ? String(612400000000 + (ev.id * 7919 + i * 104729) % 99999999) : null;
       const reg = await db.eventRegistration.create({
         data: { orgId, eventId: ev.id, memberId: m.id, registeredAt: at, paymentStatus: status, mode, referenceNo: ref, paidAt: status === "PAID" && !free ? at : null, verifiedBy: status === "PAID" && !free ? "Gulmohar Admin" : null },
@@ -273,7 +275,7 @@ export async function addGulmoharEvents(db: PrismaClient, orgId: number) {
       { id: ev.id, name: e.name, amount: e.amount },
       idx,
       (i) => new Date(start + ((i * 3) % (span + 1)) * 86400000),
-      (i, k) => (past ? "PAID" : k === me ? (e.code === "AN10" ? "UNPAID" : "PAID") : i % 5 === 3 ? "UNPAID" : i % 6 === 4 ? "PENDING_VERIFICATION" : "PAID"),
+      (i, k) => (past ? "PAID" : k === me ? (e.code === "AN10" ? "UNPAID" : "PAID") : i % 5 === 3 ? "UNPAID" : i % 6 === 4 ? "SENT" : "PAID"),
     );
   }
 }
@@ -305,7 +307,7 @@ export async function addGulmoharFees(db: PrismaClient, orgId: number) {
     const mode = modeOf(i);
     const reference = due ? null : refOf(mode, i);
     const fee = await db.memberFee.create({
-      data: { orgId, memberId: m.id, feePlanId: plan.id, amount: 600, status: due ? "PENDING" : "PAID", paidOn: due ? null : paidOn, mode: due ? null : mode, reference },
+      data: { orgId, memberId: m.id, feePlanId: plan.id, amount: 600, status: due ? "UNPAID" : "PAID", paidOn: due ? null : paidOn, mode: due ? null : mode, reference },
     });
     if (!due) {
       const t = await receipt(paidOn, feeCat, m, 600, mode, `${plan.name}${reference ? ` · Ref ${reference}` : ""}`, "MEMBERSHIP_FEE", fee.id);
@@ -338,7 +340,7 @@ export async function addGulmoharFees(db: PrismaClient, orgId: number) {
     const date = new Date(Math.min(d(day).getTime(), today.getTime()));
     const mode = modeOf(i + 1);
     const c = await db.contribution.create({
-      data: { orgId, memberId: m.id, title, purpose, amount, date, status: paid ? "PAID" : "PENDING", mode: paid ? mode : null, reference: paid ? refOf(mode, i + 40) : null },
+      data: { orgId, memberId: m.id, title, purpose, amount, date, status: paid ? "PAID" : "UNPAID", mode: paid ? mode : null, reference: paid ? refOf(mode, i + 40) : null },
     });
     if (paid) {
       const t = await receipt(date, contribCat, m, amount, mode, `${title} – ${purpose}`, "CONTRIBUTION", c.id);

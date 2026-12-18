@@ -20,7 +20,7 @@ export const metadata = { title: "Event" };
 export default async function EventView({ params, searchParams }: PageProps<"/o/[slug]/admin/events/[id]">) {
   const { slug, id } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "events");
   const e = await db.event.findFirst({ where: { id: Number(id) || 0, orgId: org.id } });
   if (!e) notFound();
   const base = `/o/${slug}/admin/events/${e.id}`;
@@ -30,7 +30,8 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
   const search = sp(q, "q") ?? "";
   const where: Prisma.EventRegistrationWhereInput = {
     eventId: e.id,
-    paymentStatus: status ? (status as "PAID") : undefined,
+    // "PROOF" = not paid yet, but the member sent a UPI reference / screenshot to check
+    ...(status === "PROOF" ? { paymentStatus: "UNPAID", referenceNo: { not: null } } : status === "PAID" || status === "UNPAID" ? { paymentStatus: status } : {}),
     ...(search ? { member: { OR: [{ name: { contains: search } }, { membershipCode: { contains: search } }, { mobile: { contains: search } }] } } : {}),
   };
   const { page, size, skip, take } = pageOf(q, 15);
@@ -38,15 +39,19 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
     db.eventRegistration.count({ where }),
     db.eventRegistration.findMany({ where, include: { member: true }, orderBy: [{ registeredAt: "desc" }], skip, take }),
     db.eventRegistration.groupBy({ by: ["paymentStatus"], where: { eventId: e.id }, _count: true }),
-    can("events:payments")
+    can("registrations:create")
       ? db.member.findMany({ where: { orgId: org.id, status: "ACTIVE", registrations: { none: { eventId: e.id } } }, orderBy: { name: "asc" }, select: { id: true, name: true, membershipCode: true } })
       : [],
   ]);
   const g = (s: string) => groups.find((x) => x.paymentStatus === s)?._count ?? 0;
-  const regTotal = g("PAID") + g("UNPAID") + g("PENDING_VERIFICATION");
+  const regTotal = g("PAID") + g("UNPAID");
+  const toCheck = free ? 0 : await db.eventRegistration.count({ where: { eventId: e.id, paymentStatus: "UNPAID", referenceNo: { not: null } } });
   const phase = eventPhase(e, today);
-  const pay = can("events:payments");
-  const write = can("events:write");
+  const regAdd = can("registrations:create");
+  const regEdit = can("registrations:edit");
+  const regDelete = can("registrations:delete");
+  const evEdit = can("events:edit");
+  const evDelete = can("events:delete");
 
   return (
     <>
@@ -56,10 +61,12 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
         back={{ href: `/o/${slug}/admin/events`, label: "Events" }}
         actions={
           <div className="flex flex-wrap gap-2">
-            <a href={`/api/export/registrations?org=${slug}&event=${e.id}`} className={buttonClass("outline")}>
-              <Download className="h-4 w-4" /> Export
+{can("registrations:view") && (
+            <a href={`/api/reports/events?${new URLSearchParams({ org: slug, event: String(e.id), ...(status ? { status } : {}), ...(search ? { q: search } : {}) })}`} className={buttonClass("outline")}>
+              <Download className="h-4 w-4" /> Download PDF
             </a>
-            {write && (
+            )}
+            {evEdit && (
               <>
                 <InlineAction action={toggleEventRegistration.bind(null, slug)} hidden={{ id: e.id }} btn={buttonClass("outline")} confirm={e.regOpen ? "Close registration for this event? Members will no longer be able to register." : "Open registration for this event so members can register?"}>
                   {e.regOpen ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />} {e.regOpen ? "Close Registration" : "Open Registration"}
@@ -69,7 +76,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                 </LinkButton>
               </>
             )}
-            {pay && (
+            {regAdd && (
               <Modal title="Register Member" trigger={<><UserPlus className="h-4 w-4" /> Register Member</>}>
                 <RegisterMemberForm action={adminRegister.bind(null, slug, e.id)} members={members.map((m) => ({ id: m.id, label: `${m.name} (${m.membershipCode})` }))} free={free} />
               </Modal>
@@ -103,9 +110,9 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
         <div className="grid grid-cols-2 content-start gap-3">
           <MiniStat icon={Users} tone="blue" label="Registered" value={regTotal} />
           <MiniStat icon={CheckCircle2} tone="green" label="Paid" value={g("PAID")} />
-          <MiniStat icon={Clock} tone="amber" label="To Verify" value={g("PENDING_VERIFICATION")} />
+          <MiniStat icon={Clock} tone="rose" label="Not Paid" value={g("UNPAID")} sub={toCheck ? `${toCheck} screenshot${toCheck === 1 ? "" : "s"} to check` : undefined} />
           <MiniStat icon={IndianRupee} tone="violet" label="Collected" value={inr(toNum(e.amount) * g("PAID"))} />
-          {write && (
+          {evDelete && (
             <Card className="col-span-2 p-4">
               <InlineAction action={deleteEvent.bind(null, slug)} hidden={{ id: e.id }} confirm="Delete this event, its registrations and linked ledger income?" btn="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:underline">
                 <Trash2 className="h-4 w-4" /> Delete event
@@ -115,7 +122,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
         </div>
       </div>
 
-      <Card>
+      {can("registrations:view") && <Card>
         <div className="px-4 pt-4">
           <h2 className="text-base font-bold">Registrations</h2>
         </div>
@@ -128,8 +135,8 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
               options={[
                 { value: "", label: "All" },
                 { value: "PAID", label: "Paid" },
-                { value: "PENDING_VERIFICATION", label: "Pending verification" },
-                { value: "UNPAID", label: "Not paid" },
+                { value: "UNPAID", label: "Not Paid" },
+                { value: "PROOF", label: "Not Paid · screenshot sent" },
               ]}
             />
           )}
@@ -162,7 +169,8 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                   <Td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(r.registeredAt)}</Td>
                   {!free && (
                     <Td>
-                      <StatusPill status={r.paymentStatus} label={r.paymentStatus === "PENDING_VERIFICATION" ? "Pending verification" : undefined} />
+                      <StatusPill status={r.paymentStatus} />
+                      {r.paymentStatus === "UNPAID" && r.referenceNo && <span className="mt-1 block text-[11px] font-semibold text-amber-700">{r.proofFileId ? "Screenshot sent" : "Payment details sent"} – check</span>}
                     </Td>
                   )}
                   {!free && (
@@ -178,31 +186,33 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                     </Td>
                   )}
                   <Td>
-                    {pay && (
+                    {(regEdit || regDelete) && (
                       <div className="flex justify-end gap-1">
-                        {!free && r.paymentStatus === "PENDING_VERIFICATION" && (
+                        {regEdit && !free && r.paymentStatus === "UNPAID" && r.referenceNo && (
                           <>
                             <InlineAction action={verifyEventPayment.bind(null, slug)} hidden={{ id: r.id }} confirm={`Confirm ${inr(e.amount)} received with reference ${r.referenceNo ?? "–"}?`} btn={buttonClass("success", "sm")}>
-                              <BadgeCheck className="h-4 w-4" /> Verify
+                              <BadgeCheck className="h-4 w-4" /> Mark Paid
                             </InlineAction>
-                            <InlineAction action={rejectEventPayment.bind(null, slug)} hidden={{ id: r.id }} confirm="Reject this reference? The member will need to pay again." btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
+                            <InlineAction action={rejectEventPayment.bind(null, slug)} hidden={{ id: r.id }} confirm="Reject this reference? The member will need to pay again." btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" title="Reference not valid">
                               <X className="h-4 w-4" />
                             </InlineAction>
                           </>
                         )}
-                        {!free && r.paymentStatus === "UNPAID" && (
+                        {regEdit && !free && r.paymentStatus === "UNPAID" && !r.referenceNo && (
                           <Modal title={`Record Payment · ${r.member.name}`} size="sm" trigger={<><HandCoins className="h-4 w-4" /> Record</>}>
                             <EventPayForm action={recordEventPayment.bind(null, slug, r.id)} amount={inr(e.amount)} today={dateInput(today)} />
                           </Modal>
                         )}
-                        {!free && r.paymentStatus === "PAID" && r.transactionId && (
+                        {regEdit && !free && r.paymentStatus === "PAID" && r.transactionId && (
                           <InlineAction action={undoEventPayment.bind(null, slug)} hidden={{ id: r.id }} confirm="Undo this payment? The ledger income entry will be removed." btn={buttonClass("ghost", "sm")}>
                             <Undo2 className="h-4 w-4" />
                           </InlineAction>
                         )}
-                        <InlineAction action={removeRegistration.bind(null, slug)} hidden={{ id: r.id }} confirm={`Remove ${r.member.name}'s registration?`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
-                          <Trash2 className="h-4 w-4" />
-                        </InlineAction>
+                        {regDelete && (
+                          <InlineAction action={removeRegistration.bind(null, slug)} hidden={{ id: r.id }} confirm={`Remove ${r.member.name}'s registration?`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
+                            <Trash2 className="h-4 w-4" />
+                          </InlineAction>
+                        )}
                       </div>
                     )}
                   </Td>
@@ -219,7 +229,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
           </Table>
         </div>
         <Pagination base={base} params={q} total={total} page={page} size={size} noun="registrations" />
-      </Card>
+      </Card>}
     </>
   );
 }

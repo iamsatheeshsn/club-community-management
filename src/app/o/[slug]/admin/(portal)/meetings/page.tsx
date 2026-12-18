@@ -12,7 +12,7 @@ export const metadata = { title: "Meetings" };
 export default async function MeetingsPage({ params, searchParams }: PageProps<"/o/[slug]/admin/meetings">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "meetings");
   const base = `/o/${slug}/admin`;
   const today = todayUTC();
   const status = sp(q, "status");
@@ -42,7 +42,8 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
     db.meeting.count({ where: { orgId: org.id, status: "SCHEDULED", date: { gte: today } } }),
   ]);
   const c = (s: string) => counts.find((x) => x.status === s)?._count ?? 0;
-  const write = can("meetings:write");
+  const canCreate = can("meetings:create");
+  const canEdit = can("meetings:edit");
 
   return (
     <>
@@ -50,7 +51,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
         title="Committees & Meetings"
         subtitle="Schedule meetings, collect responses and record minutes."
         actions={
-          write && (
+          canCreate && (
             <LinkButton href={`${base}/meetings/new`}>
               <Plus className="h-4 w-4" /> Create Meeting
             </LinkButton>
@@ -134,7 +135,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
                           <LinkButton href={`${base}/meetings/${m.id}`} variant="ghost" size="sm" title="View">
                             <Eye className="h-4 w-4" />
                           </LinkButton>
-                          {write && (
+                          {canEdit && (
                             <>
                               <LinkButton href={`${base}/meetings/${m.id}/edit`} variant="ghost" size="sm" title="Edit">
                                 <Pencil className="h-4 w-4" />

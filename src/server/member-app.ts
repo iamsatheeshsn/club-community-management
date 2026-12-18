@@ -65,10 +65,10 @@ export async function submitEventPayment(slug: string, eventId: number, _: Actio
       throw e;
     }
   }
-  await db.eventRegistration.update({ where: { id: reg.id }, data: { paymentStatus: "PENDING_VERIFICATION", mode: "GPAY", referenceNo: ref, proofFileId } });
+  await db.eventRegistration.update({ where: { id: reg.id }, data: { mode: "GPAY", referenceNo: ref, proofFileId } });
   if (reg.proofFileId && reg.proofFileId !== proofFileId) await deleteUpload(reg.proofFileId);
-  await logActivity(org.id, "payment", `${member.name} submitted GPay reference ${ref} for verification`);
+  await logActivity(org.id, "payment", `${member.name} sent GPay reference ${ref} (payment screenshot to check)`);
   revalidatePath(`/o/${slug}/app`, "layout");
   revalidatePath(`/o/${slug}/admin`, "layout");
-  return { ok: true, message: "Reference submitted. The treasurer will verify and confirm your payment." };
+  return { ok: true, message: "Reference sent. It stays Not Paid until the treasurer checks it and marks it Paid." };
 }

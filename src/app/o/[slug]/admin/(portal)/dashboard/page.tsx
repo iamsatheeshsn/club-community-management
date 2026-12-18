@@ -3,7 +3,8 @@ import { ArrowRight, CalendarDays, CalendarPlus, FileText, IndianRupee, Megaphon
 import { CommunityScene } from "@/components/auth-layout";
 import { Donut } from "@/components/charts";
 import { StatCard } from "@/components/stat-card";
-import { Card, CardHeader, IconTile, LinkButton, type Tone } from "@/components/ui";
+import { Card, CardHeader, IconTile, LinkButton, Notice, type Tone } from "@/components/ui";
+import { FEATURES } from "@/lib/permissions";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { computeLedger } from "@/lib/domain";
@@ -28,9 +29,14 @@ function pct(now: number, before: number) {
   return Math.round(((now - before) / before) * 100);
 }
 
-export default async function DashboardPage({ params }: PageProps<"/o/[slug]/admin/dashboard">) {
+export default async function DashboardPage({ params, searchParams }: PageProps<"/o/[slug]/admin/dashboard">) {
   const { slug } = await params;
-  const { org, user } = await requireOrgAdmin(slug);
+  const q = await searchParams;
+  const { org, user, can } = await requireOrgAdmin(slug);
+  const deniedKey = typeof q.denied === "string" ? q.denied : undefined;
+  const deniedAction = typeof q.action === "string" && ["create", "edit", "delete"].includes(q.action) ? q.action : undefined;
+  const deniedLabel = deniedKey ? (FEATURES.find((f) => f.key === deniedKey)?.label ?? "that page") : undefined;
+  const denied = deniedLabel && (deniedAction ? `${deniedAction} in ${deniedLabel}` : `open ${deniedLabel}`);
   const base = `/o/${slug}/admin`;
   const today = todayUTC();
   const fy = currentFy(org);
@@ -43,9 +49,9 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
     fyOpening(org.id, fy.start),
     currentFeePlan(org.id),
     db.activity.findMany({ where: { orgId: org.id }, orderBy: { createdAt: "desc" }, take: 5 }),
-    db.eventRegistration.count({ where: { orgId: org.id, paymentStatus: { in: ["UNPAID", "PENDING_VERIFICATION"] }, event: { toDate: { gte: today } } } }),
+    db.eventRegistration.count({ where: { orgId: org.id, paymentStatus: "UNPAID", event: { toDate: { gte: today } } } }),
   ]);
-  const pendingFees = plan ? await db.memberFee.count({ where: { orgId: org.id, feePlanId: plan.id, status: "PENDING" } }) : 0;
+  const pendingFees = plan ? await db.memberFee.count({ where: { orgId: org.id, feePlanId: plan.id, status: "UNPAID" } }) : 0;
   const pendingNow = pendingFees + pendingRegs;
 
   const total = members.length;
@@ -68,15 +74,18 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
   const firstName = user.name.split(" ")[0];
   const banner = fileUrl(org.bannerFileId);
 
+  // only what this admin user may do (see Settings › Admin Users)
   const quick = [
-    { href: `${base}/members/new`, label: "Add Member", icon: UserPlus, tone: "sky" as Tone },
-    { href: `${base}/notices/new`, label: "Create Notice", icon: Megaphone, tone: "violet" as Tone },
-    { href: `${base}/events/new`, label: "Create Event", icon: CalendarPlus, tone: "green" as Tone },
-    { href: `${base}/finance/income/new`, label: "Record Payment", icon: ReceiptText, tone: "amber" as Tone },
-  ];
+    { href: `${base}/members/new`, label: "Add Member", icon: UserPlus, tone: "sky" as Tone, ok: can("members:create") },
+    { href: `${base}/notices/new`, label: "Create Notice", icon: Megaphone, tone: "violet" as Tone, ok: can("notices:create") },
+    { href: `${base}/events/new`, label: "Create Event", icon: CalendarPlus, tone: "green" as Tone, ok: can("events:create") },
+    { href: `${base}/finance/income/new`, label: "Record Payment", icon: ReceiptText, tone: "amber" as Tone, ok: can("finance:create") },
+  ].filter((x) => x.ok);
+  const show = { members: can("members:view"), events: can("events:view"), finance: can("finance:view"), dues: can("fees:view") || can("registrations:view") };
 
   return (
     <div className="space-y-4">
+      {denied && <Notice tone="amber">You don&apos;t have permission to {denied}. Ask an organization administrator if you need access.</Notice>}
       <div className="hero-band rounded-2xl">
         <span className="glow-orb -left-10 -top-16 h-48 w-48 bg-sky-400/25" />
         {banner ? (
@@ -102,25 +111,29 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <LinkButton href={`${base}/members/new`} variant="outline" size="sm">
-              <UserPlus className="h-3.5 w-3.5" /> Add Member
-            </LinkButton>
-            <LinkButton href={`${base}/events`} size="sm">
-              View Events <ArrowRight className="h-3.5 w-3.5" />
-            </LinkButton>
+            {can("members:create") && (
+              <LinkButton href={`${base}/members/new`} variant="outline" size="sm">
+                <UserPlus className="h-3.5 w-3.5" /> Add Member
+              </LinkButton>
+            )}
+            {show.events && (
+              <LinkButton href={`${base}/events`} size="sm">
+                View Events <ArrowRight className="h-3.5 w-3.5" />
+              </LinkButton>
+            )}
           </div>
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Users} tone="violet" label="Total Members" value={total.toLocaleString("en-IN")} trend={pct(newThisMonth, newLastMonth)} spark={memberSpark} />
-        <StatCard icon={CalendarDays} tone="green" label="Upcoming Events" value={upcoming} trend={eventSpark[6] - eventSpark[5]} trendLabel={String(Math.abs(eventSpark[6] - eventSpark[5]))} spark={eventSpark} />
-        <StatCard icon={Wallet} tone="amber" label="Total Balance" value={inr(ledger.totals.balance)} trend={pct(balanceSpark[6], balanceSpark[5])} spark={balanceSpark} />
-        <StatCard icon={ReceiptText} tone="sky" label="Pending Payments" value={pendingNow} spark={months.map((_, i) => Math.max(0, pendingNow - (6 - i)))} />
+        {show.members && <StatCard icon={Users} tone="violet" label="Total Members" value={total.toLocaleString("en-IN")} trend={pct(newThisMonth, newLastMonth)} spark={memberSpark} />}
+        {show.events && <StatCard icon={CalendarDays} tone="green" label="Upcoming Events" value={upcoming} trend={eventSpark[6] - eventSpark[5]} trendLabel={String(Math.abs(eventSpark[6] - eventSpark[5]))} spark={eventSpark} />}
+        {show.finance && <StatCard icon={Wallet} tone="amber" label="Total Balance" value={inr(ledger.totals.balance)} trend={pct(balanceSpark[6], balanceSpark[5])} spark={balanceSpark} />}
+        {show.dues && <StatCard icon={ReceiptText} tone="sky" label="Not Paid" value={pendingNow} spark={months.map((_, i) => Math.max(0, pendingNow - (6 - i)))} />}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <Card>
+        {show.members && <Card>
           <CardHeader title="Membership Overview" action={<span className="rounded-lg border border-line px-3 py-1 text-xs font-semibold text-muted">All time</span>} />
           <div className="flex flex-wrap items-center justify-center gap-5 p-4 pt-2">
             <Donut
@@ -149,9 +162,9 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
               ))}
             </ul>
           </div>
-        </Card>
+        </Card>}
         <Card>
-          <CardHeader title="Recent Activities" action={<Link href={`${base}/reports`} className="flex items-center gap-1 text-sm font-semibold text-brand-600">View All <ArrowRight className="h-4 w-4" /></Link>} />
+          <CardHeader title="Recent Activities" action={can("reports:view") && <Link href={`${base}/reports`} className="flex items-center gap-1 text-sm font-semibold text-brand-600">View All <ArrowRight className="h-4 w-4" /></Link>} />
           <ul className="space-y-4 p-4">
             {activities.length === 0 && <li className="text-sm text-muted">No activity yet.</li>}
             {activities.map((a) => {
@@ -168,7 +181,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
             })}
           </ul>
         </Card>
-        <Card>
+        {quick.length > 0 && <Card>
           <CardHeader title="Quick Actions" />
           <div className="grid grid-cols-2 gap-3 p-4">
             {quick.map((q) => (
@@ -181,7 +194,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[slug]/adm
             ))}
           </div>
           <p className="px-4 pb-4 text-xs text-muted">Financial year {fy.label} · as of {fmtDate(today)}</p>
-        </Card>
+        </Card>}
       </div>
     </div>
   );

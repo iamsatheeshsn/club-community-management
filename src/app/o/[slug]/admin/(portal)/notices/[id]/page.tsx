@@ -8,7 +8,7 @@ import { fmtDate } from "@/lib/format";
 
 export default async function NoticeViewPage({ params }: PageProps<"/o/[slug]/admin/notices/[id]">) {
   const { slug, id } = await params;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "notices");
   const n = await db.notice.findFirst({ where: { id: Number(id) || 0, orgId: org.id }, include: { attachments: true } });
   if (!n) notFound();
   const files = await db.fileAsset.findMany({ where: { id: { in: n.attachments.map((a) => a.fileId) } } });
@@ -18,7 +18,7 @@ export default async function NoticeViewPage({ params }: PageProps<"/o/[slug]/ad
       <PageHeader
         title="Notice"
         back={{ href: `/o/${slug}/admin/notices`, label: "Notices & Announcements" }}
-        actions={can("notices:write") && <LinkButton href={`/o/${slug}/admin/notices/${n.id}/edit`}><Pencil className="h-4 w-4" /> Edit</LinkButton>}
+        actions={can("notices:edit") && <LinkButton href={`/o/${slug}/admin/notices/${n.id}/edit`}><Pencil className="h-4 w-4" /> Edit</LinkButton>}
       />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="p-5">

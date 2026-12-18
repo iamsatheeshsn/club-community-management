@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
 import { Banknote, Download, Landmark, Paperclip, Pencil, Plus, Receipt, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { InlineAction } from "@/components/form";
-import { FilterBar, FilterDate, FilterSelect, Pagination, pageOf, sp, type SP } from "@/components/list-tools";
-import { Card, EmptyState, LinkButton, MiniStat, PageHeader, Pill, Table, Td, Th } from "@/components/ui";
+import { FilterBar, FilterSelect, Pagination, pageOf, sp, type SP } from "@/components/list-tools";
+import { Card, EmptyState, LinkButton, MiniStat, Notice, PageHeader, Pill, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { payModeLabel } from "@/lib/constants";
 import { db } from "@/lib/db";
-import { fyFromKey } from "@/lib/domain";
-import { dateInput, fmtDate, inr, num, parseDateInput, toNum, todayUTC } from "@/lib/format";
-import { fyOptions } from "@/lib/finance-data";
+import { dateInput, fmtDate, inr, num, toNum, todayUTC } from "@/lib/format";
+import { fyOptions, periodFrom } from "@/lib/finance-data";
+import { PeriodFields } from "@/components/period-fields";
 import { nextRefNo } from "@/lib/org";
 import { fileUrl } from "@/lib/storage";
 import { deleteTransaction, saveTransaction } from "@/server/finance";
@@ -20,19 +20,18 @@ const seg = (t: T) => (t === "INCOME" ? "income" : "expense");
 const SOURCE_LABEL: Record<string, string> = { MEMBERSHIP_FEE: "Membership fee", EVENT: "Event", CONTRIBUTION: "Contribution" };
 
 export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q: SP }) {
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "finance");
   const inc = type === "INCOME";
   const base = `/o/${slug}/admin/finance/${seg(type)}`;
-  const fy = fyFromKey(sp(q, "fy"), org.fyStartMonth, todayUTC());
-  const from = parseDateInput(sp(q, "from"));
-  const to = parseDateInput(sp(q, "to"));
+  const period = periodFrom(org, (k) => sp(q, k));
+  const fy = period.fy;
   const cat = Number(sp(q, "category")) || undefined;
   const mode = sp(q, "mode");
   const search = sp(q, "q") ?? "";
   const where: Prisma.TransactionWhereInput = {
     orgId: org.id,
     type,
-    date: { gte: from && from > fy.start ? from : fy.start, lte: to && to < fy.end ? to : fy.end },
+    date: { gte: period.start, lte: period.end },
     categoryId: cat,
     mode: mode ? (mode as "CASH") : undefined,
     ...(search ? { OR: [{ party: { contains: search } }, { refNo: { contains: search } }, { description: { contains: search } }] } : {}),
@@ -51,7 +50,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MiniStat icon={inc ? TrendingUp : TrendingDown} tone={inc ? "green" : "rose"} label={inc ? "Total Income" : "Total Expense"} value={inr(sum())} sub={`FY ${fy.label}`} />
+        <MiniStat icon={inc ? TrendingUp : TrendingDown} tone={inc ? "green" : "rose"} label={inc ? "Total Income" : "Total Expense"} value={inr(sum())} sub={period.label} />
         <MiniStat icon={Receipt} tone="violet" label="Entries" value={count} />
         <MiniStat icon={Landmark} tone="sky" label="Bank" value={inr(sum("BANK"))} />
         <MiniStat icon={Banknote} tone="amber" label="Cash" value={inr(sum("CASH"))} />
@@ -63,10 +62,13 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
           qPlaceholder={inc ? "Search received from, receipt no…" : "Search paid to, voucher no…"}
           extra={
             <div className="ml-auto flex gap-2">
-              <a href={`/api/export/${seg(type)}?org=${slug}&fy=${fy.key}`} className="flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50">
-                <Download className="h-4 w-4" /> Export
+              <a
+                href={`/api/reports/${seg(type)}?${new URLSearchParams(Object.entries({ org: slug, fy: period.custom ? "" : fy.key, from: period.from ?? "", to: period.to ?? "", category: cat ? String(cat) : "", mode: mode ?? "", q: search }).filter(([, v]) => v))}`}
+                className="flex h-9 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50"
+              >
+                <Download className="h-4 w-4" /> Download PDF
               </a>
-              {can("finance:write") && (
+              {can("finance:create") && (
                 <LinkButton href={`${base}/new`}>
                   <Plus className="h-4 w-4" /> Add {inc ? "Income" : "Expense"}
                 </LinkButton>
@@ -74,9 +76,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
             </div>
           }
         >
-          <FilterSelect name="fy" label="Financial Year" value={fy.key} options={opts} />
-          <FilterDate name="from" label="From" value={sp(q, "from")} />
-          <FilterDate name="to" label="To" value={sp(q, "to")} />
+          <PeriodFields fy={fy.key} fyOptions={opts} from={period.from} to={period.to} />
           <FilterSelect name="category" label="Category" value={sp(q, "category")} options={[{ value: "", label: "All Categories" }, ...categories.map((c) => ({ value: String(c.id), label: c.name }))]} />
           <FilterSelect
             name="mode"
@@ -86,6 +86,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
           />
         </FilterBar>
         <div className="p-4">
+          {period.error && <div className="mb-3"><Notice tone="red">{period.error}</Notice></div>}
           {rows.length === 0 ? (
             <EmptyState icon={Receipt} title={`No ${inc ? "income" : "expense"} records`} text="Try a different financial year or filter." />
           ) : (
@@ -124,14 +125,18 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
                             <Paperclip className="h-4 w-4" />
                           </a>
                         )}
-                        {can("finance:write") && r.source === "MANUAL" && (
+                        {r.source === "MANUAL" && (
                           <>
-                            <LinkButton href={`${base}/${r.id}/edit`} variant="ghost" size="sm" title="Edit">
-                              <Pencil className="h-4 w-4" />
-                            </LinkButton>
-                            <InlineAction action={deleteTransaction.bind(null, slug)} hidden={{ id: r.id }} confirm={`Delete ${r.refNo}? This cannot be undone.`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
-                              <Trash2 className="h-4 w-4" />
-                            </InlineAction>
+                            {can("finance:edit") && (
+                              <LinkButton href={`${base}/${r.id}/edit`} variant="ghost" size="sm" title="Edit">
+                                <Pencil className="h-4 w-4" />
+                              </LinkButton>
+                            )}
+                            {can("finance:delete") && (
+                              <InlineAction action={deleteTransaction.bind(null, slug)} hidden={{ id: r.id }} confirm={`Delete ${r.refNo}? This cannot be undone.`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
+                                <Trash2 className="h-4 w-4" />
+                              </InlineAction>
+                            )}
                           </>
                         )}
                       </div>
@@ -149,7 +154,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
 }
 
 export async function TxnEditPage({ slug, type, id }: { slug: string; type: T; id?: number }) {
-  const { org } = await requireOrgAdmin(slug, "finance:write");
+  const { org } = await requireOrgAdmin(slug, id ? "finance:edit" : "finance:create", "page");
   const inc = type === "INCOME";
   const base = `/o/${slug}/admin/finance/${seg(type)}`;
   const categories = await db.financeCategory.findMany({ where: { orgId: org.id, type }, orderBy: { name: "asc" }, select: { id: true, name: true } });

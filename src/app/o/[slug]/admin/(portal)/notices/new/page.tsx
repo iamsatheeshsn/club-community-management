@@ -9,7 +9,7 @@ export const metadata = { title: "Create Notice" };
 
 export default async function NewNoticePage({ params }: PageProps<"/o/[slug]/admin/notices/new">) {
   const { slug } = await params;
-  const { org } = await requireOrgAdmin(slug, "notices:write");
+  const { org } = await requireOrgAdmin(slug, "notices:create", "page");
   const t = todayUTC();
   return (
     <>

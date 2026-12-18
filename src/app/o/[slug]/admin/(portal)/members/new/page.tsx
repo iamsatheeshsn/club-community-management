@@ -10,7 +10,7 @@ export const metadata = { title: "Add Member" };
 
 export default async function NewMemberPage({ params }: PageProps<"/o/[slug]/admin/members/new">) {
   const { slug } = await params;
-  const { org } = await requireOrgAdmin(slug, "members:write");
+  const { org, can } = await requireOrgAdmin(slug, "members:create", "page");
   const categories = await db.memberCategory.findMany({ where: { orgId: org.id }, orderBy: { name: "asc" } });
   const last = await db.member.findFirst({ where: { orgId: org.id }, orderBy: { id: "desc" }, select: { membershipCode: true } });
   const prefix = last?.membershipCode.match(/^[A-Za-z-]*/)?.[0] || org.slug.slice(0, 3).toUpperCase();
@@ -21,6 +21,8 @@ export default async function NewMemberPage({ params }: PageProps<"/o/[slug]/adm
       <MemberForm
         action={saveMember.bind(null, slug, null)}
         categories={categories}
+        slug={slug}
+        canAddCategory={can("masterdata:create")}
         isNew
         cancelHref={`/o/${slug}/admin/members`}
         values={{

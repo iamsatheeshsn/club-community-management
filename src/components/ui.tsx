@@ -236,7 +236,6 @@ const STATUS_TONE: Record<string, [PillTone, string]> = {
   PAID: ["green", "Paid"],
   OVERDUE: ["red", "Overdue"],
   UNPAID: ["red", "Not Paid"],
-  PENDING_VERIFICATION: ["amber", "Verify"],
   NOT_BILLABLE: ["slate", "—"],
   DRAFT: ["slate", "Draft"],
   PUBLISHED: ["green", "Published"],

@@ -17,7 +17,7 @@ const VIS: Record<string, string> = { COMMITTEE: "This committee", ALL_COMMITTEE
 export default async function MeetingView({ params, searchParams }: PageProps<"/o/[slug]/admin/meetings/[id]">) {
   const { slug, id } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "meetings");
   const m = await db.meeting.findFirst({
     where: { id: Number(id) || 0, orgId: org.id },
     include: {
@@ -30,7 +30,8 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
   if (!m) notFound();
   const files = await db.fileAsset.findMany({ where: { id: { in: m.attachments.map((a) => a.fileId) } } });
   const base = `/o/${slug}/admin/meetings/${m.id}`;
-  const write = can("meetings:write");
+  const canEdit = can("meetings:edit");
+  const canDelete = can("meetings:delete");
   const tab = sp(q, "r") ?? "all";
   const by = (r: string | null) => m.invitees.filter((i) => i.response === r);
   const list =
@@ -49,7 +50,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
             <PrintButton>
               <Printer className="h-4 w-4" /> Print
             </PrintButton>
-            {write && (
+            {canEdit && (
               <>
                 <LinkButton href={`${base}/edit`} variant="outline">
                   <Pencil className="h-4 w-4" /> Edit
@@ -192,7 +193,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
                     <a href={`${fileUrl(f.id)}?download=1`} className="min-w-0 flex-1 truncate text-sm font-medium hover:text-brand-600">
                       {f.originalName}
                     </a>
-                    {write && (
+                    {canEdit && (
                       <InlineAction action={removeMeetingAttachment.bind(null, slug)} hidden={{ id: a.id }} confirm="Remove this attachment?" btn="no-print rounded-lg p-1 text-rose-600 hover:bg-rose-50">
                         <Trash2 className="h-4 w-4" />
                       </InlineAction>
@@ -202,7 +203,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
               })}
             </ul>
           </Card>
-          {write && (
+          {canDelete && (
             <Card className="no-print p-4">
               <InlineAction action={deleteMeeting.bind(null, slug)} hidden={{ id: m.id }} confirm="Delete this meeting with its agendas, responses and attachments?" btn="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:underline">
                 <Trash2 className="h-4 w-4" /> Delete meeting

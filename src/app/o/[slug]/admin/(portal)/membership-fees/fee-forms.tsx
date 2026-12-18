@@ -116,7 +116,7 @@ export function ContributionForm({ action, members, today }: { action: Act; memb
             <Field label="Status" required>
               <Select name="status" value={status} onChange={(e) => setStatus(e.target.value)}>
                 <option value="PAID">Paid</option>
-                <option value="PENDING">Pending (pledged)</option>
+                <option value="UNPAID">Not Paid (pledged)</option>
               </Select>
             </Field>
             {status === "PAID" && (

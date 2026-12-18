@@ -11,7 +11,7 @@ export const metadata = { title: "Edit Event" };
 
 export default async function Page({ params }: PageProps<"/o/[slug]/admin/events/[id]/edit">) {
   const { slug, id } = await params;
-  const { org } = await requireOrgAdmin(slug, "events:write");
+  const { org } = await requireOrgAdmin(slug, "events:edit", "page");
   const e = await db.event.findFirst({ where: { id: Number(id) || 0, orgId: org.id } });
   if (!e) notFound();
   return (

@@ -23,7 +23,7 @@ export type PdfMember = {
   category: { name: string } | null;
 };
 
-const C = {
+export const PDF_COLORS = {
   navy: "#0F1B3D",
   ink: "#1E293B",
   muted: "#64748B",
@@ -32,40 +32,51 @@ const C = {
   brand: "#4F46E5",
   violet: "#7C3AED",
 };
+const C = PDF_COLORS;
 const STATUS: Record<PdfMember["status"], { label: string; fg: string; bg: string }> = {
   ACTIVE: { label: "Active", fg: "#047857", bg: "#D1FAE5" },
   PENDING: { label: "Pending", fg: "#B45309", bg: "#FEF3C7" },
   EXPIRED: { label: "Expired", fg: "#BE123C", bg: "#FFE4E6" },
   INACTIVE: { label: "Inactive", fg: "#475569", bg: "#E2E8F0" },
 };
-const AVATAR_TONES = ["#6366F1", "#0EA5E9", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#14B8A6", "#EF4444"];
+export const AVATAR_TONES = ["#6366F1", "#0EA5E9", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#14B8A6", "#EF4444"];
 
-const PAGE = { w: 595.28, h: 841.89, m: 32 };
-const CONTENT_W = PAGE.w - PAGE.m * 2;
-const COLS = [
-  { key: "no", title: "#", w: 24, align: "center" },
-  { key: "member", title: "Member", w: 170 },
-  { key: "contact", title: "Contact", w: 118 },
-  { key: "category", title: "Category", w: 76 },
-  { key: "blood", title: "Blood", w: 36, align: "center" },
-  { key: "valid", title: "Valid till", w: 58 },
-  { key: "status", title: "Status", w: CONTENT_W - (24 + 170 + 118 + 76 + 36 + 58), align: "center" },
-] as const;
+export type Orientation = "portrait" | "landscape";
+const A4 = { short: 595.28, long: 841.89 };
+
+/** Page size and table columns. Landscape keeps every font, colour and row exactly as in portrait and gives the
+ *  extra width to the columns whose text gets cut short (member, contact, category). */
+function layout(orientation: Orientation) {
+  const land = orientation === "landscape";
+  const PAGE = { w: land ? A4.long : A4.short, h: land ? A4.short : A4.long, m: 32 };
+  const CONTENT_W = PAGE.w - PAGE.m * 2;
+  const w = land ? { member: 250, contact: 190, category: 136, blood: 40, valid: 66 } : { member: 170, contact: 118, category: 76, blood: 36, valid: 58 };
+  const COLS = [
+    { key: "no", title: "#", w: 24, align: "center" },
+    { key: "member", title: "Member", w: w.member },
+    { key: "contact", title: "Contact", w: w.contact },
+    { key: "category", title: "Category", w: w.category },
+    { key: "blood", title: "Blood", w: w.blood, align: "center" },
+    { key: "valid", title: "Valid till", w: w.valid },
+    { key: "status", title: "Status", w: CONTENT_W - (24 + w.member + w.contact + w.category + w.blood + w.valid), align: "center" },
+  ] as const;
+  return { PAGE, CONTENT_W, COLS };
+}
 const ROW_H = 42;
 const HEAD_H = 22;
 const FOOTER_H = 28;
 
 /** Helvetica can only draw Latin-1 (plus a few typographic marks); anything else is left out. */
-const clean = (s: string | null | undefined) =>
+export const clean = (s: string | null | undefined) =>
   (s ?? "")
     .replace(/[^\x20-\x7E\xA0-\xFF–—‘’“”•…]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 
 /** Text worth printing: still has letters or digits once non-Latin-1 characters are dropped. */
-const printable = (s: string | null | undefined) => (/[A-Za-z0-9]/.test(clean(s)) ? clean(s) : "");
+export const printable = (s: string | null | undefined) => (/[A-Za-z0-9]/.test(clean(s)) ? clean(s) : "");
 
-const initials = (name: string) =>
+export const initials = (name: string) =>
   clean(name)
     .split(" ")
     .filter(Boolean)
@@ -74,7 +85,7 @@ const initials = (name: string) =>
     .join("") || "?";
 
 /** Square JPEG thumbnails (photos) or a PNG keeping transparency (logo); null when missing or unreadable. */
-async function loadImage(fileId: number | null | undefined, px: number, keepAlpha = false): Promise<Buffer | null> {
+export async function loadImage(fileId: number | null | undefined, px: number, keepAlpha = false): Promise<Buffer | null> {
   if (!fileId) return null;
   const asset = await db.fileAsset.findUnique({ where: { id: fileId }, select: { storedPath: true, mime: true } });
   if (!asset || !asset.mime.startsWith("image/")) return null;
@@ -108,12 +119,15 @@ export async function membersPdf(opts: {
   org: { name: string; tagline: string | null; logoFileId: number | null };
   members: PdfMember[];
   filters: string[];
+  orientation?: Orientation;
 }): Promise<Buffer> {
   const { org, members, filters } = opts;
+  const { PAGE, CONTENT_W, COLS } = layout(opts.orientation ?? "landscape");
   const [logo, photos] = await Promise.all([loadImage(org.logoFileId, 160, true), loadPhotos(members)]);
 
   const doc = new PDFDocument({
     size: "A4",
+    layout: opts.orientation ?? "landscape",
     margin: PAGE.m,
     bufferPages: true,
     info: { Title: `${clean(org.name)} – Member Directory`, Author: clean(org.name), Creator: "CommunityOS" },

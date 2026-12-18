@@ -28,7 +28,7 @@ const schema = z
   .refine((v) => v.validTo >= v.validFrom, { message: "Valid-to must be on or after valid-from", path: ["validTo"] });
 
 export async function saveNotice(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "notices:write");
+  const { org, user } = await requireOrgAdmin(slug, id ? "notices:edit" : "notices:create");
   const p = schema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const v = p.data;
@@ -87,9 +87,9 @@ function pushNotice(slug: string, orgId: number, n: { id: number; title: string;
 }
 
 export async function noticeAction(slug: string, fd: FormData) {
-  const { org, user } = await requireOrgAdmin(slug, "notices:write");
-  const id = Number(fd.get("id"));
   const op = String(fd.get("op"));
+  const { org, user } = await requireOrgAdmin(slug, op === "delete" ? "notices:delete" : op === "duplicate" ? "notices:create" : "notices:edit");
+  const id = Number(fd.get("id"));
   const n = await db.notice.findFirst({ where: { id, orgId: org.id }, include: { attachments: true } });
   if (!n) return;
   if (op === "delete") {
@@ -114,7 +114,7 @@ export async function noticeAction(slug: string, fd: FormData) {
 }
 
 export async function removeNoticeAttachment(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "notices:write");
+  const { org } = await requireOrgAdmin(slug, "notices:edit");
   const a = await db.noticeAttachment.findFirst({ where: { id: Number(fd.get("id")), notice: { orgId: org.id } } });
   if (!a) return;
   await db.noticeAttachment.delete({ where: { id: a.id } });

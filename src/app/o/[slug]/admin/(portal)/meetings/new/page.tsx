@@ -11,7 +11,7 @@ export const metadata = { title: "Create Meeting" };
 export default async function Page({ params, searchParams }: PageProps<"/o/[slug]/admin/meetings/new">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org } = await requireOrgAdmin(slug, "meetings:write");
+  const { org } = await requireOrgAdmin(slug, "meetings:create", "page");
   return (
     <>
       <PageHeader title="Create Meeting" subtitle="Invitees are generated from the committee (or all active members for General Body)." back={{ href: `/o/${slug}/admin/meetings`, label: "Meetings" }} />

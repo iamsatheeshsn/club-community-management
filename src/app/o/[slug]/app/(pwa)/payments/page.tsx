@@ -31,7 +31,7 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
   ].sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
   const list = tab === "all" ? rows : rows.filter((r) => r.kind.toLowerCase() === tab);
   const paid = rows.filter((r) => r.status === "PAID").reduce((a, r) => a + r.amount, 0);
-  const due = rows.filter((r) => r.status === "PENDING" || r.status === "UNPAID").reduce((a, r) => a + r.amount, 0);
+  const due = rows.filter((r) => r.status === "UNPAID").reduce((a, r) => a + r.amount, 0);
   const icon = { Membership: Receipt, Event: CalendarDays, Contribution: HandCoins };
 
   const pgList = paginate(list, q, 8);
@@ -76,7 +76,7 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
               </div>
               <div className="text-right">
                 <div className="text-sm font-bold text-navy-900">{inr(r.amount)}</div>
-                <StatusPill status={r.status} label={r.status === "PENDING_VERIFICATION" ? "Verifying" : r.status === "UNPAID" ? "Due" : undefined} />
+                <StatusPill status={r.status}  />
               </div>
             </div>
           );

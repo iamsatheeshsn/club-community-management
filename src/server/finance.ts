@@ -23,7 +23,7 @@ const schema = z.object({
 });
 
 export async function saveTransaction(slug: string, type: "INCOME" | "EXPENSE", id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "finance:write");
+  const { org, user } = await requireOrgAdmin(slug, id ? "finance:edit" : "finance:create");
   const p = schema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const v = p.data;
@@ -68,7 +68,7 @@ export async function saveTransaction(slug: string, type: "INCOME" | "EXPENSE", 
 }
 
 export async function deleteTransaction(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "finance:write");
+  const { org } = await requireOrgAdmin(slug, "finance:delete");
   const t = await db.transaction.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!t || t.source !== "MANUAL") return;
   await db.transaction.delete({ where: { id: t.id } });

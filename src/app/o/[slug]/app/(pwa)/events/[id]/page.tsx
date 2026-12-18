@@ -88,12 +88,12 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
             </div>
           </div>
         )}
-        {reg?.paymentStatus === "PENDING_VERIFICATION" && (
+        {reg?.paymentStatus === "UNPAID" && reg.referenceNo && amount > 0 && (
           <div className="flex items-center gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-100">
             <Hourglass className="h-6 w-6 text-amber-600" />
             <div className="text-sm">
-              <div className="font-bold text-amber-800">Payment under verification</div>
-              <div className="text-amber-700">Reference {reg.referenceNo} submitted. You&apos;ll see “Paid” once the treasurer confirms.</div>
+              <div className="font-bold text-amber-800">Not Paid · reference sent</div>
+              <div className="text-amber-700">Reference {reg.referenceNo} sent. It shows “Paid” once the treasurer checks it and marks it paid.</div>
             </div>
           </div>
         )}

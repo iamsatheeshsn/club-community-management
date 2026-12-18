@@ -5,7 +5,7 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { orgAccessAllowed } from "@/lib/domain";
 import { todayUTC } from "@/lib/format";
-import { can, type Capability, type OrgRoleName } from "@/lib/permissions";
+import { can, normalizePermissions, type Capability, type Feature } from "@/lib/permissions";
 import { COOKIE, signToken, verifyToken, type MemberSession, type OrgSession, type SuperSession } from "./jwt";
 
 const DAY = 86400;
@@ -62,8 +62,13 @@ export const getOrgBySlug = cache(async (slug: string) => {
 
 export type OrgCtx = Awaited<ReturnType<typeof requireOrgAdmin>>;
 
-/** Verifies an org-admin session for this slug, active subscription and (optionally) a capability. */
-export async function requireOrgAdmin(slug: string, cap?: Capability) {
+/**
+ * Verifies an org-admin session for this slug and an active subscription, then the user's own permissions:
+ *  - a feature name ("members") is a page guard: without "view" the user is sent to the dashboard;
+ *  - a capability ("members:edit") is an action guard: server actions throw without it. Pages that need one (an
+ *    Add or Edit form) pass mode "page" to send the user to the dashboard with a notice instead.
+ */
+export async function requireOrgAdmin(slug: string, need?: Capability | Feature, mode: "action" | "page" = "action") {
   const s = await getOrgSession();
   if (!s || s.slug !== slug) redirect(`/o/${slug}/admin/login`);
   const org = await getOrgBySlug(slug);
@@ -72,9 +77,26 @@ export async function requireOrgAdmin(slug: string, cap?: Capability) {
   if (!orgAccessAllowed(org, todayUTC())) redirect(`/o/${slug}/admin/login?blocked=1`);
   const user = await db.orgUser.findFirst({ where: { id: s.uid, orgId: org.id, isActive: true } });
   if (!user) redirect(`/o/${slug}/admin/login?reauth=1`);
-  const role = user.role as OrgRoleName;
-  if (cap && !can(role, cap)) throw new Error("You do not have permission to perform this action.");
-  return { org, user, role, can: (c: Capability) => can(role, c) };
+  const perms = normalizePermissions(user.permissions);
+  if (need && !need.includes(":")) {
+    if (!can(perms, `${need as Feature}:view`)) redirect(`/o/${slug}/admin/dashboard?denied=${need}`);
+  } else if (need && !can(perms, need as Capability)) {
+    if (mode === "page") redirect(`/o/${slug}/admin/dashboard?denied=${need.split(":")[0]}&action=${need.split(":")[1]}`);
+    throw new Error("You do not have permission to perform this action.");
+  }
+  return { org, user, perms, isAdmin: perms === null, can: (c: Capability) => can(perms, c) };
+}
+
+/** For API routes (PDF downloads): the signed-in admin of ?org=<slug> and their permissions, or null. */
+export async function apiOrgAdmin(slug: string | null) {
+  const s = await getOrgSession();
+  if (!s || !slug || s.slug !== slug) return null;
+  const org = await getOrgBySlug(slug);
+  if (!org || org.id !== s.orgId || !orgAccessAllowed(org, todayUTC())) return null;
+  const user = await db.orgUser.findFirst({ where: { id: s.uid, orgId: org.id, isActive: true } });
+  if (!user) return null;
+  const perms = normalizePermissions(user.permissions);
+  return { org, user, can: (c: Capability) => can(perms, c) };
 }
 
 export async function requireMember(slug: string) {

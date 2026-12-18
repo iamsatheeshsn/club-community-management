@@ -8,7 +8,7 @@ export const metadata = { title: "Create Event" };
 
 export default async function Page({ params }: PageProps<"/o/[slug]/admin/events/new">) {
   const { slug } = await params;
-  await requireOrgAdmin(slug, "events:write");
+  await requireOrgAdmin(slug, "events:create", "page");
   const d = addDays(todayUTC(), 30);
   return (
     <>

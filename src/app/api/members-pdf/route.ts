@@ -1,4 +1,4 @@
-import { getOrgSession } from "@/lib/auth/session";
+import { apiOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { membersPdf } from "@/lib/members-pdf";
 import { currentFeePlan } from "@/lib/org";
@@ -8,15 +8,18 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const STATUS_LABEL: Record<string, string> = { ACTIVE: "Active", PENDING: "Pending", EXPIRED: "Expired", INACTIVE: "Inactive" };
-const FEE_LABEL: Record<string, string> = { PAID: "Fee paid", PENDING: "Fee pending", NONE: "No fee record" };
+const FEE_LABEL: Record<string, string> = { PAID: "Fee paid", UNPAID: "Fee not paid", NONE: "No fee record" };
 
 /** Members › Export: the member list as a PDF with photos, honouring the same filters as the Members page.
- *  ?org=<slug> must match the signed-in admin's organization. */
+ *  ?orientation=landscape (default) | portrait. ?org=<slug> must match the signed-in admin's organization. */
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const s = await getOrgSession();
-  const org = s ? await db.organization.findUnique({ where: { id: s.orgId } }) : null;
-  if (!s || !org || org.slug !== url.searchParams.get("org")) return new Response("Unauthorized", { status: 401 });
+  const a = await apiOrgAdmin(url.searchParams.get("org"));
+  if (!a) return new Response("Unauthorized", { status: 401 });
+  if (!a.can("members:view") && !a.can("reports:view")) return new Response("You do not have permission to download the member list.", { status: 403 });
+  const org = a.org;
+  // Landscape unless Portrait is chosen
+  const orientation = url.searchParams.get("orientation") === "portrait" ? "portrait" : "landscape";
 
   const q = (k: string) => url.searchParams.get(k)?.trim() || "";
   const search = q("q");
@@ -44,7 +47,7 @@ export async function GET(req: Request) {
     search && `Search: "${search}"`,
   ].filter((f): f is string => !!f);
 
-  const pdf = await membersPdf({ org, members, filters });
+  const pdf = await membersPdf({ org, members, filters, orientation });
   const day = new Date().toISOString().slice(0, 10);
   return new Response(new Uint8Array(pdf), {
     headers: {

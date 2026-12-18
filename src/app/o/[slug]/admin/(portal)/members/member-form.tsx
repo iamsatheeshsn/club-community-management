@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Save } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { ImageDrop } from "@/components/client-bits";
+import { QuickAddButton } from "@/components/master-data";
 import { Card, Field, Input, LinkButton, SectionTitle, Select, Textarea } from "@/components/ui";
 import { BLOOD_GROUPS, GENDERS, MARITAL, QUALIFICATIONS } from "@/lib/constants";
 import type { ActionResult } from "@/lib/action";
@@ -22,16 +23,23 @@ function age(dob: string) {
 export function MemberForm({
   action,
   values = {},
-  categories,
+  categories: initialCategories,
+  slug,
+  canAddCategory,
   isNew,
   cancelHref,
 }: {
   action: (p: ActionResult, fd: FormData) => Promise<ActionResult>;
   values?: MemberValues;
+  /** Settings › Master Data › Member Categories */
   categories: { id: number; name: string }[];
+  slug: string;
+  canAddCategory: boolean;
   isNew: boolean;
   cancelHref: string;
 }) {
+  const [categories, setCategories] = useState(initialCategories);
+  const [categoryId, setCategoryId] = useState(values.categoryId ?? "");
   const [dob, setDob] = useState(values.dob ?? "");
   const [marital, setMarital] = useState(values.maritalStatus ?? "");
   return (
@@ -175,14 +183,28 @@ export function MemberForm({
                       <Input name="validTill" type="date" required defaultValue={values.validTill ?? ""} />
                     </Field>
                     <Field label="Category">
-                      <Select name="categoryId" defaultValue={values.categoryId ?? ""}>
-                        <option value="">—</option>
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </Select>
+                      <div className="flex gap-2">
+                        <Select name="categoryId" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="min-w-0 flex-1">
+                          <option value="">— Select category —</option>
+                          {categories.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </Select>
+                        {canAddCategory && (
+                          <QuickAddButton
+                            slug={slug}
+                            kind="MEMBER"
+                            title="Add Member Category"
+                            label="Category Name"
+                            onAdded={(c) => {
+                              setCategories((x) => [...x, c].sort((a, b) => a.name.localeCompare(b.name)));
+                              setCategoryId(String(c.id));
+                            }}
+                          />
+                        )}
+                      </div>
                     </Field>
                     <Field label={isNew ? "Member App PIN" : "Reset App PIN"} required={isNew} error={fe.pin} hint={isNew ? "4–6 digits; member must change it at first login" : "Leave blank to keep the current PIN"} className="sm:col-span-3">
                       <Input name="pin" inputMode="numeric" pattern="\d{4,6}" required={isNew} placeholder={isNew ? "e.g. 1234" : ""} />

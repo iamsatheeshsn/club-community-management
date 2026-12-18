@@ -14,7 +14,7 @@ import { resetMemberPin } from "@/server/members";
 export default async function MemberDetailPage({ params, searchParams }: PageProps<"/o/[slug]/admin/members/[id]">) {
   const { slug, id } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "members");
   const m = await db.member.findFirst({
     where: { id: Number(id) || 0, orgId: org.id },
     include: {
@@ -65,7 +65,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
         title="Member Details"
         back={{ href: base, label: "Member Accounts" }}
         actions={
-          can("members:write") && (
+          can("members:edit") && (
             <>
               <Modal title={`Reset PIN – ${m.name}`} variant="outline" trigger={<><KeyRound className="h-4 w-4" /> Reset PIN</>}>
                 <ActionForm action={resetMemberPin.bind(null, slug)} className="space-y-4">

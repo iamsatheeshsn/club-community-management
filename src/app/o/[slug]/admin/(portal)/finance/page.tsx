@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Landmark, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { IncomeExpenseBars } from "@/components/charts";
-import { FilterBar, FilterSelect, sp } from "@/components/list-tools";
-import { Card, CardHeader, MiniStat } from "@/components/ui";
+import { FilterBar, sp } from "@/components/list-tools";
+import { PeriodFields } from "@/components/period-fields";
+import { Card, CardHeader, MiniStat, Notice } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { latestBankReconciliation } from "@/lib/bank";
 import { BankReconciliationSection } from "./bank-reconciliation";
 import { addMonths, fmtDate, fmtMonth, inr, toNum } from "@/lib/format";
-import { fyOptions, ledgerFor } from "@/lib/finance-data";
+import { fyOptions, ledgerFor, periodFrom } from "@/lib/finance-data";
 
 export const metadata = { title: "Finance" };
 
@@ -15,14 +16,19 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
   const { slug } = await params;
   const q = await searchParams;
   const { org, can } = await requireOrgAdmin(slug);
-  const fyKey = sp(q, "fy");
-  const [opts, l, bank] = await Promise.all([fyOptions(org), ledgerFor(org, fyKey), latestBankReconciliation(org.id)]);
-  const months = Array.from({ length: 12 }, (_, i) => addMonths(l.fy.start, i));
+  const bankSection = <BankReconciliationSection slug={slug} orgId={org.id} q={q} canAdd={can("bank:create")} canDelete={can("bank:delete")} />;
+  if (!can("finance:view")) return <div className="space-y-4">{bankSection}</div>; // bank reconciliation only
+  const period = periodFrom(org, (k) => sp(q, k));
+  const [opts, l, bank] = await Promise.all([fyOptions(org), ledgerFor(org, period), latestBankReconciliation(org.id)]);
+  // one bar per month of the period (a custom range can span up to two years)
+  const first = new Date(Date.UTC(period.start.getUTCFullYear(), period.start.getUTCMonth(), 1));
+  const span = (period.end.getUTCFullYear() - first.getUTCFullYear()) * 12 + period.end.getUTCMonth() - first.getUTCMonth() + 1;
+  const months = Array.from({ length: Math.min(24, Math.max(1, span)) }, (_, i) => addMonths(first, i));
   const monthly = months.map((m) => {
     const end = addMonths(m, 1);
     const rows = l.rows.filter((r) => r.date >= m && r.date < end);
     return {
-      month: fmtMonth(m).split(" ")[0],
+      month: span > 12 ? fmtMonth(m) : fmtMonth(m).split(" ")[0],
       income: rows.filter((r) => r.type === "INCOME").reduce((a, r) => a + toNum(r.amount), 0),
       expense: rows.filter((r) => r.type === "EXPENSE").reduce((a, r) => a + toNum(r.amount), 0),
     };
@@ -38,12 +44,12 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
     <div className="space-y-4">
       <Card>
         <FilterBar base={`/o/${slug}/admin/finance`}>
-          <FilterSelect name="fy" label="Financial Year" value={l.fy.key} options={opts} />
+          <PeriodFields fy={l.fy.key} fyOptions={opts} from={period.from} to={period.to} />
         </FilterBar>
-        <div className="h-5" />
+        {period.error ? <div className="px-4 pb-4 pt-3"><Notice tone="red">{period.error}</Notice></div> : <div className="h-4" />}
       </Card>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MiniStat icon={TrendingUp} tone="green" label="Total Income" value={inr(l.totals.income)} />
+        <MiniStat icon={TrendingUp} tone="green" label="Total Income" value={inr(l.totals.income)} sub={period.label} />
         <MiniStat icon={TrendingDown} tone="rose" label="Total Expense" value={inr(l.totals.expense)} />
         <MiniStat icon={Wallet} tone="blue" label="Balance" value={inr(l.totals.balance)} sub={`Opening ${inr(l.totals.opening)}`} />
         {/* Total in Bank comes from the latest uploaded bank reconciliation statement (section below) */}
@@ -60,7 +66,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
         />
       </div>
       <Card>
-        <CardHeader title={`Monthly Overview · FY ${l.fy.label}`} />
+        <CardHeader title={`Monthly Overview · ${period.label}`} />
         <div className="px-3 pb-3 pt-1">
           <IncomeExpenseBars data={monthly} />
         </div>
@@ -70,7 +76,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
           <Card key={t}>
             <CardHeader title={t === "INCOME" ? "Income by Category" : "Expense by Category"} />
             <ul className="space-y-2 p-4 pt-3">
-              {byCat(t).length === 0 && <li className="text-sm text-muted">No records in this year.</li>}
+              {byCat(t).length === 0 && <li className="text-sm text-muted">No records in this period.</li>}
               {byCat(t).map((c) => (
                 <li key={c.name}>
                   <div className="mb-0.5 flex justify-between text-xs">
@@ -86,7 +92,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
           </Card>
         ))}
       </div>
-      <BankReconciliationSection slug={slug} orgId={org.id} q={q} canWrite={can("finance:write")} />
+      {can("bank:view") && bankSection}
     </div>
   );
 }

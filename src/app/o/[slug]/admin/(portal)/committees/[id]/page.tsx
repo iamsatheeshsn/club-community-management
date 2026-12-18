@@ -61,7 +61,7 @@ function Contact({ mobile, status, compact, className }: { mobile: string; statu
 export default async function CommitteeView({ params, searchParams }: PageProps<"/o/[slug]/admin/committees/[id]">) {
   const { slug, id } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "committees");
   const c = await db.committee.findFirst({
     where: { id: Number(id) || 0, orgId: org.id },
     include: {
@@ -75,7 +75,8 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
   const base = `/o/${slug}/admin`;
   const today = todayUTC();
   const active = c.isActive && c.toDate >= today;
-  const write = can("committees:write");
+  const canEdit = can("committees:edit");
+  const canMeet = can("meetings:create");
   const search = (sp(q, "q") ?? "").trim();
   const term = search.toLowerCase();
 
@@ -95,14 +96,18 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
         subtitle={c.description || "Committee"}
         back={{ href: `${base}/committees`, label: "Committees" }}
         actions={
-          write && (
+          (canEdit || canMeet) && (
             <div className="flex flex-wrap gap-2">
-              <LinkButton href={`${base}/committees/${c.id}/edit`} variant="outline">
-                <Pencil className="h-4 w-4" /> Edit
-              </LinkButton>
-              <LinkButton href={`${base}/meetings/new?committee=${c.id}`}>
-                <CalendarClock className="h-4 w-4" /> Schedule Meeting
-              </LinkButton>
+              {canEdit && (
+                <LinkButton href={`${base}/committees/${c.id}/edit`} variant="outline">
+                  <Pencil className="h-4 w-4" /> Edit
+                </LinkButton>
+              )}
+              {canMeet && (
+                <LinkButton href={`${base}/meetings/new?committee=${c.id}`}>
+                  <CalendarClock className="h-4 w-4" /> Schedule Meeting
+                </LinkButton>
+              )}
             </div>
           )
         }
@@ -132,7 +137,7 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
                 title="No members yet"
                 text="Add members and their designations to this committee."
                 action={
-                  write && (
+                  canEdit && (
                     <LinkButton href={`${base}/committees/${c.id}/edit`} size="sm">
                       <Pencil className="h-4 w-4" /> Add members
                     </LinkButton>

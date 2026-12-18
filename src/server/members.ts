@@ -48,7 +48,7 @@ const memberSchema = z.object({
 const clean = (m: string) => m.replace(/\s+/g, "");
 
 export async function saveMember(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "members:write");
+  const { org, user } = await requireOrgAdmin(slug, id ? "members:edit" : "members:create");
   const p = memberSchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const v = p.data;
@@ -124,7 +124,7 @@ export async function saveMember(slug: string, id: number | null, _: ActionResul
 }
 
 export async function setMemberStatus(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "members:write");
+  const { org } = await requireOrgAdmin(slug, "members:edit");
   const id = Number(fd.get("id"));
   const status = String(fd.get("status"));
   if (!["ACTIVE", "INACTIVE", "EXPIRED", "PENDING"].includes(status)) return;
@@ -135,7 +135,7 @@ export async function setMemberStatus(slug: string, fd: FormData) {
 }
 
 export async function resetMemberPin(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org } = await requireOrgAdmin(slug, "members:write");
+  const { org } = await requireOrgAdmin(slug, "members:edit");
   const pin = String(fd.get("pin") ?? "");
   if (!/^\d{4,6}$/.test(pin)) return { error: "PIN must be 4–6 digits." };
   const r = await db.member.updateMany({
@@ -154,7 +154,7 @@ export type InviteResult = { ok: true; text: string; whatsapp: string; name: str
  * Any PIN the member set before stops working.
  */
 export async function createMemberInvite(slug: string, memberId: number): Promise<InviteResult> {
-  const { org, user } = await requireOrgAdmin(slug, "members:write");
+  const { org, user } = await requireOrgAdmin(slug, "members:edit");
   const m = await db.member.findFirst({ where: { id: memberId, orgId: org.id } });
   if (!m) return { ok: false, error: "Member not found." };
   if (m.status === "INACTIVE") return { ok: false, error: `${m.name} is inactive. Activate the member first.` };

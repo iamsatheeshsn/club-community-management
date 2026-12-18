@@ -19,10 +19,10 @@ export const metadata = { title: "Membership Fees" };
 export default async function FeesPage({ params, searchParams }: PageProps<"/o/[slug]/admin/membership-fees">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "fees");
   const base = `/o/${slug}/admin/membership-fees`;
   const tab = sp(q, "tab") === "contributions" ? "contributions" : "fees";
-  const write = can("fees:write");
+  const perm: Perm = { create: can("fees:create"), edit: can("fees:edit"), del: can("fees:delete") };
   const today = dateInput(todayUTC());
 
   const plans = await db.feePlan.findMany({ where: { orgId: org.id }, orderBy: { periodStart: "desc" } });
@@ -35,7 +35,7 @@ export default async function FeesPage({ params, searchParams }: PageProps<"/o/[
         title="Membership Fees"
         subtitle="Fee plans, member dues and contributions."
         actions={
-          write && (
+          perm.create && (
             <Modal title="New Fee Plan" trigger={<><Plus className="h-4 w-4" /> New Fee Plan</>}>
               <PlanForm action={saveFeePlan.bind(null, slug, null)} />
             </Modal>
@@ -49,9 +49,9 @@ export default async function FeesPage({ params, searchParams }: PageProps<"/o/[
         />
       </PageHeader>
       {tab === "fees" ? (
-        <FeesTab slug={slug} orgId={org.id} base={base} q={q} plan={plan ?? null} plans={plans} write={write} today={today} />
+        <FeesTab slug={slug} orgId={org.id} base={base} q={q} plan={plan ?? null} plans={plans} perm={perm} today={today} />
       ) : (
-        <ContributionsTab slug={slug} orgId={org.id} base={base} q={q} write={write} today={today} />
+        <ContributionsTab slug={slug} orgId={org.id} base={base} q={q} perm={perm} today={today} />
       )}
     </>
   );
@@ -59,7 +59,9 @@ export default async function FeesPage({ params, searchParams }: PageProps<"/o/[
 
 type PlanRow = { id: number; name: string; periodStart: Date; periodEnd: Date; amount: Prisma.Decimal };
 
-async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { slug: string; orgId: number; base: string; q: Record<string, string | string[] | undefined>; plan: PlanRow | null; plans: PlanRow[]; write: boolean; today: string }) {
+type Perm = { create: boolean; edit: boolean; del: boolean };
+
+async function FeesTab({ slug, orgId, base, q, plan, plans, perm, today }: { slug: string; orgId: number; base: string; q: Record<string, string | string[] | undefined>; plan: PlanRow | null; plans: PlanRow[]; perm: Perm; today: string }) {
   if (!plan)
     return (
       <Card>
@@ -71,7 +73,7 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
   const where: Prisma.MemberFeeWhereInput = {
     orgId,
     feePlanId: plan.id,
-    status: status ? (status as "PAID") : undefined,
+    status: status === "PAID" || status === "UNPAID" ? status : undefined,
     ...(search ? { member: { OR: [{ name: { contains: search } }, { membershipCode: { contains: search } }, { mobile: { contains: search } }] } } : {}),
   };
   const { page, size, skip, take } = pageOf(q, 10);
@@ -81,13 +83,13 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
     db.memberFee.groupBy({ by: ["status"], where: { orgId, feePlanId: plan.id }, _sum: { amount: true }, _count: true }),
     db.member.count({ where: { orgId, status: "ACTIVE", fees: { none: { feePlanId: plan.id } } } }),
   ]);
-  const g = (s: "PAID" | "PENDING") => agg.find((a) => a.status === s);
+  const g = (s: "PAID" | "UNPAID") => agg.find((a) => a.status === s);
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={IndianRupee} tone="blue" label="Plan Amount" value={inr(plan.amount)} sub={`${fmtDate(plan.periodStart)} – ${fmtDate(plan.periodEnd)}`} />
         <MiniStat icon={CheckCircle2} tone="green" label="Collected" value={inr(toNum(g("PAID")?._sum.amount))} sub={`${g("PAID")?._count ?? 0} members paid`} />
-        <MiniStat icon={Clock} tone="amber" label="Pending" value={inr(toNum(g("PENDING")?._sum.amount))} sub={`${g("PENDING")?._count ?? 0} members pending`} />
+        <MiniStat icon={Clock} tone="rose" label="Not Paid" value={inr(toNum(g("UNPAID")?._sum.amount))} sub={`${g("UNPAID")?._count ?? 0} members not paid`} />
         <MiniStat icon={UserPlus} tone="violet" label="Not Assigned" value={unassigned} sub="Active members without this plan" />
       </div>
       <Card>
@@ -99,12 +101,12 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
               </Link>
             ))}
           </div>
-          {write && (
+          {(perm.edit || perm.create) && (
             <div className="flex gap-2">
-              <Modal title="Edit Fee Plan" variant="outline" trigger={<><Pencil className="h-4 w-4" /> Edit Plan</>}>
+              {perm.edit && <Modal title="Edit Fee Plan" variant="outline" trigger={<><Pencil className="h-4 w-4" /> Edit Plan</>}>
                 <PlanForm action={saveFeePlan.bind(null, slug, plan.id)} values={{ name: plan.name, periodStart: dateInput(plan.periodStart), periodEnd: dateInput(plan.periodEnd), amount: String(toNum(plan.amount)) }} />
-              </Modal>
-              {unassigned > 0 && (
+              </Modal>}
+              {perm.create && unassigned > 0 && (
                 <InlineAction action={assignFeePlan.bind(null, slug)} hidden={{ planId: plan.id }} confirm={`Assign "${plan.name}" to ${unassigned} active member(s)?`} btn={buttonClass("primary")}>
                   <UserPlus className="h-4 w-4" /> Assign to {unassigned} member(s)
                 </InlineAction>
@@ -114,7 +116,7 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
         </div>
         <FilterBar base={base} q={search} qPlaceholder="Search member name, ID, mobile…">
           <input type="hidden" name="plan" value={plan.id} />
-          <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "PENDING", label: "Pending" }]} />
+          <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "UNPAID", label: "Not Paid" }]} />
         </FilterBar>
         <div className="p-4">
           {rows.length === 0 ? (
@@ -152,19 +154,19 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
                     <Td>{fmtDate(f.paidOn)}</Td>
                     <Td className="text-muted">{f.mode ? `${payModeLabel(f.mode)}${f.reference ? ` · ${f.reference}` : ""}` : "–"}</Td>
                     <Td>
-                      {write && (
+                      {(perm.edit || perm.del) && (
                         <div className="flex justify-end gap-1">
-                          {f.status === "PENDING" ? (
+                          {f.status === "UNPAID" ? (
                             <>
-                              <Modal title={`Record Payment · ${f.member.name}`} size="sm" trigger={<><HandCoins className="h-4 w-4" /> Record</>}>
+                              {perm.edit && <Modal title={`Record Payment · ${f.member.name}`} size="sm" trigger={<><HandCoins className="h-4 w-4" /> Record</>}>
                                 <PayForm action={recordFeePayment.bind(null, slug, f.id)} today={today} amount={inr(f.amount)} />
-                              </Modal>
-                              <InlineAction action={removeMemberFee.bind(null, slug)} hidden={{ id: f.id }} confirm={`Remove this due for ${f.member.name}?`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
+                              </Modal>}
+                              {perm.del && <InlineAction action={removeMemberFee.bind(null, slug)} hidden={{ id: f.id }} confirm={`Remove this due for ${f.member.name}?`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
                                 <Trash2 className="h-4 w-4" />
-                              </InlineAction>
+                              </InlineAction>}
                             </>
                           ) : (
-                            <InlineAction action={undoFeePayment.bind(null, slug)} hidden={{ id: f.id }} confirm="Undo this payment? The linked ledger income entry will be removed." btn={buttonClass("ghost", "sm")}>
+                            perm.edit && <InlineAction action={undoFeePayment.bind(null, slug)} hidden={{ id: f.id }} confirm="Undo this payment? The linked ledger income entry will be removed." btn={buttonClass("ghost", "sm")}>
                               <Undo2 className="h-4 w-4" /> Undo
                             </InlineAction>
                           )}
@@ -183,12 +185,12 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, write, today }: { sl
   );
 }
 
-async function ContributionsTab({ slug, orgId, base, q, write, today }: { slug: string; orgId: number; base: string; q: Record<string, string | string[] | undefined>; write: boolean; today: string }) {
+async function ContributionsTab({ slug, orgId, base, q, perm, today }: { slug: string; orgId: number; base: string; q: Record<string, string | string[] | undefined>; perm: Perm; today: string }) {
   const status = sp(q, "status");
   const search = sp(q, "q") ?? "";
   const where: Prisma.ContributionWhereInput = {
     orgId,
-    status: status ? (status as "PAID") : undefined,
+    status: status === "PAID" || status === "UNPAID" ? status : undefined,
     ...(search ? { OR: [{ title: { contains: search } }, { member: { name: { contains: search } } }, { member: { membershipCode: { contains: search } } }] } : {}),
   };
   const { page, size, skip, take } = pageOf(q, 10);
@@ -196,15 +198,15 @@ async function ContributionsTab({ slug, orgId, base, q, write, today }: { slug: 
     db.contribution.count({ where }),
     db.contribution.findMany({ where, include: { member: true }, orderBy: [{ date: "desc" }, { id: "desc" }], skip, take }),
     db.contribution.groupBy({ by: ["status"], where: { orgId }, _sum: { amount: true }, _count: true }),
-    write ? db.member.findMany({ where: { orgId, status: "ACTIVE" }, orderBy: { name: "asc" }, select: { id: true, name: true, membershipCode: true } }) : [],
+    perm.create ? db.member.findMany({ where: { orgId, status: "ACTIVE" }, orderBy: { name: "asc" }, select: { id: true, name: true, membershipCode: true } }) : [],
   ]);
-  const g = (s: "PAID" | "PENDING") => agg.find((a) => a.status === s);
+  const g = (s: "PAID" | "UNPAID") => agg.find((a) => a.status === s);
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <MiniStat icon={CheckCircle2} tone="green" label="Received" value={inr(toNum(g("PAID")?._sum.amount))} sub={`${g("PAID")?._count ?? 0} contributions`} />
-        <MiniStat icon={Clock} tone="amber" label="Pledged / Pending" value={inr(toNum(g("PENDING")?._sum.amount))} sub={`${g("PENDING")?._count ?? 0} contributions`} />
-        <MiniStat icon={HandCoins} tone="violet" label="Total" value={inr(toNum(g("PAID")?._sum.amount) + toNum(g("PENDING")?._sum.amount))} />
+        <MiniStat icon={Clock} tone="rose" label="Pledged / Not Paid" value={inr(toNum(g("UNPAID")?._sum.amount))} sub={`${g("UNPAID")?._count ?? 0} contributions`} />
+        <MiniStat icon={HandCoins} tone="violet" label="Total" value={inr(toNum(g("PAID")?._sum.amount) + toNum(g("UNPAID")?._sum.amount))} />
       </div>
       <Card>
         <FilterBar
@@ -212,7 +214,7 @@ async function ContributionsTab({ slug, orgId, base, q, write, today }: { slug: 
           q={search}
           qPlaceholder="Search title or member…"
           extra={
-            write && (
+            perm.create && (
               <div className="ml-auto">
                 <Modal title="Add Contribution" wide trigger={<><Plus className="h-4 w-4" /> Add Contribution</>}>
                   <ContributionForm action={saveContribution.bind(null, slug)} members={members.map((m) => ({ id: m.id, label: `${m.name} (${m.membershipCode})` }))} today={today} />
@@ -222,7 +224,7 @@ async function ContributionsTab({ slug, orgId, base, q, write, today }: { slug: 
           }
         >
           <input type="hidden" name="tab" value="contributions" />
-          <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "PENDING", label: "Pending" }]} />
+          <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "UNPAID", label: "Not Paid" }]} />
         </FilterBar>
         <div className="p-4">
           {rows.length === 0 ? (
@@ -258,16 +260,18 @@ async function ContributionsTab({ slug, orgId, base, q, write, today }: { slug: 
                     </Td>
                     <Td>{c.mode ? <Pill tone={c.mode === "CASH" ? "amber" : "blue"}>{payModeLabel(c.mode)}</Pill> : "–"}</Td>
                     <Td>
-                      {write && (
+                      {(perm.edit || perm.del) && (
                         <div className="flex justify-end gap-1">
-                          {c.status === "PENDING" && (
+                          {perm.edit && c.status === "UNPAID" && (
                             <Modal title={`Mark Paid · ${c.member.name}`} size="sm" trigger={<><HandCoins className="h-4 w-4" /> Mark Paid</>}>
                               <PayForm action={markContributionPaid.bind(null, slug, c.id)} today={today} amount={inr(c.amount)} />
                             </Modal>
                           )}
-                          <InlineAction action={deleteContribution.bind(null, slug)} hidden={{ id: c.id }} confirm="Delete this contribution? Any linked ledger entry will be removed." btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
-                            <Trash2 className="h-4 w-4" />
-                          </InlineAction>
+                          {perm.del && (
+                            <InlineAction action={deleteContribution.bind(null, slug)} hidden={{ id: c.id }} confirm="Delete this contribution? Any linked ledger entry will be removed." btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
+                              <Trash2 className="h-4 w-4" />
+                            </InlineAction>
+                          )}
                         </div>
                       )}
                     </Td>

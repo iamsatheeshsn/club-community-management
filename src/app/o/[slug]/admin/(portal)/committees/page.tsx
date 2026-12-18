@@ -15,7 +15,7 @@ const ROW_TONES: Tone[] = ["blue", "violet", "green", "amber", "rose", "sky"];
 export default async function CommitteesPage({ params, searchParams }: PageProps<"/o/[slug]/admin/committees">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "committees");
   const base = `/o/${slug}/admin`;
   const today = todayUTC();
   const search = sp(q, "q") ?? "";
@@ -45,7 +45,10 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
       (!status || (status === "ACTIVE") === isActive(c)) &&
       (!term || c.name.toLowerCase().includes(term) || c.members.some((m) => m.member.name.toLowerCase().includes(term))),
   );
-  const write = can("committees:write");
+  const canCreate = can("committees:create");
+  const canEdit = can("committees:edit");
+  const canDelete = can("committees:delete");
+  const canMeet = can("meetings:create");
   const pg = paginate(committees, q, 10);
   const toneOf = new Map(all.map((c, i) => [c.id, ROW_TONES[i % ROW_TONES.length]]));
 
@@ -55,7 +58,7 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
         title="Committees & Meetings"
         subtitle="Manage committees, their members and meetings."
         actions={
-          write && (
+          canCreate && (
             <LinkButton href={`${base}/committees/new`}>
               <Plus className="h-4 w-4" /> Add Committee
             </LinkButton>
@@ -170,14 +173,17 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                           <Link href={`${base}/committees/${c.id}`} title="View committee" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
                             <Eye className="h-4 w-4" />
                           </Link>
-                          {write && (
-                            <>
+                          {canMeet && (
                             <Link href={`${base}/meetings/new?committee=${c.id}`} title="Schedule meeting" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-brand-600 hover:bg-brand-50">
                               <CalendarClock className="h-4 w-4" />
                             </Link>
+                          )}
+                          {canEdit && (
                             <Link href={`${base}/committees/${c.id}/edit`} title="Edit committee" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
                               <Pencil className="h-4 w-4" />
                             </Link>
+                          )}
+                          {canDelete && (
                             <InlineAction
                               action={deleteCommittee.bind(null, slug)}
                               hidden={{ id: c.id }}
@@ -186,7 +192,6 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                               title={`Delete ${c.name}`}>
                               <Trash2 className="h-4 w-4" />
                             </InlineAction>
-                            </>
                           )}
                         </div>
                       </Td>

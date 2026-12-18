@@ -49,9 +49,9 @@ export default async function Membership({ params, searchParams }: PageProps<"/o
             <span className="text-2xl font-extrabold text-brand-700">{inr(cur?.amount ?? plan.amount)}</span>
             {cur ? <StatusPill status={cur.status} /> : <StatusPill status="NOT_BILLABLE" label="Not assigned" />}
           </div>
-          {cur?.status === "PENDING" && (
+          {cur?.status === "UNPAID" && (
             <div className="mt-3">
-              <Notice tone="amber">Your membership fee is pending. Please pay the treasurer{org.upiId ? ` or via UPI to ${org.upiId}` : ""}.</Notice>
+              <Notice tone="amber">Your membership fee is not paid yet. Please pay the treasurer{org.upiId ? ` or via UPI to ${org.upiId}` : ""}.</Notice>
             </div>
           )}
         </div>

@@ -143,7 +143,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
                   <div className="mt-1.5 flex items-center justify-between">
                     <span className="text-xs font-bold text-navy-900">{toNum(e.amount) ? inr(e.amount) : "Free"}</span>
                     {reg ? (
-                      <Pill tone={reg.paymentStatus === "PAID" ? "green" : "amber"}>{reg.paymentStatus === "PAID" ? "Registered" : reg.paymentStatus === "PENDING_VERIFICATION" ? "Verifying" : "Payment due"}</Pill>
+                      <Pill tone={reg.paymentStatus === "PAID" ? "green" : "amber"}>{reg.paymentStatus === "PAID" ? "Registered" : "Not Paid"}</Pill>
                     ) : open ? (
                       <span className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1 text-xs font-bold text-white shadow shadow-emerald-500/30">Register</span>
                     ) : (

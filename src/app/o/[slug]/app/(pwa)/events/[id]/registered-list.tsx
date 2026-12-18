@@ -6,14 +6,13 @@ import { db } from "@/lib/db";
 import { cn } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 
-type Filter = "all" | "paid" | "verifying" | "unpaid";
-const STATUS_OF: Record<Exclude<Filter, "all">, "PAID" | "PENDING_VERIFICATION" | "UNPAID"> = { paid: "PAID", verifying: "PENDING_VERIFICATION", unpaid: "UNPAID" };
+type Filter = "all" | "paid" | "unpaid";
+const STATUS_OF: Record<Exclude<Filter, "all">, "PAID" | "UNPAID"> = { paid: "PAID", unpaid: "UNPAID" };
 const PAGE = 20;
 
 const BADGE = {
   PAID: { label: "Paid", text: "text-emerald-700", dot: "bg-emerald-500" },
-  PENDING_VERIFICATION: { label: "Verifying", text: "text-amber-700", dot: "bg-amber-500" },
-  UNPAID: { label: "Unpaid", text: "text-rose-700", dot: "bg-rose-500" },
+  UNPAID: { label: "Not Paid", text: "text-rose-700", dot: "bg-rose-500" },
   REGISTERED: { label: "Registered", text: "text-brand-700", dot: "bg-brand-500" },
 } as const;
 
@@ -74,8 +73,7 @@ export async function RegisteredMembers({ slug, eventId, paid, memberId, q }: { 
   const tabs: { key: Filter; label: string; n: number; dot: string }[] = [
     { key: "all", label: "All", n: all, dot: "bg-brand-500" },
     { key: "paid", label: "Paid", n: count("PAID"), dot: "bg-emerald-500" },
-    { key: "verifying", label: "Verifying", n: count("PENDING_VERIFICATION"), dot: "bg-amber-500" },
-    { key: "unpaid", label: "Unpaid", n: count("UNPAID"), dot: "bg-rose-500" },
+    { key: "unpaid", label: "Not Paid", n: count("UNPAID"), dot: "bg-rose-500" },
   ];
 
   return (
@@ -91,7 +89,6 @@ export async function RegisteredMembers({ slug, eventId, paid, memberId, q }: { 
             {/* paid share of registrations */}
             <div className="mt-2.5 flex h-1.5 overflow-hidden rounded-full bg-slate-100">
               <span className="bg-emerald-500" style={{ width: `${(count("PAID") / all) * 100}%` }} />
-              <span className="bg-amber-400" style={{ width: `${(count("PENDING_VERIFICATION") / all) * 100}%` }} />
               <span className="bg-rose-400" style={{ width: `${(count("UNPAID") / all) * 100}%` }} />
             </div>
             {/* status filter: one slim segmented bar */}

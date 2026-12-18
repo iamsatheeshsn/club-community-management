@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { CheckCircle2, Clock, Eye, FileText, Pencil, Phone, Plus, Power, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, Clock, Eye, Pencil, Phone, Plus, Power, UserPlus, Users } from "lucide-react";
 import { InlineAction } from "@/components/form";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp } from "@/components/list-tools";
 import { Avatar, Card, EmptyState, LinkButton, MiniStat, PageHeader, StatusPill, Table, Td, Th } from "@/components/ui";
+import { PdfOrientationMenu } from "@/components/pdf-orientation";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { monthStart, todayUTC } from "@/lib/format";
@@ -17,7 +18,7 @@ export const metadata = { title: "Members" };
 export default async function MembersPage({ params, searchParams }: PageProps<"/o/[slug]/admin/members">) {
   const { slug } = await params;
   const q = await searchParams;
-  const { org, can } = await requireOrgAdmin(slug);
+  const { org, can } = await requireOrgAdmin(slug, "members");
   const base = `/o/${slug}/admin/members`;
   const search = sp(q, "q") ?? "";
   const status = sp(q, "status") ?? "";
@@ -30,7 +31,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
     status: status ? (status as "ACTIVE") : undefined,
     categoryId: category,
     ...(search ? { OR: [{ name: { contains: search } }, { membershipCode: { contains: search } }, { mobile: { contains: search.replace(/\s+/g, "") } }] } : {}),
-    ...(plan && fee ? { fees: fee === "NONE" ? { none: { feePlanId: plan.id } } : { some: { feePlanId: plan.id, status: fee as "PAID" } } } : {}),
+    ...(plan && ["PAID", "UNPAID", "NONE"].includes(fee) ? { fees: fee === "NONE" ? { none: { feePlanId: plan.id } } : { some: { feePlanId: plan.id, status: fee as "PAID" } } } : {}),
   };
   const { page, size, skip, take } = pageOf(q, 10);
   const [total, members, categories, allCount, paidCount, pendingCount, newCount] = await Promise.all([
@@ -39,7 +40,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
     db.memberCategory.findMany({ where: { orgId: org.id }, orderBy: { name: "asc" } }),
     db.member.count({ where: { orgId: org.id } }),
     plan ? db.memberFee.count({ where: { orgId: org.id, feePlanId: plan.id, status: "PAID" } }) : 0,
-    plan ? db.memberFee.count({ where: { orgId: org.id, feePlanId: plan.id, status: "PENDING" } }) : 0,
+    plan ? db.memberFee.count({ where: { orgId: org.id, feePlanId: plan.id, status: "UNPAID" } }) : 0,
     db.member.count({ where: { orgId: org.id, joinedAt: { gte: monthStart(todayUTC()) } } }),
   ]);
   const exportQs = new URLSearchParams(Object.entries({ q: search, status, category: category ? String(category) : "", fee }).filter(([, v]) => v)).toString();
@@ -50,7 +51,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
         title="Member Management"
         subtitle="Add, manage and maintain organization member records."
         actions={
-          can("members:write") && (
+          can("members:create") && (
             <LinkButton href={`${base}/new`}>
               <Plus className="h-4 w-4" /> Add Member
             </LinkButton>
@@ -60,7 +61,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Users} tone="blue" label="Total Members" value={allCount} />
         <MiniStat icon={CheckCircle2} tone="green" label="Fees Paid" value={paidCount} sub={plan?.name} />
-        <MiniStat icon={Clock} tone="amber" label="Fees Pending" value={pendingCount} sub={plan?.name} />
+        <MiniStat icon={Clock} tone="rose" label="Fees Not Paid" value={pendingCount} sub={plan?.name} />
         <MiniStat icon={UserPlus} tone="violet" label="New Members" value={newCount} sub="This month" />
       </div>
       <Card>
@@ -69,9 +70,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
           q={search}
           qPlaceholder="Search by Member ID, Name or Mobile"
           extra={
-            <a href={`/api/members-pdf?org=${slug}${exportQs ? `&${exportQs}` : ""}`} className="flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-slate-50" title="Download the filtered member list as a PDF, with photos">
-              <FileText className="h-4 w-4 text-rose-600" /> Export PDF
-            </a>
+            <PdfOrientationMenu href={`/api/members-pdf?org=${slug}${exportQs ? `&${exportQs}` : ""}`} />
           }
         >
           <FilterSelect
@@ -95,7 +94,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
               options={[
                 { value: "", label: "Any" },
                 { value: "PAID", label: "Paid" },
-                { value: "PENDING", label: "Pending" },
+                { value: "UNPAID", label: "Not Paid" },
                 { value: "NONE", label: "Not assigned" },
               ]}
             />
@@ -149,7 +148,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
                           <Link href={`${base}/${m.id}`} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" title="View">
                             <Eye className="h-4 w-4" />
                           </Link>
-                          {can("members:write") && (
+                          {can("members:edit") && (
                             <>
                               {m.status !== "INACTIVE" && <CopyInviteButton slug={slug} memberId={m.id} name={m.name} hasOwnPin={!!m.pinHash && !m.mustChangePin} />}
                               <Link href={`${base}/${m.id}/edit`} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" title="Edit">

@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
     "/**": ["./prisma/demo/demo.db", "./prisma/seed-assets/**/*"],
     // pdfkit's standard-font metrics (Helvetica.afm etc.), read from disk when a PDF is drawn
     "/api/members-pdf": ["./node_modules/pdfkit/js/data/**/*"],
+    "/api/reports/[key]": ["./node_modules/pdfkit/js/data/**/*"],
   },
   experimental: {
     serverActions: {

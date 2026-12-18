@@ -13,7 +13,7 @@ import { logActivity } from "@/lib/org";
 const schema = z.object({ name: zReq("Committee name", 120), description: zOpt(2000), fromDate: zDate("From date"), toDate: zDate("To date") });
 
 export async function saveCommittee(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org } = await requireOrgAdmin(slug, "committees:write");
+  const { org } = await requireOrgAdmin(slug, id ? "committees:edit" : "committees:create");
   const p = schema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const from = parseDateInput(p.data.fromDate)!;
@@ -53,7 +53,7 @@ export async function saveCommittee(slug: string, id: number | null, _: ActionRe
 }
 
 export async function deleteCommittee(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "committees:write");
+  const { org } = await requireOrgAdmin(slug, "committees:delete");
   const c = await db.committee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!c) return;
   await db.committee.delete({ where: { id: c.id } });

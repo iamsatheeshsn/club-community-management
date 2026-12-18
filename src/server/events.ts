@@ -33,7 +33,7 @@ function refresh(slug: string) {
 }
 
 export async function saveEvent(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "events:write");
+  const { org, user } = await requireOrgAdmin(slug, id ? "events:edit" : "events:create");
   const p = schema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const v = p.data;
@@ -95,7 +95,7 @@ export async function saveEvent(slug: string, id: number | null, _: ActionResult
 }
 
 export async function toggleEventRegistration(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "events:write");
+  const { org } = await requireOrgAdmin(slug, "events:edit");
   const e = await db.event.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!e) return;
   await db.event.update({ where: { id: e.id }, data: { regOpen: !e.regOpen } });
@@ -104,7 +104,7 @@ export async function toggleEventRegistration(slug: string, fd: FormData) {
 }
 
 export async function deleteEvent(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "events:write");
+  const { org } = await requireOrgAdmin(slug, "events:delete");
   const e = await db.event.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { registrations: true } });
   if (!e) return;
   if (e.registrations.some((r) => r.paymentStatus === "PAID" && r.transactionId)) {
@@ -149,7 +149,7 @@ const regSchema = z.object({
 });
 
 export async function adminRegister(slug: string, eventId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "events:payments");
+  const { org, user } = await requireOrgAdmin(slug, "registrations:create");
   const p = regSchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const e = await db.event.findFirst({ where: { id: eventId, orgId: org.id } });
@@ -172,7 +172,7 @@ export async function adminRegister(slug: string, eventId: number, _: ActionResu
 const paySchema = z.object({ mode: z.enum(MODES, { error: "Select a mode" }), reference: zOpt(100), paidOn: zDate("Payment date") });
 
 export async function recordEventPayment(slug: string, regId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "events:payments");
+  const { org, user } = await requireOrgAdmin(slug, "registrations:edit");
   const p = paySchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const r = await db.eventRegistration.findFirst({ where: { id: regId, orgId: org.id } });
@@ -199,19 +199,19 @@ async function pushEventPaid(slug: string, orgId: number, memberId: number, even
 }
 
 export async function verifyEventPayment(slug: string, fd: FormData) {
-  const { org, user } = await requireOrgAdmin(slug, "events:payments");
-  const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PENDING_VERIFICATION" } });
+  const { org, user } = await requireOrgAdmin(slug, "registrations:edit");
+  const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "UNPAID", referenceNo: { not: null } } });
   if (!r) return;
   await postEventIncome(org.id, r.id, r.mode ?? "GPAY", r.referenceNo, user.name, todayUTC());
   await pushEventPaid(slug, org.id, r.memberId, r.eventId);
   refresh(slug);
   revalidatePath(`/o/${slug}/admin`, "layout");
-  await flash("Payment verified and added to income.");
+  await flash("Marked as paid and added to income.");
 }
 
 export async function rejectEventPayment(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "events:payments");
-  const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PENDING_VERIFICATION" }, include: { event: { select: { name: true } } } });
+  const { org } = await requireOrgAdmin(slug, "registrations:edit");
+  const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "UNPAID", referenceNo: { not: null } }, include: { event: { select: { name: true } } } });
   if (!r) return;
   await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", referenceNo: null, mode: null, proofFileId: null } });
   await deleteUpload(r.proofFileId);
@@ -227,7 +227,7 @@ export async function rejectEventPayment(slug: string, fd: FormData) {
 }
 
 export async function undoEventPayment(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "events:payments");
+  const { org } = await requireOrgAdmin(slug, "registrations:edit");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PAID" } });
   if (!r || !r.transactionId) return;
   await removeTransaction(org.id, r.transactionId);
@@ -238,7 +238,7 @@ export async function undoEventPayment(slug: string, fd: FormData) {
 }
 
 export async function removeRegistration(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "events:payments");
+  const { org } = await requireOrgAdmin(slug, "registrations:delete");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!r) return;
   await removeTransaction(org.id, r.transactionId);

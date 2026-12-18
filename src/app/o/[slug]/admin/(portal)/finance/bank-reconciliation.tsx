@@ -11,7 +11,7 @@ import { deleteBankReconciliation, uploadBankReconciliation } from "@/server/ban
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Finance › Bank Reconciliation: upload statements; the latest upload sets "Total in Bank" on the Finance page. */
-export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { slug: string; orgId: number; q: SP; canWrite: boolean }) {
+export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDelete }: { slug: string; orgId: number; q: SP; canAdd: boolean; canDelete: boolean }) {
   const rows = await db.bankReconciliation.findMany({ where: { orgId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
   const latest = rows[0];
   const pg = paginate(rows, q, 8, "bpage");
@@ -55,7 +55,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { 
 
   return (
     <Card id="bank-reconciliation" className="scroll-mt-4">
-      <CardHeader title="Bank Reconciliation" action={canWrite ? <div className="no-print">{uploadForm}</div> : undefined} />
+      <CardHeader title="Bank Reconciliation" action={canAdd ? <div className="no-print">{uploadForm}</div> : undefined} />
       <div className="p-4">
         {/* current figure */}
         <div className={cn("mb-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 ring-1 ring-inset", latest ? "bg-gradient-to-r from-sky-50 to-white ring-sky-100" : "bg-slate-50 ring-line")}>
@@ -89,7 +89,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { 
                 <Th>Statement</Th>
                 <Th>Uploaded</Th>
                 <Th>Notes</Th>
-                {canWrite && <Th className="no-print text-right">Actions</Th>}
+                {canDelete && <Th className="no-print text-right">Actions</Th>}
               </tr>
             </thead>
             <tbody>
@@ -116,7 +116,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canWrite }: { 
                       {r.uploadedBy && <div>{r.uploadedBy}</div>}
                     </Td>
                     <Td className="max-w-[240px] text-xs text-muted">{r.notes || "—"}</Td>
-                    {canWrite && (
+                    {canDelete && (
                       <Td className="no-print text-right">
                         <InlineAction
                           action={deleteBankReconciliation.bind(null, slug)}

@@ -23,8 +23,8 @@ export async function orgNotifications(org: { id: number; slug: string; endDate:
   const today = todayUTC();
   const week = addDays(today, 7);
   const [verify, pendingFees, meetings, events, expiring, joined] = await Promise.all([
-    db.eventRegistration.groupBy({ by: ["eventId"], where: { orgId: org.id, paymentStatus: "PENDING_VERIFICATION" }, _count: true }),
-    db.memberFee.count({ where: { orgId: org.id, status: "PENDING" } }),
+    db.eventRegistration.groupBy({ by: ["eventId"], where: { orgId: org.id, paymentStatus: "UNPAID", referenceNo: { not: null } }, _count: true }),
+    db.memberFee.count({ where: { orgId: org.id, status: "UNPAID" } }),
     db.meeting.findMany({ where: { orgId: org.id, status: "SCHEDULED", date: { gte: today, lte: week } }, orderBy: { date: "asc" }, take: 3, include: { committee: true } }),
     db.event.findMany({ where: { orgId: org.id, fromDate: { gte: today, lte: week } }, orderBy: { fromDate: "asc" }, take: 3 }),
     db.member.count({ where: { orgId: org.id, status: "ACTIVE", validTill: { gte: today, lte: addDays(today, 30) } } }),
@@ -34,9 +34,9 @@ export async function orgNotifications(org: { id: number; slug: string; endDate:
   const out: NotificationItem[] = [];
   for (const v of verify) {
     const ev = evNames.find((e) => e.id === v.eventId);
-    out.push({ id: `verify-${v.eventId}-${v._count}`, title: `${plural(v._count, "payment")} to verify`, text: `GPay/UPI references submitted for ${ev?.name ?? "an event"}`, href: `${base}/events/${v.eventId}?status=PENDING_VERIFICATION`, icon: "payment", tone: "amber" });
+    out.push({ id: `verify-${v.eventId}-${v._count}`, title: `${plural(v._count, "payment screenshot")} to check`, text: `Sent for ${ev?.name ?? "an event"}: mark them Paid once checked`, href: `${base}/events/${v.eventId}?status=PROOF`, icon: "payment", tone: "amber" });
   }
-  if (pendingFees) out.push({ id: `fees-${pendingFees}`, title: `${plural(pendingFees, "membership fee")} pending`, text: "Record payments as members pay their dues", href: `${base}/membership-fees?status=PENDING`, icon: "fees", tone: "rose" });
+  if (pendingFees) out.push({ id: `fees-${pendingFees}`, title: `${plural(pendingFees, "membership fee")} not paid`, text: "Record payments as members pay their dues", href: `${base}/membership-fees?status=UNPAID`, icon: "fees", tone: "rose" });
   for (const m of meetings) out.push({ id: `meet-${m.id}`, title: m.title, text: `${m.committee?.name ?? "General Body"} meeting at ${m.venue}`, href: `${base}/meetings/${m.id}`, icon: "meeting", tone: "violet", when: fmtDate(m.date) });
   for (const e of events) out.push({ id: `event-${e.id}`, title: e.name, text: `Event starts ${e.venue ? `at ${e.venue}` : "soon"}`, href: `${base}/events/${e.id}`, icon: "event", tone: "green", when: fmtDate(e.fromDate) });
   if (expiring) out.push({ id: `expiring-${expiring}`, title: `${plural(expiring, "membership")} expiring`, text: "Valid-till date falls within the next 30 days", href: `${base}/members`, icon: "alert", tone: "amber" });
@@ -78,7 +78,7 @@ export async function memberNotifications(org: { id: number; slug: string }, mem
       orderBy: { meeting: { date: "asc" } },
       take: 3,
     }),
-    db.memberFee.findMany({ where: { memberId: member.id, status: "PENDING" }, include: { feePlan: true }, take: 3 }),
+    db.memberFee.findMany({ where: { memberId: member.id, status: "UNPAID" }, include: { feePlan: true }, take: 3 }),
     db.eventRegistration.findMany({ where: { memberId: member.id, paymentStatus: "UNPAID", event: { toDate: { gte: today } } }, include: { event: true }, take: 3 }),
   ]);
   const out: NotificationItem[] = [];

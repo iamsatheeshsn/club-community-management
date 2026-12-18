@@ -3,9 +3,15 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { makeAdapter } from "../src/lib/db-adapter";
-import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "../src/lib/constants";
+import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, designationRows } from "../src/lib/constants";
 import { assignDemoPhotos } from "./demo-photos";
 import { GULMOHAR_LOGIN, GULMOHAR_SLUG, seedGulmohar } from "./seed-gulmohar";
+import { FEATURES, type Feature } from "../src/lib/permissions";
+
+/** View everything (except admin users); full rights on the given features. */
+function access(manage: Feature[]) {
+  return Object.fromEntries(FEATURES.filter((f) => f.key !== "users").map((f) => [f.key, manage.includes(f.key) ? [...f.actions] : ["view"]]));
+}
 
 const db = new PrismaClient({ adapter: makeAdapter(process.env.DATABASE_URL!) });
 
@@ -99,9 +105,10 @@ async function main() {
     await db.orgUser.createMany({
       data: [
         { orgId: org.id, username: "admin", passwordHash: orgPw, name: "Satheesh S", role: "ORG_ADMIN" },
-        { orgId: org.id, username: "treasurer", passwordHash: orgPw, name: "Lekha Mohan", role: "TREASURER" },
-        { orgId: org.id, username: "secretary", passwordHash: orgPw, name: "Ravi Shankar", role: "SECRETARY" },
-        { orgId: org.id, username: "viewer", passwordHash: orgPw, name: "Audit Viewer", role: "VIEWER" },
+        // limited admin users: their own feature permissions (see src/lib/permissions.ts); the admin has full access
+        { orgId: org.id, username: "treasurer", passwordHash: orgPw, name: "Lekha Mohan", role: "VIEWER", mobile: "9847100201", permissions: access(["fees", "registrations", "finance", "bank"]) },
+        { orgId: org.id, username: "secretary", passwordHash: orgPw, name: "Ravi Shankar", role: "VIEWER", mobile: "9847100202", permissions: access(["members", "committees", "notices", "events", "meetings"]) },
+        { orgId: org.id, username: "viewer", passwordHash: orgPw, name: "Audit Viewer", role: "VIEWER", permissions: access([]) },
       ],
     });
 
@@ -202,7 +209,7 @@ async function main() {
     for (const [i, mem] of members.entries()) {
       const paid = i % 6 !== 3;
       const fee = await db.memberFee.create({
-        data: { orgId: org.id, memberId: mem.id, feePlanId: plan.id, amount: 1200, status: paid ? "PAID" : "PENDING", paidOn: paid ? new Date(fyStart.getTime() + (i % 40) * 86400000) : null, mode: paid ? (i % 2 ? "GPAY" : "CASH") : null },
+        data: { orgId: org.id, memberId: mem.id, feePlanId: plan.id, amount: 1200, status: paid ? "PAID" : "UNPAID", paidOn: paid ? new Date(fyStart.getTime() + (i % 40) * 86400000) : null, mode: paid ? (i % 2 ? "GPAY" : "CASH") : null },
       });
       if (paid) {
         const t = await tx("INCOME", fee.paidOn!, "Membership Fee", mem.name, 1200, fee.mode as "CASH" | "GPAY", `Membership fee – ${mem.membershipCode}`, "MEMBERSHIP_FEE", fee.id);
@@ -326,8 +333,9 @@ async function main() {
       });
       for (let i = 0; i < e.regs; i++) {
         const mem = members[(i * 3 + ei) % members.length];
-        const status = i % 5 === 2 ? "UNPAID" : i % 7 === 3 ? "PENDING_VERIFICATION" : "PAID";
-        const mode = status === "UNPAID" ? null : i % 3 === 0 ? "CASH" : "GPAY";
+        const sent = i % 5 !== 2 && i % 7 === 3; // UPI reference sent, not checked yet: still Not Paid
+        const status = i % 5 === 2 || sent ? "UNPAID" : "PAID";
+        const mode = sent ? "GPAY" : status === "UNPAID" ? null : i % 3 === 0 ? "CASH" : "GPAY";
         const reg = await db.eventRegistration.create({
           data: { orgId: org.id, eventId: ev.id, memberId: mem.id, paymentStatus: status, mode, referenceNo: mode === "GPAY" ? `4${String(100000000 + i * 7919 + ei)}` : mode === "CASH" ? `CASH-${100 + i}` : null, paidAt: status === "PAID" ? new Date() : null, verifiedBy: status === "PAID" ? "Lekha Mohan" : null },
         }).catch(() => null);
@@ -368,6 +376,12 @@ async function main() {
   console.log(`Profile photos: ${await assignDemoPhotos(db)}`);
   // A real club, seeded after the stock photos so its members keep their own.
   await seedGulmohar(db, { memberPinHash: pin });
+
+  // committee designations (Settings › Master Data): the defaults plus whatever the seeded committees use
+  for (const { id } of await db.organization.findMany({ select: { id: true } })) {
+    const used = await db.committeeMember.findMany({ where: { committee: { orgId: id } }, select: { designation: true }, distinct: ["designation"] });
+    await db.committeeDesignation.createMany({ data: designationRows(id, used.map((u) => u.designation)) });
+  }
   console.log("Seed complete.");
   console.log(`  Super Admin:  /admin/login  ${SUPER.username} / ${SUPER.password}`);
   console.log(`  Org Admin:    /o/demo/admin/login  admin | treasurer | secretary | viewer / ${ORG_PASSWORD}`);

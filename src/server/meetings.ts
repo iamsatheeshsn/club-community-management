@@ -48,7 +48,7 @@ async function saveFiles(fd: FormData, orgId: number, meetingId: number, by: str
 }
 
 export async function saveMeeting(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "meetings:write");
+  const { org, user } = await requireOrgAdmin(slug, id ? "meetings:edit" : "meetings:create");
   const p = schema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const v = p.data;
@@ -119,7 +119,7 @@ export async function saveMeeting(slug: string, id: number | null, _: ActionResu
 const minutesSchema = z.object({ status: z.enum(["SCHEDULED", "COMPLETED", "CANCELLED"]), discussionPoints: zOpt(20000) });
 
 export async function saveMinutes(slug: string, id: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "meetings:write");
+  const { org, user } = await requireOrgAdmin(slug, "meetings:edit");
   const p = minutesSchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const m = await db.meeting.findFirst({ where: { id, orgId: org.id }, include: { agendas: true, invitees: true } });
@@ -150,7 +150,7 @@ export async function saveMinutes(slug: string, id: number, _: ActionResult, fd:
 }
 
 export async function setMeetingStatus(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "meetings:write");
+  const { org } = await requireOrgAdmin(slug, "meetings:edit");
   const status = String(fd.get("status"));
   if (!["SCHEDULED", "COMPLETED", "CANCELLED"].includes(status)) return;
   const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { invitees: { select: { memberId: true } } } });
@@ -163,7 +163,7 @@ export async function setMeetingStatus(slug: string, fd: FormData) {
 }
 
 export async function deleteMeeting(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "meetings:write");
+  const { org } = await requireOrgAdmin(slug, "meetings:delete");
   const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { attachments: true } });
   if (!m) return;
   await db.meeting.delete({ where: { id: m.id } });
@@ -174,7 +174,7 @@ export async function deleteMeeting(slug: string, fd: FormData) {
 }
 
 export async function removeMeetingAttachment(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "meetings:write");
+  const { org } = await requireOrgAdmin(slug, "meetings:edit");
   const a = await db.meetingAttachment.findFirst({ where: { id: Number(fd.get("id")), meeting: { orgId: org.id } } });
   if (!a) return;
   await db.meetingAttachment.delete({ where: { id: a.id } });

@@ -11,7 +11,7 @@ export const metadata = { title: "Edit Notice" };
 
 export default async function EditNoticePage({ params }: PageProps<"/o/[slug]/admin/notices/[id]/edit">) {
   const { slug, id } = await params;
-  const { org } = await requireOrgAdmin(slug, "notices:write");
+  const { org } = await requireOrgAdmin(slug, "notices:edit", "page");
   const n = await db.notice.findFirst({ where: { id: Number(id) || 0, orgId: org.id }, include: { attachments: true } });
   if (!n) notFound();
   const files = await db.fileAsset.findMany({ where: { id: { in: n.attachments.map((a) => a.fileId) } } });
