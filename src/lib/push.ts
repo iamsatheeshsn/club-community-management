@@ -11,7 +11,7 @@ import { DEMO_MODE, db } from "@/lib/db";
  * Web Push for the member app.
  *
  * VAPID keys come from VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY when set. Otherwise they are generated once and kept
- * in the app's own private storage (a private Vercel Blob when connected, else storage/push/vapid.json locally),
+ * in the app's own private storage (a private Vercel Blob when connected, else push/vapid.json beside the uploads folder),
  * so push works without extra configuration.
  *
  * Subscriptions live in the PushSubscription table. Demo deployments keep each server instance's SQLite copy in
@@ -51,7 +51,8 @@ async function loadKeys(): Promise<VapidKeys | null> {
     }
   }
   if (process.env.VERCEL) return null; // no shared private storage to keep generated keys in
-  const file = path.join(/* turbopackIgnore: true */ process.cwd(), "storage", "push", "vapid.json");
+  // Kept beside the uploads folder (UPLOAD_DIR), which lives outside the app folder on hosts that replace it on redeploy.
+  const file = path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.UPLOAD_DIR || "storage/uploads", "..", "push", "vapid.json");
   if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8")) as VapidKeys;
   const fresh = generateVAPIDKeys();
   mkdirSync(path.dirname(file), { recursive: true });

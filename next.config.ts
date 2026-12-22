@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
     "/api/reports/[key]": ["./node_modules/pdfkit/js/data/**/*"],
   },
   experimental: {
+    // Run the Tailwind/PostCSS loaders in worker threads instead of child processes that talk over local sockets:
+    // Hostinger's build sandbox refuses those socket connections (ECONNREFUSED 127.0.0.1).
+    turbopackPluginRuntimeStrategy: "workerThreads",
     serverActions: {
       // notice attachments are up to 10 MB each
       bodySizeLimit: "25mb",
