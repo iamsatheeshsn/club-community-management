@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { INCLUDE_DEACTIVATED } from "@/lib/deactivate";
 import { accountForMode, fyRange } from "@/lib/domain";
 import { todayUTC } from "@/lib/format";
 import type { PayMode, TxnSource, TxnType } from "@/generated/prisma/client";
@@ -12,7 +13,7 @@ export async function logActivity(orgId: number, kind: string, message: string) 
 export async function nextRefNo(orgId: number, type: TxnType) {
   const prefix = type === "INCOME" ? "RCPT-" : "VCH-";
   const recent = await db.transaction.findMany({
-    where: { orgId, type, refNo: { startsWith: prefix } },
+    where: { orgId, type, refNo: { startsWith: prefix }, ...INCLUDE_DEACTIVATED }, // never reuse a deactivated entry's number
     select: { refNo: true },
     orderBy: { id: "desc" },
     take: 200,
@@ -70,9 +71,10 @@ export async function postAutoIncome(p: {
   return null;
 }
 
-export async function removeTransaction(orgId: number, id: number | null | undefined) {
+/** Deactivates a linked income/expense entry (kept in the database, left out of totals and reports). */
+export async function removeTransaction(orgId: number, id: number | null | undefined, at = new Date()) {
   if (!id) return;
-  await db.transaction.deleteMany({ where: { id, orgId } });
+  await db.transaction.updateMany({ where: { id, orgId, deactivatedAt: null }, data: { deactivatedAt: at } });
 }
 
 /** Fee plan whose period covers today (latest first), falling back to the most recent plan. */

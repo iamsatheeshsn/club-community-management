@@ -35,7 +35,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
   const today = todayUTC();
   const [qr, events, invites, category, publicKey, openPolls] = await Promise.all([
     QRCode.toDataURL(`${org.slug}:${member.membershipCode}`, { margin: 1, width: 160, color: { dark: "#0b1f4d", light: "#ffffff" } }),
-    db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 3, include: { registrations: { where: { memberId: member.id } } } }),
+    db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 3, include: { registrations: { where: { memberId: member.id, deactivatedAt: null } } } }),
     db.meetingInvitee.findMany({
       where: { memberId: member.id, response: null, meeting: { orgId: org.id, status: "SCHEDULED", date: { gte: today }, responseMode: { not: "NONE" } } },
       include: { meeting: true },

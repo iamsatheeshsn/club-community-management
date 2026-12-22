@@ -97,7 +97,7 @@ export function AdminUserForm({
     <ActionForm action={action} className="space-y-4">
       <Card className="p-5">
         <h2 className="mb-4 text-sm font-bold">Account details</h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Field label="Name" required>
             <Input name="name" defaultValue={values?.name} required maxLength={120} autoComplete="off" />
           </Field>
@@ -136,7 +136,7 @@ export function AdminUserForm({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold">Feature permissions</h2>
-            <p className="text-xs text-muted">{locked ? "You cannot change your own permissions. Ask another administrator." : "Tick what this admin user can see and do. Create, Edit and Delete include View."}</p>
+            <p className="text-xs text-muted">{locked ? "You cannot change your own permissions. Ask another administrator." : "Tick what this admin user can see and do. Create, Edit and Deactivate include View."}</p>
           </div>
           <input type="hidden" name="access" value={full ? "full" : "custom"} />
           <div className="seg inline-flex gap-1 rounded-xl bg-slate-100 p-1">

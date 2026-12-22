@@ -6,6 +6,7 @@ import { Pagination, Tabs, paginate, sp } from "@/components/list-tools";
 import { Avatar } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { authorPhotos } from "@/lib/forum-data";
 import { timeAgo } from "@/lib/format";
 import { thumbUrl } from "@/lib/image-rules";
@@ -21,13 +22,13 @@ export default async function MemberForums({ params, searchParams }: PageProps<"
   const base = `/o/${slug}/app/forums`;
   const tab = sp(q, "tab") === "mine" ? "mine" : sp(q, "tab") === "photos" ? "photos" : "";
   const threads = await db.forumThread.findMany({
-    where: { orgId: org.id, ...(tab === "mine" ? { OR: [{ memberId: member.id }, { replies: { some: { memberId: member.id } } }] } : tab === "photos" ? { images: { some: {} } } : {}) },
+    where: { orgId: org.id, ...(tab === "mine" ? { OR: [{ memberId: member.id }, { replies: { some: { memberId: member.id, ...ACTIVE } } }] } : tab === "photos" ? { images: { some: {} } } : {}) },
     orderBy: [{ pinned: "desc" }, { lastPostAt: "desc" }],
     include: {
       member: { select: { photoFileId: true } },
       images: { orderBy: { sortOrder: "asc" }, select: { fileId: true } },
       likes: { where: { memberId: member.id }, select: { id: true } },
-      _count: { select: { replies: true, likes: true } },
+      _count: { select: { replies: { where: ACTIVE }, likes: true } },
     },
     take: 200,
   });

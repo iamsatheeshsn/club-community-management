@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { CheckCircle2, Clock, HandCoins, IndianRupee, Pencil, Plus, Trash2, Undo2, UserPlus, Wallet } from "lucide-react";
+import { Ban, CheckCircle2, Clock, HandCoins, IndianRupee, Pencil, Plus, Undo2, UserPlus, Wallet } from "lucide-react";
 import { Modal } from "@/components/client-bits";
+import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { InlineAction } from "@/components/form";
 import { FilterBar, FilterSelect, Pagination, Tabs, pageOf, sp } from "@/components/list-tools";
 import { Avatar, Card, EmptyState, MiniStat, PageHeader, Pill, StatusPill, Table, Td, Th, buttonClass } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { payModeLabel } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { dateInput, fmtDate, inr, num, toNum, todayUTC } from "@/lib/format";
 import { currentFeePlan } from "@/lib/org";
 import { fileUrl } from "@/lib/storage";
@@ -70,23 +72,28 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, perm, today }: { slu
     );
   const status = sp(q, "status");
   const search = sp(q, "q") ?? "";
+  const off = showingDeactivated(q);
   const where: Prisma.MemberFeeWhereInput = {
     orgId,
     feePlanId: plan.id,
     status: status === "PAID" || status === "UNPAID" ? status : undefined,
     ...(search ? { member: { OR: [{ name: { contains: search } }, { membershipCode: { contains: search } }, { mobile: { contains: search } }] } } : {}),
+    ...(off ? ONLY_DEACTIVATED : {}),
   };
   const { page, size, skip, take } = pageOf(q, 10);
-  const [total, rows, agg, unassigned] = await Promise.all([
+  const [total, rows, agg, unassigned, offCount] = await Promise.all([
     db.memberFee.count({ where }),
     db.memberFee.findMany({ where, include: { member: true }, orderBy: [{ status: "asc" }, { member: { membershipCode: "asc" } }], skip, take }),
     db.memberFee.groupBy({ by: ["status"], where: { orgId, feePlanId: plan.id }, _sum: { amount: true }, _count: true }),
+    // no deactivatedAt filter on purpose: a member whose due was deactivated gets it back by Reactivate, not a new one
     db.member.count({ where: { orgId, status: "ACTIVE", fees: { none: { feePlanId: plan.id } } } }),
+    db.memberFee.count({ where: { orgId, feePlanId: plan.id, ...ONLY_DEACTIVATED } }),
   ]);
+  const keep = { plan: String(plan.id) };
   const g = (s: "PAID" | "UNPAID") => agg.find((a) => a.status === s);
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={IndianRupee} tone="blue" label="Plan Amount" value={inr(plan.amount)} sub={`${fmtDate(plan.periodStart)} – ${fmtDate(plan.periodEnd)}`} />
         <MiniStat icon={CheckCircle2} tone="green" label="Collected" value={inr(toNum(g("PAID")?._sum.amount))} sub={`${g("PAID")?._count ?? 0} members paid`} />
         <MiniStat icon={Clock} tone="rose" label="Not Paid" value={inr(toNum(g("UNPAID")?._sum.amount))} sub={`${g("UNPAID")?._count ?? 0} members not paid`} />
@@ -114,13 +121,15 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, perm, today }: { slu
             </div>
           )}
         </div>
-        <FilterBar base={base} q={search} qPlaceholder="Search member name, ID, mobile…">
+        <FilterBar base={base} q={search} qPlaceholder="Search member name, ID, mobile…" extra={perm.del && <DeactivatedToggle base={base} showing={off} count={offCount} keep={keep} />}>
           <input type="hidden" name="plan" value={plan.id} />
+          {off && <input type="hidden" name="deactivated" value="1" />}
           <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "UNPAID", label: "Not Paid" }]} />
         </FilterBar>
+        {off && <DeactivatedBanner what="dues" base={base} keep={keep} />}
         <div className="p-4">
           {rows.length === 0 ? (
-            <EmptyState icon={Wallet} title="No dues found" text={unassigned ? "Assign the plan to members to start tracking dues." : "Try a different filter."} />
+            <EmptyState icon={Wallet} title={off ? "No deactivated dues" : "No dues found"} text={off ? undefined : unassigned ? "Assign the plan to members to start tracking dues." : "Try a different filter."} />
           ) : (
             <Table>
               <thead>
@@ -148,21 +157,25 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, perm, today }: { slu
                     </Td>
                     <Td>{f.member.mobile}</Td>
                     <Td className="text-right font-semibold">{num(f.amount)}</Td>
-                    <Td>
-                      <StatusPill status={f.status} />
-                    </Td>
+                    <Td>{off ? <DeactivatedTag at={f.deactivatedAt} /> : <StatusPill status={f.status} />}</Td>
                     <Td>{fmtDate(f.paidOn)}</Td>
                     <Td className="text-muted">{f.mode ? `${payModeLabel(f.mode)}${f.reference ? ` · ${f.reference}` : ""}` : "–"}</Td>
                     <Td>
-                      {(perm.edit || perm.del) && (
+                      {off ? (
+                        perm.del && (
+                          <div className="flex justify-end">
+                            <ReactivateButton slug={slug} kind="fee" id={f.id} compact />
+                          </div>
+                        )
+                      ) : (perm.edit || perm.del) && (
                         <div className="flex justify-end gap-1">
                           {f.status === "UNPAID" ? (
                             <>
                               {perm.edit && <Modal title={`Record Payment · ${f.member.name}`} size="sm" trigger={<><HandCoins className="h-4 w-4" /> Record</>}>
                                 <PayForm action={recordFeePayment.bind(null, slug, f.id)} today={today} amount={inr(f.amount)} />
                               </Modal>}
-                              {perm.del && <InlineAction action={removeMemberFee.bind(null, slug)} hidden={{ id: f.id }} confirm={`Remove this due for ${f.member.name}?`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
-                                <Trash2 className="h-4 w-4" />
+                              {perm.del && <InlineAction action={removeMemberFee.bind(null, slug)} hidden={{ id: f.id }} confirm={`Deactivate this due for ${f.member.name}? It leaves the totals but is kept, and you can reactivate it later. Assigning the plan again will not add a new due for this member.`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" title="Deactivate">
+                                <Ban className="h-4 w-4" />
                               </InlineAction>}
                             </>
                           ) : (
@@ -188,22 +201,26 @@ async function FeesTab({ slug, orgId, base, q, plan, plans, perm, today }: { slu
 async function ContributionsTab({ slug, orgId, base, q, perm, today }: { slug: string; orgId: number; base: string; q: Record<string, string | string[] | undefined>; perm: Perm; today: string }) {
   const status = sp(q, "status");
   const search = sp(q, "q") ?? "";
+  const off = showingDeactivated(q);
   const where: Prisma.ContributionWhereInput = {
     orgId,
     status: status === "PAID" || status === "UNPAID" ? status : undefined,
     ...(search ? { OR: [{ title: { contains: search } }, { member: { name: { contains: search } } }, { member: { membershipCode: { contains: search } } }] } : {}),
+    ...(off ? ONLY_DEACTIVATED : {}),
   };
+  const keep = { tab: "contributions" };
   const { page, size, skip, take } = pageOf(q, 10);
-  const [total, rows, agg, members] = await Promise.all([
+  const [total, rows, agg, members, offCount] = await Promise.all([
     db.contribution.count({ where }),
     db.contribution.findMany({ where, include: { member: true }, orderBy: [{ date: "desc" }, { id: "desc" }], skip, take }),
     db.contribution.groupBy({ by: ["status"], where: { orgId }, _sum: { amount: true }, _count: true }),
     perm.create ? db.member.findMany({ where: { orgId, status: "ACTIVE" }, orderBy: { name: "asc" }, select: { id: true, name: true, membershipCode: true } }) : [],
+    db.contribution.count({ where: { orgId, ...ONLY_DEACTIVATED } }),
   ]);
   const g = (s: "PAID" | "UNPAID") => agg.find((a) => a.status === s);
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MiniStat icon={CheckCircle2} tone="green" label="Received" value={inr(toNum(g("PAID")?._sum.amount))} sub={`${g("PAID")?._count ?? 0} contributions`} />
         <MiniStat icon={Clock} tone="rose" label="Pledged / Not Paid" value={inr(toNum(g("UNPAID")?._sum.amount))} sub={`${g("UNPAID")?._count ?? 0} contributions`} />
         <MiniStat icon={HandCoins} tone="violet" label="Total" value={inr(toNum(g("PAID")?._sum.amount) + toNum(g("UNPAID")?._sum.amount))} />
@@ -214,21 +231,24 @@ async function ContributionsTab({ slug, orgId, base, q, perm, today }: { slug: s
           q={search}
           qPlaceholder="Search title or member…"
           extra={
-            perm.create && (
-              <div className="ml-auto">
-                <Modal title="Add Contribution" wide trigger={<><Plus className="h-4 w-4" /> Add Contribution</>}>
+            (perm.create || perm.del) && (
+              <div className="ml-auto flex flex-wrap gap-2">
+                {perm.del && <DeactivatedToggle base={base} showing={off} count={offCount} keep={keep} />}
+                {perm.create && <Modal title="Add Contribution" wide trigger={<><Plus className="h-4 w-4" /> Add Contribution</>}>
                   <ContributionForm action={saveContribution.bind(null, slug)} members={members.map((m) => ({ id: m.id, label: `${m.name} (${m.membershipCode})` }))} today={today} />
-                </Modal>
+                </Modal>}
               </div>
             )
           }
         >
           <input type="hidden" name="tab" value="contributions" />
+          {off && <input type="hidden" name="deactivated" value="1" />}
           <FilterSelect name="status" label="Status" value={status} options={[{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "UNPAID", label: "Not Paid" }]} />
         </FilterBar>
+        {off && <DeactivatedBanner what="contributions" base={base} keep={keep} />}
         <div className="p-4">
           {rows.length === 0 ? (
-            <EmptyState icon={HandCoins} title="No contributions" text="Record voluntary contributions and donations from members." />
+            <EmptyState icon={HandCoins} title={off ? "No deactivated contributions" : "No contributions"} text={off ? undefined : "Record voluntary contributions and donations from members."} />
           ) : (
             <Table>
               <thead>
@@ -257,10 +277,17 @@ async function ContributionsTab({ slug, orgId, base, q, perm, today }: { slug: s
                     <Td className="text-right font-semibold">{num(c.amount)}</Td>
                     <Td>
                       <StatusPill status={c.status} />
+                      {off && <div className="mt-1"><DeactivatedTag at={c.deactivatedAt} /></div>}
                     </Td>
                     <Td>{c.mode ? <Pill tone={c.mode === "CASH" ? "amber" : "blue"}>{payModeLabel(c.mode)}</Pill> : "–"}</Td>
                     <Td>
-                      {(perm.edit || perm.del) && (
+                      {off ? (
+                        perm.del && (
+                          <div className="flex justify-end">
+                            <ReactivateButton slug={slug} kind="contribution" id={c.id} compact />
+                          </div>
+                        )
+                      ) : (perm.edit || perm.del) && (
                         <div className="flex justify-end gap-1">
                           {perm.edit && c.status === "UNPAID" && (
                             <Modal title={`Mark Paid · ${c.member.name}`} size="sm" trigger={<><HandCoins className="h-4 w-4" /> Mark Paid</>}>
@@ -268,8 +295,8 @@ async function ContributionsTab({ slug, orgId, base, q, perm, today }: { slug: s
                             </Modal>
                           )}
                           {perm.del && (
-                            <InlineAction action={deleteContribution.bind(null, slug)} hidden={{ id: c.id }} confirm="Delete this contribution? Any linked ledger entry will be removed." btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
-                              <Trash2 className="h-4 w-4" />
+                            <InlineAction action={deleteContribution.bind(null, slug)} hidden={{ id: c.id }} confirm="Deactivate this contribution? It and any linked ledger income entry leave the totals and reports, but are kept and you can reactivate them later." btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" title="Deactivate">
+                              <Ban className="h-4 w-4" />
                             </InlineAction>
                           )}
                         </div>

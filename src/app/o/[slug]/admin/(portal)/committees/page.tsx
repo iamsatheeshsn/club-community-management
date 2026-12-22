@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { CalendarClock, CalendarDays, Clock, Eye, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, Clock, Eye, MapPin, Pencil, Plus, Ban, Users } from "lucide-react";
+import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { InlineAction } from "@/components/form";
 import { FilterBar, FilterSelect, Pagination, Tabs, paginate, sp } from "@/components/list-tools";
 import { Card, CardHeader, EmptyState, IconTile, LinkButton, PageHeader, Pill, Table, Td, Th, type Tone } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { fmtDate, fmtTime, todayUTC } from "@/lib/format";
 import { deleteCommittee } from "@/server/committees";
 
@@ -20,11 +22,12 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
   const today = todayUTC();
   const search = sp(q, "q") ?? "";
   const status = sp(q, "status") ?? "";
+  const off = showingDeactivated(q);
 
-  const [all, upcoming, scheduled] = await Promise.all([
+  const [all, upcoming, scheduled, offCount] = await Promise.all([
     db.committee.findMany({
-      where: { orgId: org.id },
-      include: { members: { select: { member: { select: { name: true } } } }, _count: { select: { meetings: true, members: true } } },
+      where: { orgId: org.id, ...(off ? ONLY_DEACTIVATED : {}) },
+      include: { members: { select: { member: { select: { name: true } } } }, _count: { select: { meetings: { where: ACTIVE }, members: true } } },
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
     }),
     db.meeting.findMany({ where: { orgId: org.id, status: "SCHEDULED", date: { gte: today } }, include: { committee: true, _count: { select: { invitees: true } } }, orderBy: [{ date: "asc" }, { startTime: "asc" }], take: 4 }),
@@ -33,6 +36,7 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
       select: { id: true, committeeId: true, date: true, startTime: true, title: true },
       orderBy: [{ date: "asc" }, { startTime: "asc" }],
     }),
+    db.committee.count({ where: { orgId: org.id, ...ONLY_DEACTIVATED } }),
   ]);
   const nextMeeting = new Map<number, (typeof scheduled)[number]>();
   for (const m of scheduled) if (m.committeeId && !nextMeeting.has(m.committeeId)) nextMeeting.set(m.committeeId, m);
@@ -66,14 +70,15 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
         }>
         <Tabs
           items={[
-            { href: `${base}/committees`, label: "Committees", active: true, count: all.length },
+            { href: `${base}/committees`, label: "Committees", active: true, count: off ? undefined : all.length },
             { href: `${base}/meetings`, label: "Meetings", active: false },
           ]}
         />
       </PageHeader>
 
       <Card>
-        <FilterBar base={`${base}/committees`} q={search} qPlaceholder="Search committees or members…">
+        <FilterBar base={`${base}/committees`} q={search} qPlaceholder="Search committees or members…" extra={canDelete && <DeactivatedToggle base={`${base}/committees`} showing={off} count={offCount} />}>
+          {off && <input type="hidden" name="deactivated" value="1" />}
           <FilterSelect
             name="status"
             label="Status"
@@ -85,10 +90,13 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
             ]}
           />
         </FilterBar>
+        {off && <DeactivatedBanner what="committees" base={`${base}/committees`} />}
 
         <div className="p-4">
           {committees.length === 0 ? (
-            all.length === 0 ? (
+            off && all.length === 0 ? (
+              <EmptyState icon={Users} title="No deactivated committees" />
+            ) : all.length === 0 ? (
               <EmptyState icon={Users} title="No committees yet" text="Create committees like Executive, Sports or Cultural and add members with designations." />
             ) : (
               <EmptyState icon={Users} title="No committees match" text="Try a different name or clear the filters." />
@@ -120,9 +128,13 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                         <div className="flex items-center gap-3">
                           <IconTile icon={Users} tone={tone} />
                           <div className="min-w-0">
-                            <Link href={`${base}/committees/${c.id}`} className="block truncate font-bold text-ink hover:text-brand-600">
-                              {c.name}
-                            </Link>
+                            {off ? (
+                              <span className="block truncate font-bold text-muted">{c.name}</span>
+                            ) : (
+                              <Link href={`${base}/committees/${c.id}`} className="block truncate font-bold text-ink hover:text-brand-600">
+                                {c.name}
+                              </Link>
+                            )}
                             <div className="line-clamp-1 max-w-[220px] text-xs text-muted" title={c.description ?? undefined}>
                               {c.description || "No description"}
                             </div>
@@ -138,12 +150,18 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                       </Td>
 
                       <Td className="text-center">
+                        {off ? (
+                          <span className="inline-flex h-8 min-w-10 items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-sm font-bold text-muted">
+                            <Users className="h-3.5 w-3.5" /> {c._count.members}
+                          </span>
+                        ) : (
                         <Link
                           href={`${base}/committees/${c.id}`}
                           title={`View all ${c._count.members} members`}
                           className="inline-flex h-8 min-w-10 items-center justify-center gap-1.5 rounded-lg bg-brand-50 px-2.5 text-sm font-bold text-brand-700 ring-1 ring-inset ring-brand-100 hover:bg-brand-100">
                           <Users className="h-3.5 w-3.5" /> {c._count.members}
                         </Link>
+                        )}
                       </Td>
 
                       <Td className="text-center">
@@ -165,10 +183,17 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                       </Td>
 
                       <Td>
-                        <Pill tone={active ? "green" : "slate"}>{active ? "Active" : "Inactive"}</Pill>
+                        {off ? <DeactivatedTag at={c.deactivatedAt} /> : <Pill tone={active ? "green" : "slate"}>{active ? "Active" : "Inactive"}</Pill>}
                       </Td>
 
                       <Td className="text-right">
+                        {off ? (
+                          canDelete && (
+                            <div className="flex justify-end">
+                              <ReactivateButton slug={slug} kind="committee" id={c.id} />
+                            </div>
+                          )
+                        ) : (
                         <div className="flex items-center justify-end gap-1">
                           <Link href={`${base}/committees/${c.id}`} title="View committee" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
                             <Eye className="h-4 w-4" />
@@ -187,13 +212,14 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                             <InlineAction
                               action={deleteCommittee.bind(null, slug)}
                               hidden={{ id: c.id }}
-                              confirm={`Delete ${c.name}? Its meetings will be kept as General Body meetings.`}
+                              confirm={`Deactivate ${c.name}? It will be hidden from lists and the member directory. Its members and meetings are kept and you can reactivate it later.`}
                               btn="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"
-                              title={`Delete ${c.name}`}>
-                              <Trash2 className="h-4 w-4" />
+                              title={`Deactivate ${c.name}`}>
+                              <Ban className="h-4 w-4" />
                             </InlineAction>
                           )}
                         </div>
+                        )}
                       </Td>
                     </tr>
                   );
@@ -207,7 +233,7 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
 
       <Card className="mt-4">
         <CardHeader title="Next Meetings" action={<Link href={`${base}/meetings`} className="text-sm font-semibold text-brand-600">View all</Link>} />
-        <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
           {upcoming.length === 0 && <p className="text-sm text-muted">No upcoming meetings.</p>}
           {upcoming.map((m) => (
             <Link key={m.id} href={`${base}/meetings/${m.id}`} className="block rounded-xl bg-gradient-to-br from-brand-50 to-white p-4 ring-1 ring-brand-100 hover:ring-brand-300">

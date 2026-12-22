@@ -115,7 +115,7 @@ export async function markSubscriptionPaid(_: ActionResult, fd: FormData): Promi
   const data = { amount: v.amount, paidOn: parseDateInput(v.paidOn)!, mode: v.mode, reference: v.reference ?? null, notes: v.notes ?? null, recordedBy: s.name };
   await db.subscriptionPayment.upsert({
     where: { orgId_month: { orgId: v.orgId, month } },
-    update: data,
+    update: { ...data, deactivatedAt: null }, // recording a month again replaces a deactivated record of it
     create: { orgId: v.orgId, month, ...data },
   });
   revalidatePath("/admin/subscriptions");
@@ -124,9 +124,10 @@ export async function markSubscriptionPaid(_: ActionResult, fd: FormData): Promi
 
 export async function undoSubscriptionPayment(fd: FormData) {
   await requireSuper();
-  await db.subscriptionPayment.delete({ where: { id: Number(fd.get("id")) } }).catch(() => null);
+  // kept in the database, left out of the totals; recording the month again brings it back
+  await db.subscriptionPayment.updateMany({ where: { id: Number(fd.get("id")), deactivatedAt: null }, data: { deactivatedAt: new Date() } });
   revalidatePath("/admin/subscriptions");
-  await flash("Payment undone.");
+  await flash("Payment deactivated. Record the month again to restore it.");
 }
 
 export async function resetOrgUserPassword(_: ActionResult, fd: FormData): Promise<ActionResult> {

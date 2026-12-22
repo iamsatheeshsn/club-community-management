@@ -12,7 +12,7 @@ export default async function NewThreadPage({ params }: PageProps<"/o/[slug]/adm
   return (
     <>
       <PageHeader title="Start a Discussion" icon={MessagesSquare} subtitle={`Posting as ${user.name} (shown with an Admin badge)`} back={{ href: `/o/${slug}/admin/forums`, label: "Discussion Forums" }} />
-      <Card className="max-w-3xl p-5">
+      <Card className="p-5">
         <ThreadForm action={adminStartThread.bind(null, slug)} />
       </Card>
     </>

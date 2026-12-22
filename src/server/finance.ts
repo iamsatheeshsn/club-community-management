@@ -59,7 +59,13 @@ export async function saveTransaction(slug: string, type: "INCOME" | "EXPENSE", 
       await deleteUpload(old?.attachmentFileId);
     }
   } catch (e) {
-    if (isUniqueError(e)) return { error: `${type === "INCOME" ? "Receipt" : "Voucher"} number already exists.`, fieldErrors: { refNo: "Already used" } };
+    if (isUniqueError(e)) {
+      const label = type === "INCOME" ? "Receipt" : "Voucher";
+      const off = await db.transaction.findFirst({ where: { orgId: org.id, type, refNo: v.refNo, deactivatedAt: { not: null } }, select: { id: true } });
+      return off
+        ? { error: `${label} number ${v.refNo} belongs to a deactivated entry. Use another number, or reactivate that entry from “Show deactivated”.`, fieldErrors: { refNo: "Used by a deactivated entry" } }
+        : { error: `${label} number already exists.`, fieldErrors: { refNo: "Already used" } };
+    }
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/finance`, "layout");
@@ -67,12 +73,12 @@ export async function saveTransaction(slug: string, type: "INCOME" | "EXPENSE", 
   redirect(`/o/${slug}/admin/finance/${type === "INCOME" ? "income" : "expense"}`);
 }
 
+/** Deactivates a manual entry: it stays in the database (with its attachment) but leaves the totals and reports. */
 export async function deleteTransaction(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "finance:delete");
   const t = await db.transaction.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!t || t.source !== "MANUAL") return;
-  await db.transaction.delete({ where: { id: t.id } });
-  await deleteUpload(t.attachmentFileId);
+  await db.transaction.update({ where: { id: t.id }, data: { deactivatedAt: new Date() } });
   revalidatePath(`/o/${slug}/admin/finance`, "layout");
-  await flash("Entry deleted.");
+  await flash(`Entry ${t.refNo} deactivated. You can reactivate it from “Show deactivated”.`);
 }

@@ -114,9 +114,9 @@ export async function removeMemberFee(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "fees:delete");
   const fee = await db.memberFee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!fee || fee.status === "PAID") return;
-  await db.memberFee.delete({ where: { id: fee.id } });
+  await db.memberFee.update({ where: { id: fee.id }, data: { deactivatedAt: new Date() } });
   refresh(slug);
-  await flash("Fee removed.");
+  await flash("Fee deactivated. You can reactivate it from “Show deactivated”.");
 }
 
 /* ---------------- Contributions ---------------- */
@@ -201,8 +201,10 @@ export async function deleteContribution(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "fees:delete");
   const c = await db.contribution.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!c) return;
-  await removeTransaction(org.id, c.transactionId);
-  await db.contribution.delete({ where: { id: c.id } });
+  const at = new Date(); // the linked income entry is deactivated with it (same timestamp, restored together)
+  await removeTransaction(org.id, c.transactionId, at);
+  await db.contribution.update({ where: { id: c.id }, data: { deactivatedAt: at } });
   refresh(slug);
-  await flash("Contribution deleted.");
+  revalidatePath(`/o/${slug}/admin/finance`, "layout");
+  await flash("Contribution deactivated. You can reactivate it from “Show deactivated”.");
 }

@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
-import { Heart, Lock, MessageCircle, MessagesSquare, Pin, PinOff, Trash2, Unlock } from "lucide-react";
+import { Ban, Heart, Lock, MessageCircle, MessagesSquare, Pin, PinOff, Unlock } from "lucide-react";
+import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { AdminTag, PhotoGrid, PostText } from "@/components/forum";
 import { ReplyForm } from "@/components/forum-forms";
 import { InlineAction } from "@/components/form";
 import { Avatar, Card, CardHeader, Notice, PageHeader } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { authorPhotos } from "@/lib/forum-data";
 import { fmtDateTime, timeAgo } from "@/lib/format";
 import { thumbUrl } from "@/lib/image-rules";
@@ -13,21 +15,31 @@ import { adminReply, moderateForum } from "@/server/forums";
 
 export const metadata = { title: "Discussion" };
 
-export default async function ThreadPage({ params }: PageProps<"/o/[slug]/admin/forums/[id]">) {
+export default async function ThreadPage({ params, searchParams }: PageProps<"/o/[slug]/admin/forums/[id]">) {
   const { slug, id } = await params;
   const { org, can } = await requireOrgAdmin(slug, "forums");
+  const off = showingDeactivated(await searchParams) && can("forums:delete");
   const t = await db.forumThread.findFirst({
     where: { id: Number(id) || 0, orgId: org.id },
     include: {
       member: { select: { photoFileId: true, membershipCode: true } },
       images: { orderBy: { sortOrder: "asc" }, select: { fileId: true } },
-      replies: { orderBy: { createdAt: "asc" }, include: { member: { select: { photoFileId: true } } } },
+      replies: { where: ACTIVE, orderBy: { createdAt: "asc" }, include: { member: { select: { photoFileId: true } } } },
       likes: { orderBy: { createdAt: "desc" }, take: 12, include: { member: { select: { name: true, photoFileId: true } } } },
       _count: { select: { likes: true } },
     },
   });
   if (!t) notFound();
-  const photoOf = await authorPhotos(org.id, [t, ...t.replies]);
+  // this discussion's deactivated replies (admins with forums:delete can see and reactivate them)
+  const [offCount, offReplies] = can("forums:delete")
+    ? await Promise.all([
+        db.forumReply.count({ where: { threadId: t.id, ...ONLY_DEACTIVATED } }),
+        off ? db.forumReply.findMany({ where: { threadId: t.id, ...ONLY_DEACTIVATED }, orderBy: { createdAt: "asc" }, include: { member: { select: { photoFileId: true } } } }) : [],
+      ])
+    : [0, []];
+  const replies = off ? offReplies : t.replies;
+  const here = `/o/${slug}/admin/forums/${t.id}`;
+  const photoOf = await authorPhotos(org.id, [t, ...replies]);
   const act = moderateForum.bind(null, slug);
   const heroBtn = "inline-flex h-9 items-center gap-2 rounded-xl bg-white/15 px-3.5 text-sm font-bold text-white ring-1 ring-inset ring-white/25 hover:bg-white/25";
 
@@ -51,15 +63,15 @@ export default async function ThreadPage({ params }: PageProps<"/o/[slug]/admin/
               </InlineAction>
             )}
             {can("forums:delete") && (
-              <InlineAction action={act} hidden={{ id: t.id, op: "delete" }} confirm="Remove this discussion with all its replies and photos? This cannot be undone." btn={`${heroBtn} hover:bg-rose-500`}>
-                <Trash2 className="h-4 w-4" /> Remove
+              <InlineAction action={act} hidden={{ id: t.id, op: "delete" }} confirm="Deactivate this discussion? It will be hidden from members. Its replies and photos are kept, and you can reactivate it later." btn={`${heroBtn} hover:bg-rose-500`}>
+                <Ban className="h-4 w-4" /> Deactivate
               </InlineAction>
             )}
           </>
         }
       />
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_300px]">
         <div className="space-y-4">
           <Card className="p-5">
             <div className="flex items-center gap-3">
@@ -99,11 +111,15 @@ export default async function ThreadPage({ params }: PageProps<"/o/[slug]/admin/
           </Card>
 
           <Card>
-            <CardHeader title={`Replies (${t.replies.length})`} />
+            <CardHeader
+              title={off ? `Deactivated replies (${replies.length})` : `Replies (${t.replies.length})`}
+              action={can("forums:delete") && <DeactivatedToggle base={here} showing={off} count={offCount} className="h-8" />}
+            />
+            {off && <DeactivatedBanner what="replies" base={here} />}
             <div className="p-4">
-              {t.replies.length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-center text-sm text-muted">No replies yet. Be the first to respond.</p>}
+              {replies.length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-center text-sm text-muted">{off ? "No deactivated replies." : "No replies yet. Be the first to respond."}</p>}
               <ul className="space-y-4">
-                {t.replies.map((r) => (
+                {replies.map((r) => (
                   <li key={r.id} className="group flex gap-3">
                     <Avatar src={thumbUrl(photoOf(r), 36)} name={r.authorName} size={36} />
                     <div className="min-w-0 flex-1">
@@ -116,17 +132,24 @@ export default async function ThreadPage({ params }: PageProps<"/o/[slug]/admin/
                       </div>
                       <div className="mt-1 flex items-center gap-3 pl-2 text-[11px] text-muted">
                         <span title={fmtDateTime(r.createdAt)}>{timeAgo(r.createdAt)}</span>
-                        {can("forums:delete") && (
-                          <InlineAction action={act} hidden={{ id: r.id, op: "delete-reply" }} confirm="Remove this reply? This cannot be undone.">
-                            <button className="font-semibold text-rose-600 opacity-70 hover:underline group-hover:opacity-100">Remove</button>
-                          </InlineAction>
+                        {off ? (
+                          <>
+                            <DeactivatedTag at={r.deactivatedAt} />
+                            <ReactivateButton slug={slug} kind="reply" id={r.id} compact />
+                          </>
+                        ) : (
+                          can("forums:delete") && (
+                            <InlineAction action={act} hidden={{ id: r.id, op: "delete-reply" }} confirm="Deactivate this reply? It will be hidden from members. It is kept and you can reactivate it later.">
+                              <button className="font-semibold text-rose-600 opacity-70 hover:underline group-hover:opacity-100">Deactivate</button>
+                            </InlineAction>
+                          )
                         )}
                       </div>
                     </div>
                   </li>
                 ))}
               </ul>
-              {can("forums:create") && (
+              {!off && can("forums:create") && (
                 <div className="mt-5 border-t border-line/70 pt-4">
                   {t.locked && (
                     <div className="mb-3">
@@ -160,7 +183,7 @@ export default async function ThreadPage({ params }: PageProps<"/o/[slug]/admin/
           </Card>
           <Card className="p-4 text-xs text-muted">
             <p className="mb-1 font-bold text-ink">Moderation</p>
-            Pin important discussions to keep them on top, lock a discussion to stop new replies, or remove posts that break the club&apos;s rules. Members can remove their own posts from the app.
+            Pin important discussions to keep them on top, lock a discussion to stop new replies, or deactivate posts that break the club&apos;s rules (they are kept and can be reactivated). Members can deactivate their own posts from the app.
           </Card>
         </div>
       </div>

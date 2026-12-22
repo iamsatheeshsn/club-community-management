@@ -116,7 +116,10 @@ export async function saveOrgUser(slug: string, id: number | null, _: ActionResu
     if (id) await db.orgUser.update({ where: { id }, data });
     else await db.orgUser.create({ data: { ...data, orgId: org.id, passwordHash: data.passwordHash! } });
   } catch (e) {
-    if (isUniqueError(e)) return { error: "Please correct the highlighted fields.", fieldErrors: { username: "That username is already taken" } };
+    if (isUniqueError(e)) {
+      const off = await db.orgUser.findFirst({ where: { orgId: org.id, username: data.username, deactivatedAt: { not: null } }, select: { name: true } });
+      return { error: "Please correct the highlighted fields.", fieldErrors: { username: off ? `Used by ${off.name}, a deactivated admin user. Reactivate them from “Show deactivated”, or pick another username.` : "That username is already taken" } };
+    }
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin`, "layout");
@@ -135,21 +138,21 @@ export async function toggleOrgUser(slug: string, fd: FormData) {
   if (full && u.isActive && !(await otherFullAdmins(org.id, id))) return void (await flash("At least one active user must keep full access.", "error"));
   await db.orgUser.update({ where: { id }, data: { isActive: !u.isActive } });
   revalidatePath(`/o/${slug}/admin/settings`);
-  await flash(u.isActive ? `${u.name} deactivated.` : `${u.name} activated.`);
+  await flash(u.isActive ? `${u.name} can no longer sign in.` : `${u.name} can sign in again.`);
 }
 
 export async function deleteOrgUser(slug: string, fd: FormData) {
   const { org, user: me, isAdmin } = await requireOrgAdmin(slug, "users:delete");
   const id = Number(fd.get("id"));
-  if (id === me.id) return void (await flash("You cannot delete your own account.", "error"));
+  if (id === me.id) return void (await flash("You cannot deactivate your own account.", "error"));
   const u = await db.orgUser.findFirst({ where: { id, orgId: org.id } });
   if (!u) return;
   const full = normalizePermissions(u.permissions) === null;
-  if (full && !isAdmin) return void (await flash("Only a full-access administrator can delete another full-access administrator.", "error"));
+  if (full && !isAdmin) return void (await flash("Only a full-access administrator can deactivate another full-access administrator.", "error"));
   if (full && u.isActive && !(await otherFullAdmins(org.id, id))) return void (await flash("At least one active user must keep full access.", "error"));
-  await db.orgUser.delete({ where: { id } });
+  await db.orgUser.update({ where: { id }, data: { deactivatedAt: new Date() } }); // can no longer sign in; kept for the record
   revalidatePath(`/o/${slug}/admin/settings`);
-  await flash(`${u.name} deleted.`);
+  await flash(`${u.name} deactivated. You can reactivate them from “Show deactivated”.`);
 }
 
 type MasterKind = "MEMBER" | "INCOME" | "EXPENSE" | "DESIGNATION";
@@ -167,7 +170,15 @@ async function createMasterData(orgId: number, kind: string, raw: string): Promi
     }
     return { error: "Invalid category type." };
   } catch (e) {
-    if (isUniqueError(e)) return { error: `That ${what} already exists.` };
+    if (isUniqueError(e)) {
+      const off =
+        kind === "MEMBER"
+          ? await db.memberCategory.findFirst({ where: { orgId, name, deactivatedAt: { not: null } } })
+          : kind === "DESIGNATION"
+            ? await db.committeeDesignation.findFirst({ where: { orgId, name, deactivatedAt: { not: null } } })
+            : await db.financeCategory.findFirst({ where: { orgId, type: kind as "INCOME", name, deactivatedAt: { not: null } } });
+      return { error: off ? `A deactivated ${what} named “${name}” exists. Reactivate it from “Show deactivated”.` : `That ${what} already exists.` };
+    }
     return { error: errMsg(e) };
   }
 }
@@ -188,22 +199,17 @@ export async function quickAddMasterData(slug: string, kind: MasterKind, name: s
   return r;
 }
 
+/** Deactivates a category or designation. It stays on the records that already use it; new forms no longer offer it. */
 export async function deleteCategory(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "masterdata:delete");
   const id = Number(fd.get("id"));
   const kind = String(fd.get("kind"));
-  if (kind === "MEMBER") {
-    await db.memberCategory.deleteMany({ where: { id, orgId: org.id } });
-    await flash("Category deleted.");
-  } else if (kind === "DESIGNATION") {
-    // committee members keep the designation text they already have
-    await db.committeeDesignation.deleteMany({ where: { id, orgId: org.id } });
-    await flash("Designation deleted.");
-  } else {
-    const used = await db.transaction.count({ where: { categoryId: id, orgId: org.id } });
-    if (!used) await db.financeCategory.deleteMany({ where: { id, orgId: org.id } });
-    await flash(used ? `This category is used by ${used} finance entr${used === 1 ? "y" : "ies"} and can't be deleted.` : "Category deleted.", used ? "error" : "success");
-  }
+  const off = { deactivatedAt: new Date() };
+  const where = { id, orgId: org.id, deactivatedAt: null };
+  if (kind === "MEMBER") await db.memberCategory.updateMany({ where, data: off });
+  else if (kind === "DESIGNATION") await db.committeeDesignation.updateMany({ where, data: off });
+  else await db.financeCategory.updateMany({ where, data: off });
+  await flash(`${kind === "DESIGNATION" ? "Designation" : "Category"} deactivated. You can reactivate it from “Show deactivated”.`);
   revalidatePath(`/o/${slug}/admin/settings`);
 }
 

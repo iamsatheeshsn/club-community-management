@@ -31,10 +31,10 @@ export function EventForm({ action, values, bannerUrl, attachmentUrl, cancelHref
       {(s) => {
         const fe = s?.fieldErrors ?? {};
         return (
-          <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
             <Card className="space-y-4 p-5">
               <h2 className="text-base font-bold">Event Details</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Event Name" required error={fe.name}>
                   <Input name="name" defaultValue={values.name} placeholder="Annual Sports Meet" required />
                 </Field>
@@ -135,7 +135,7 @@ export function RegisterMemberForm({ action, members, free }: { action: Act; mem
                 <input type="checkbox" name="paid" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="h-4 w-4 accent-brand-600" /> Payment received now
               </label>
               {paid && (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Mode" required error={s?.fieldErrors?.mode}>
                     <Select name="mode" defaultValue="CASH">
                       {MODES.map(([v, l]) => (
@@ -169,7 +169,7 @@ export function EventPayForm({ action, amount, today }: { action: Act; amount: s
           <div className="rounded-xl bg-brand-50 px-4 py-3 text-sm">
             Amount: <b>{amount}</b> — posted to the ledger as Event Collection.
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Mode" required error={s?.fieldErrors?.mode}>
               <Select name="mode" defaultValue="CASH">
                 {MODES.map(([v, l]) => (

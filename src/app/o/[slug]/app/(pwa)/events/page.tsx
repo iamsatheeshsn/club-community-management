@@ -20,9 +20,9 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
   const today = todayUTC();
   const tab = sp(q, "tab") ?? "upcoming";
   const events = await db.event.findMany({
-    where: { orgId: org.id, ...(tab === "past" ? { toDate: { lt: today } } : tab === "mine" ? { registrations: { some: { memberId: member.id } } } : { toDate: { gte: today } }) },
+    where: { orgId: org.id, ...(tab === "past" ? { toDate: { lt: today } } : tab === "mine" ? { registrations: { some: { memberId: member.id, deactivatedAt: null } } } : { toDate: { gte: today } }) },
     orderBy: { fromDate: tab === "past" ? "desc" : "asc" },
-    include: { registrations: { where: { memberId: member.id } }, _count: { select: { registrations: true } } },
+    include: { registrations: { where: { memberId: member.id, deactivatedAt: null } }, _count: { select: { registrations: { where: { deactivatedAt: null } } } } },
     take: 50,
   });
   const pgEvents = paginate(events, q, 6);

@@ -8,7 +8,7 @@ import type { ActionResult } from "@/lib/action";
 export function ChangePasswordForm({ action }: { action: (p: ActionResult, fd: FormData) => Promise<ActionResult> }) {
   return (
     <ActionForm action={action} className="space-y-4" resetOnSuccess>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Field label="Current Password" required>
           <Input name="current" type="password" required autoComplete="current-password" />
         </Field>

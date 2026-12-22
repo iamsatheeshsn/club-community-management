@@ -87,17 +87,13 @@ async function createReply(slug: string, orgId: number, threadId: number, author
   return { ok: true, message: "Reply posted." };
 }
 
+// Posts are deactivated, not deleted: replies, likes and photos stay with them and come back on reactivation.
 async function removeThread(id: number) {
-  const t = await db.forumThread.findUnique({ where: { id }, include: { images: true, replies: { select: { imageFileId: true } } } });
-  if (!t) return;
-  await db.forumThread.delete({ where: { id } });
-  for (const i of t.images) await deleteUpload(i.fileId);
-  for (const r of t.replies) await deleteUpload(r.imageFileId);
+  await db.forumThread.update({ where: { id }, data: { deactivatedAt: new Date() } });
 }
 
 async function removeReply(id: number) {
-  const r = await db.forumReply.delete({ where: { id } }).catch(() => null);
-  if (r) await deleteUpload(r.imageFileId);
+  await db.forumReply.update({ where: { id }, data: { deactivatedAt: new Date() } });
 }
 
 /* ───────── admin portal ───────── */
@@ -119,7 +115,7 @@ export async function moderateForum(slug: string, fd: FormData) {
   if (op === "delete-reply") {
     const r = await db.forumReply.findFirst({ where: { id, thread: { orgId: org.id } } });
     if (r) await removeReply(r.id);
-    await flash("Reply removed.");
+    await flash("Reply deactivated. It can be reactivated from the discussion’s “Show deactivated” replies.");
     revalidate(slug);
     return;
   }
@@ -127,7 +123,7 @@ export async function moderateForum(slug: string, fd: FormData) {
   if (!t) return;
   if (op === "delete") {
     await removeThread(t.id);
-    await flash("Discussion removed.");
+    await flash("Discussion deactivated. You can reactivate it from “Show deactivated”.");
     revalidate(slug);
     redirect(`/o/${slug}/admin/forums`);
   }
@@ -167,14 +163,14 @@ export async function memberDeletePost(slug: string, fd: FormData) {
   if (fd.get("kind") === "reply") {
     const r = await db.forumReply.findFirst({ where: { id, memberId: member.id, thread: { orgId: org.id } } });
     if (r) await removeReply(r.id);
-    await flash("Your reply was removed.");
+    await flash("Your reply was deactivated. A club admin can reactivate it.");
     revalidate(slug);
     return;
   }
   const t = await db.forumThread.findFirst({ where: { id, memberId: member.id, orgId: org.id } });
   if (!t) return;
   await removeThread(t.id);
-  await flash("Your discussion was removed.");
+  await flash("Your discussion was deactivated. A club admin can reactivate it.");
   revalidate(slug);
   redirect(`/o/${slug}/app/forums`);
 }

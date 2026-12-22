@@ -36,7 +36,7 @@ export function PayForm({ action, today, amount }: { action: Act; today: string;
           <div className="rounded-xl bg-brand-50 px-4 py-3 text-sm">
             Amount: <b>{amount}</b> — an income entry will be added to the ledger automatically.
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Payment Date" required error={s?.fieldErrors?.paidOn}>
               <Input type="date" name="paidOn" defaultValue={today} required />
             </Field>
@@ -64,7 +64,7 @@ export function PlanForm({ action, values }: { action: Act; values?: { name?: st
           <Field label="Plan Name" required error={s?.fieldErrors?.name}>
             <Input name="name" defaultValue={values?.name} placeholder="Annual Membership 2026-27" required />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Period Start" required error={s?.fieldErrors?.periodStart}>
               <Input type="date" name="periodStart" defaultValue={values?.periodStart} required />
             </Field>
@@ -100,7 +100,7 @@ export function ContributionForm({ action, members, today }: { action: Act; memb
               ))}
             </Select>
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Title" required error={s?.fieldErrors?.title}>
               <Input name="title" placeholder="Onam Celebration" required />
             </Field>

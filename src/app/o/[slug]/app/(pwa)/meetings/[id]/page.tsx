@@ -17,7 +17,7 @@ export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app
   const { org, member } = await requireMember(slug);
   const m = await db.meeting.findFirst({
     where: { id: Number(id) || 0, orgId: org.id },
-    include: { committee: true, agendas: { orderBy: { seq: "asc" } }, attachments: true, invitees: { include: { member: { select: { name: true, photoFileId: true } } } } },
+    include: { committee: true, agendas: { orderBy: { seq: "asc" } }, attachments: { where: { deactivatedAt: null } }, invitees: { include: { member: { select: { name: true, photoFileId: true } } } } },
   });
   if (!m) notFound();
   const me = m.invitees.find((i) => i.memberId === member.id);

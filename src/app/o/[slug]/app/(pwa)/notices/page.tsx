@@ -5,6 +5,7 @@ import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { fmtDate } from "@/lib/format";
 import { noticeWhere } from "@/lib/member-data";
 
@@ -19,7 +20,7 @@ export default async function MemberNotices({ params, searchParams }: PageProps<
   const notices = await db.notice.findMany({
     where: { ...(await noticeWhere(org.id, member)), priority: pr ? (pr as "HIGH") : undefined },
     orderBy: [{ publishDate: "desc" }, { id: "desc" }],
-    include: { _count: { select: { attachments: true } } },
+    include: { _count: { select: { attachments: { where: ACTIVE } } } },
     take: 100,
   });
   const strip = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();

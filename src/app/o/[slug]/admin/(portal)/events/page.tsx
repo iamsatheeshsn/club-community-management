@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { CalendarDays, CalendarRange, IndianRupee, MapPin, Plus, Ticket, Users } from "lucide-react";
+import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp } from "@/components/list-tools";
 import { Card, EmptyState, LinkButton, MiniStat, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { eventPhase } from "@/lib/domain";
 import { fmtDate, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
@@ -20,20 +22,23 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
   const today = todayUTC();
   const when = sp(q, "when");
   const search = sp(q, "q") ?? "";
+  const off = showingDeactivated(q);
   const where: Prisma.EventWhereInput = {
     orgId: org.id,
     ...(when === "upcoming" ? { toDate: { gte: today } } : when === "completed" ? { toDate: { lt: today } } : {}),
     ...(search ? { OR: [{ name: { contains: search } }, { code: { contains: search } }, { venue: { contains: search } }] } : {}),
+    ...(off ? ONLY_DEACTIVATED : {}),
   };
   const { page, size, skip, take } = pageOf(q, 10);
-  const [total, events, upcoming, allCount, regCount, collected, pending] = await Promise.all([
+  const [total, events, upcoming, allCount, regCount, collected, pending, offCount] = await Promise.all([
     db.event.count({ where }),
-    db.event.findMany({ where, orderBy: { fromDate: "desc" }, skip, take, include: { registrations: { select: { paymentStatus: true, referenceNo: true } } } }),
-    db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 4, include: { _count: { select: { registrations: true } } } }),
+    db.event.findMany({ where, orderBy: { fromDate: "desc" }, skip, take, include: { registrations: { where: ACTIVE, select: { paymentStatus: true, referenceNo: true } } } }),
+    db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 4, include: { _count: { select: { registrations: { where: ACTIVE } } } } }),
     db.event.count({ where: { orgId: org.id } }),
     db.eventRegistration.count({ where: { orgId: org.id } }),
     db.transaction.aggregate({ where: { orgId: org.id, source: "EVENT" }, _sum: { amount: true } }),
     db.eventRegistration.count({ where: { orgId: org.id, paymentStatus: "UNPAID", referenceNo: { not: null } } }),
+    db.event.count({ where: { orgId: org.id, ...ONLY_DEACTIVATED } }),
   ]);
   const featured = upcoming[0];
 
@@ -70,19 +75,21 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
           </Link>
         )}
       </PageHeader>
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={CalendarRange} tone="blue" label="Total Events" value={allCount} />
         <MiniStat icon={CalendarDays} tone="green" label="Upcoming" value={upcoming.length} />
         <MiniStat icon={Ticket} tone="violet" label="Registrations" value={regCount} sub={pending ? `${pending} payment screenshot${pending === 1 ? "" : "s"} to check` : undefined} />
         <MiniStat icon={IndianRupee} tone="amber" label="Collected" value={inr(collected._sum.amount)} />
       </div>
       <Card>
-        <FilterBar base={base} q={search} qPlaceholder="Search event, code, venue…">
+        <FilterBar base={base} q={search} qPlaceholder="Search event, code, venue…" extra={can("events:delete") && <DeactivatedToggle base={base} showing={off} count={offCount} />}>
+          {off && <input type="hidden" name="deactivated" value="1" />}
           <FilterSelect name="when" label="Show" value={when} options={[{ value: "", label: "All" }, { value: "upcoming", label: "Upcoming" }, { value: "completed", label: "Completed" }]} />
         </FilterBar>
+        {off && <DeactivatedBanner what="events" base={base} />}
         <div className="p-4">
           {events.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="No events" text="Create your first event to start taking registrations." />
+            off ? <EmptyState icon={CalendarDays} title="No deactivated events" /> : <EmptyState icon={CalendarDays} title="No events" text="Create your first event to start taking registrations." />
           ) : (
             <Table>
               <thead>
@@ -93,6 +100,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
                   <Th className="text-right">Fee</Th>
                   <Th>Registrations</Th>
                   <Th>Status</Th>
+                  {off && can("events:delete") && <Th className="text-right">Actions</Th>}
                 </tr>
               </thead>
               <tbody>
@@ -103,6 +111,17 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
                   return (
                     <tr key={e.id} className="hover:bg-slate-50/60">
                       <Td>
+                        {off ? (
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-10 w-14 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                              <CalendarDays className="h-5 w-5" />
+                            </span>
+                            <div>
+                              <div className="font-semibold text-muted">{e.name}</div>
+                              <div className="text-xs text-muted">{[e.code, e.eventType].filter(Boolean).join(" · ")}</div>
+                            </div>
+                          </div>
+                        ) : (
                         <Link href={`${base}/${e.id}`} className="flex items-center gap-3">
                           {e.bannerFileId ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -117,6 +136,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
                             <div className="text-xs text-muted">{[e.code, e.eventType].filter(Boolean).join(" · ")}</div>
                           </div>
                         </Link>
+                        )}
                       </Td>
                       <Td className="whitespace-nowrap">
                         {fmtDate(e.fromDate)}
@@ -134,8 +154,15 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
                         )}
                       </Td>
                       <Td>
-                        <StatusPill status={ph} label={ph === "UPCOMING" ? "Reg. not started" : undefined} />
+                        {off ? <DeactivatedTag at={e.deactivatedAt} /> : <StatusPill status={ph} label={ph === "UPCOMING" ? "Reg. not started" : undefined} />}
                       </Td>
+                      {off && can("events:delete") && (
+                        <Td>
+                          <div className="flex justify-end">
+                            <ReactivateButton slug={slug} kind="event" id={e.id} />
+                          </div>
+                        </Td>
+                      )}
                     </tr>
                   );
                 })}

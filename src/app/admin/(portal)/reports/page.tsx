@@ -3,6 +3,7 @@ import { Pagination, paginate } from "@/components/list-tools";
 import { SimpleBars } from "@/components/charts";
 import { Card, CardHeader, MiniStat, PageHeader, StatusPill, Table, Td, Th } from "@/components/ui";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { billingMonths, orgStatus } from "@/lib/domain";
 import { addMonths, fmtMonth, inr, monthStart, todayUTC } from "@/lib/format";
 
@@ -13,7 +14,7 @@ export default async function SuperReportsPage({ searchParams }: PageProps<"/adm
   const today = todayUTC();
   const start = addMonths(monthStart(today), -11);
   const [orgs, payments, memberCount] = await Promise.all([
-    db.organization.findMany({ include: { subscriptionPayments: true, _count: { select: { members: true } } }, orderBy: { name: "asc" } }),
+    db.organization.findMany({ include: { subscriptionPayments: { where: ACTIVE }, _count: { select: { members: true } } }, orderBy: { name: "asc" } }),
     db.subscriptionPayment.findMany({ where: { month: { gte: start } } }),
     db.member.count(),
   ]);
@@ -35,7 +36,7 @@ export default async function SuperReportsPage({ searchParams }: PageProps<"/adm
   return (
     <>
       <PageHeader title="Reports" subtitle="Subscription revenue and organization overview." />
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={IndianRupee} tone="green" label="Revenue (last 12 months)" value={inr(last12)} />
         <MiniStat icon={TrendingUp} tone="blue" label="Monthly recurring (active orgs)" value={inr(mrr)} />
         <MiniStat icon={Building2} tone="violet" label="Organizations" value={orgs.length} />

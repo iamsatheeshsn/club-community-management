@@ -11,7 +11,7 @@ import { parseDateInput, todayUTC } from "@/lib/format";
 import { logActivity } from "@/lib/org";
 import { noticeAudience, queuePush, textPreview } from "@/lib/push";
 import { cleanHtml } from "@/lib/sanitize";
-import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
+import { isFile, saveUpload } from "@/lib/storage";
 
 const schema = z
   .object({
@@ -93,9 +93,8 @@ export async function noticeAction(slug: string, fd: FormData) {
   const n = await db.notice.findFirst({ where: { id, orgId: org.id }, include: { attachments: true } });
   if (!n) return;
   if (op === "delete") {
-    for (const a of n.attachments) await deleteUpload(a.fileId);
-    await db.notice.delete({ where: { id } });
-    await flash("Notice deleted.");
+    await db.notice.update({ where: { id }, data: { deactivatedAt: new Date() } }); // attachments stay with it
+    await flash("Notice deactivated. You can reactivate it from “Show deactivated”.");
   } else if (op === "duplicate") {
     const { id: _id, createdAt: _c, updatedAt: _u, attachments: _a, ...rest } = n;
     void _id; void _c; void _u; void _a;
@@ -117,8 +116,7 @@ export async function removeNoticeAttachment(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "notices:edit");
   const a = await db.noticeAttachment.findFirst({ where: { id: Number(fd.get("id")), notice: { orgId: org.id } } });
   if (!a) return;
-  await db.noticeAttachment.delete({ where: { id: a.id } });
-  await deleteUpload(a.fileId);
+  await db.noticeAttachment.update({ where: { id: a.id }, data: { deactivatedAt: new Date() } });
   revalidatePath(`/o/${slug}/admin/notices/${a.noticeId}/edit`);
-  await flash("Attachment removed.");
+  await flash("Attachment deactivated. You can reactivate it from the notice’s edit page.");
 }

@@ -35,7 +35,7 @@ export function AuthSplit({ badge, heading, text, right }: { badge?: string; hea
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-brand-50 via-page to-indigo-50 p-4">
       <span className="glow-orb -left-24 -top-24 h-96 w-96 bg-brand-300/30" />
       <span className="glow-orb -bottom-32 -right-24 h-96 w-96 bg-violet-300/30" />
-      <div className="relative grid w-full max-w-5xl animate-rise overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-brand-900/15 ring-1 ring-white md:grid-cols-2">
+      <div className="relative grid grid-cols-1 w-full max-w-5xl animate-rise overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-brand-900/15 ring-1 ring-white md:grid-cols-2">
         <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-navy-950 via-navy-800 to-brand-600 p-10 text-white md:flex">
           <div className="bg-grid-white absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_75%)]" />
           <span className="glow-orb -right-10 top-10 h-48 w-48 bg-sky-400/30" />

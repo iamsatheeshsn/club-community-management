@@ -492,7 +492,7 @@ async function events(org: Org, get: Get): Promise<Report> {
   const list = await db.event.findMany({
     where: { orgId: org.id, fromDate: { gte: p.start, lte: p.end } },
     orderBy: { fromDate: "asc" },
-    include: { registrations: { select: { paymentStatus: true, referenceNo: true } } },
+    include: { registrations: { where: { deactivatedAt: null }, select: { paymentStatus: true, referenceNo: true } } },
   });
   let reg = 0, paid = 0, unpaid = 0, collected = 0, outstanding = 0;
   const rows: Row[] = list.map((e) => {

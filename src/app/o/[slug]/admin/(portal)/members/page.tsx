@@ -58,7 +58,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
           )
         }
       />
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Users} tone="blue" label="Total Members" value={allCount} />
         <MiniStat icon={CheckCircle2} tone="green" label="Fees Paid" value={paidCount} sub={plan?.name} />
         <MiniStat icon={Clock} tone="rose" label="Fees Not Paid" value={pendingCount} sub={plan?.name} />

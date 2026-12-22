@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BarChart3, CalendarRange, CheckCircle2, Clock, Copy, Lock, Pencil, Plus, Radio, Send, Trash2, Unlock, Users, Vote } from "lucide-react";
+import { Ban, BarChart3, CalendarRange, CheckCircle2, Clock, Copy, Lock, Pencil, Plus, Radio, Send, Unlock, Users, Vote } from "lucide-react";
+import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { InlineAction } from "@/components/form";
 import { Pagination, Tabs, pageOf, sp } from "@/components/list-tools";
 import { PollBars } from "@/components/poll-bars";
@@ -7,6 +8,7 @@ import { Card, EmptyState, LinkButton, MiniStat, PageHeader, StatusPill } from "
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { audienceLabel, audienceOptions } from "@/lib/audience";
 import { db } from "@/lib/db";
+import { ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { cn, fmtDate, todayUTC } from "@/lib/format";
 import { pollPhase, tally, type PollPhase } from "@/lib/polls";
 import { noticeAudience } from "@/lib/push";
@@ -30,14 +32,15 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
   const today = todayUTC();
   const tab = sp(q, "tab") ?? "";
   const search = sp(q, "q") ?? "";
+  const off = showingDeactivated(q);
 
   const closed: Prisma.PollWhereInput = { status: "PUBLISHED", OR: [{ closedAt: { not: null } }, { endDate: { lt: today } }] };
   const live: Prisma.PollWhereInput = { status: "PUBLISHED", closedAt: null, startDate: { lte: today }, endDate: { gte: today } };
   const scheduled: Prisma.PollWhereInput = { status: "PUBLISHED", closedAt: null, startDate: { gt: today } };
   const byTab: Record<string, Prisma.PollWhereInput> = { live, scheduled, closed, draft: { status: "DRAFT" } };
-  const where: Prisma.PollWhereInput = { orgId: org.id, ...(byTab[tab] ?? {}), ...(search ? { question: { contains: search } } : {}) };
+  const where: Prisma.PollWhereInput = { orgId: org.id, ...(byTab[tab] ?? {}), ...(search ? { question: { contains: search } } : {}), ...(off ? ONLY_DEACTIVATED : {}) };
   const { page, size, skip, take } = pageOf(q, 9);
-  const [total, polls, counts, totalVotes, audiences] = await Promise.all([
+  const [total, polls, counts, totalVotes, audiences, offCount] = await Promise.all([
     db.poll.count({ where }),
     db.poll.findMany({
       where,
@@ -49,6 +52,7 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
     Promise.all([{}, live, scheduled, closed, { status: "DRAFT" as const }].map((w) => db.poll.count({ where: { orgId: org.id, ...w } }))),
     db.pollVote.findMany({ where: { poll: { orgId: org.id } }, select: { pollId: true, memberId: true }, distinct: ["pollId", "memberId"] }),
     audienceOptions(org.id),
+    db.poll.count({ where: { orgId: org.id, ...ONLY_DEACTIVATED } }),
   ]);
   const [all, liveN, schedN, closedN, draftN] = counts;
   // how many members each listed poll is addressed to (turnout)
@@ -58,7 +62,13 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
     if (!eligibleBy.has(key)) eligibleBy.set(key, (await noticeAudience(org.id, p.audienceType, p.audienceRefId)).length);
   }
   const act = pollAction.bind(null, slug);
-  const tabHref = (t: string) => `${base}${t ? `?tab=${t}` : ""}${search ? `${t ? "&" : "?"}q=${encodeURIComponent(search)}` : ""}`;
+  const tabHref = (t: string) => {
+    const s = new URLSearchParams();
+    if (t) s.set("tab", t);
+    if (search) s.set("q", search);
+    if (off) s.set("deactivated", "1");
+    return s.toString() ? `${base}?${s}` : base;
+  };
 
   return (
     <>
@@ -76,16 +86,16 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
       >
         <Tabs
           items={[
-            { href: tabHref(""), label: "All", active: !tab, count: all },
-            { href: tabHref("live"), label: "Live", active: tab === "live", count: liveN },
-            { href: tabHref("scheduled"), label: "Scheduled", active: tab === "scheduled", count: schedN },
-            { href: tabHref("closed"), label: "Closed", active: tab === "closed", count: closedN },
-            { href: tabHref("draft"), label: "Drafts", active: tab === "draft", count: draftN },
+            { href: tabHref(""), label: "All", active: !tab, count: off ? undefined : all },
+            { href: tabHref("live"), label: "Live", active: tab === "live", count: off ? undefined : liveN },
+            { href: tabHref("scheduled"), label: "Scheduled", active: tab === "scheduled", count: off ? undefined : schedN },
+            { href: tabHref("closed"), label: "Closed", active: tab === "closed", count: off ? undefined : closedN },
+            { href: tabHref("draft"), label: "Drafts", active: tab === "draft", count: off ? undefined : draftN },
           ]}
         />
       </PageHeader>
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Radio} tone="green" label="Live Now" value={liveN} sub="open for voting" />
         <MiniStat icon={Clock} tone="amber" label="Scheduled" value={schedN} sub="opening soon" />
         <MiniStat icon={CheckCircle2} tone="violet" label="Closed" value={closedN} sub="final results" />
@@ -94,18 +104,25 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
 
       <form action={base} className="mb-4 flex gap-2">
         {tab && <input type="hidden" name="tab" value={tab} />}
+        {off && <input type="hidden" name="deactivated" value="1" />}
         <input name="q" defaultValue={search} placeholder="Search polls by question…" className="h-10 w-full max-w-md rounded-xl border border-line bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100" />
         <button className="rounded-xl bg-navy-900 px-4 text-sm font-semibold text-white">Search</button>
+        {can("polls:delete") && <DeactivatedToggle base={base} showing={off} count={offCount} className="ml-auto h-10" />}
       </form>
+      {off && (
+        <div className="-mx-4 -mt-4 mb-4">
+          <DeactivatedBanner what="polls" base={base} />
+        </div>
+      )}
 
       {polls.length === 0 ? (
         <Card className="p-6">
           <EmptyState
             icon={Vote}
-            title={search || tab ? "No polls match" : "No polls yet"}
-            text={search || tab ? "Try another tab or search." : "Create your first poll to hear what members think."}
+            title={off ? "No deactivated polls" : search || tab ? "No polls match" : "No polls yet"}
+            text={search || tab ? "Try another tab or search." : off ? undefined : "Create your first poll to hear what members think."}
             action={
-              can("polls:create") && !search && !tab ? (
+              can("polls:create") && !off && !search && !tab ? (
                 <LinkButton href={`${base}/new`}>
                   <Plus className="h-4 w-4" /> Create Poll
                 </LinkButton>
@@ -114,7 +131,7 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
           />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {polls.map((p) => {
             const phase = pollPhase(p, today);
             const t = tally(p.options, p.votes);
@@ -126,14 +143,18 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
                 <div className={cn("h-1.5 bg-gradient-to-r", PHASE_STYLE[phase])} />
                 <div className="flex flex-1 flex-col p-4">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <StatusPill status={phase} />
+                    {off ? <DeactivatedTag at={p.deactivatedAt} /> : <StatusPill status={phase} />}
                     <span className="flex items-center gap-1 text-[11px] text-muted">
                       <CalendarRange className="h-3.5 w-3.5" /> {fmtDate(p.startDate)} – {fmtDate(p.endDate)}
                     </span>
                   </div>
-                  <Link href={`${base}/${p.id}`} className="line-clamp-2 text-[15px] font-extrabold leading-snug text-navy-900 hover:text-brand-700">
-                    {p.question}
-                  </Link>
+                  {off ? (
+                    <p className="line-clamp-2 text-[15px] font-extrabold leading-snug text-muted">{p.question}</p>
+                  ) : (
+                    <Link href={`${base}/${p.id}`} className="line-clamp-2 text-[15px] font-extrabold leading-snug text-navy-900 hover:text-brand-700">
+                      {p.question}
+                    </Link>
+                  )}
                   <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">{p.multiple ? "Multiple choice" : "Single choice"}</span>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">{audienceLabel(audiences, p.audienceType, p.audienceRefId)}</span>
@@ -155,6 +176,13 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
                         <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-blue-500" style={{ width: `${turnout}%` }} />
                       </div>
                     </div>
+                    {off ? (
+                      can("polls:delete") && (
+                        <div className="shrink-0">
+                          <ReactivateButton slug={slug} kind="poll" id={p.id} />
+                        </div>
+                      )
+                    ) : (
                     <div className="flex shrink-0 gap-0.5">
                       <Link href={`${base}/${p.id}`} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" title="View results">
                         <BarChart3 className="h-4 w-4" />
@@ -193,13 +221,14 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
                         </InlineAction>
                       )}
                       {can("polls:delete") && (
-                        <InlineAction action={act} hidden={{ id: p.id, op: "delete" }} confirm={`Delete the poll “${p.question}” and all its votes? This cannot be undone.`}>
-                          <button className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="Delete">
-                            <Trash2 className="h-4 w-4" />
+                        <InlineAction action={act} hidden={{ id: p.id, op: "delete" }} confirm={`Deactivate the poll “${p.question}”? Members will no longer see it. It is kept, with its votes, and you can reactivate it later.`}>
+                          <button className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="Deactivate">
+                            <Ban className="h-4 w-4" />
                           </button>
                         </InlineAction>
                       )}
                     </div>
+                    )}
                   </div>
                 </div>
               </Card>

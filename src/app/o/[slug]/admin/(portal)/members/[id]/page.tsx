@@ -6,6 +6,7 @@ import { Modal } from "@/components/client-bits";
 import { Avatar, Card, CardHeader, DL, Field, Input, LinkButton, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { ageFrom, fmtDate, fmtDateTime, inr } from "@/lib/format";
 import { payModeLabel } from "@/lib/constants";
 import { fileUrl } from "@/lib/storage";
@@ -19,10 +20,11 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
     where: { id: Number(id) || 0, orgId: org.id },
     include: {
       category: true,
-      fees: { include: { feePlan: true }, orderBy: { feePlan: { periodStart: "desc" } } },
-      contributions: { orderBy: { date: "desc" } },
-      committeeRoles: { include: { committee: true } },
-      registrations: { include: { event: true }, orderBy: { registeredAt: "desc" } },
+      // nested reads are not filtered automatically: leave out deactivated records (and those of deactivated events / committees)
+      fees: { where: ACTIVE, include: { feePlan: true }, orderBy: { feePlan: { periodStart: "desc" } } },
+      contributions: { where: ACTIVE, orderBy: { date: "desc" } },
+      committeeRoles: { where: { committee: ACTIVE }, include: { committee: true } },
+      registrations: { where: { ...ACTIVE, event: ACTIVE }, include: { event: true }, orderBy: { registeredAt: "desc" } },
     },
   });
   if (!m) notFound();
@@ -83,7 +85,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
           )
         }
       />
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="p-5">
           <div className="flex flex-col items-center text-center">
             <Avatar src={fileUrl(m.photoFileId)} name={m.name} size={112} className="ring-4 ring-brand-50" />

@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
-import { CalendarDays, CheckCircle2, CircleHelp, Clock, Eye, FileText, MapPin, NotebookPen, Pencil, Printer, Trash2, Users, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, CircleHelp, Clock, Eye, FileText, MapPin, NotebookPen, Pencil, Printer, Ban, Users, XCircle } from "lucide-react";
 import { PrintButton } from "@/components/client-bits";
+import { DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { InlineAction } from "@/components/form";
 import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { Avatar, Card, CardHeader, LinkButton, MiniStat, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { fmtDate, fmtDateTime, fmtTime } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { deleteMeeting, removeMeetingAttachment } from "@/server/meetings";
@@ -24,13 +26,17 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
       committee: true,
       agendas: { orderBy: { seq: "asc" } },
       invitees: { include: { member: true }, orderBy: { member: { name: "asc" } } },
-      attachments: true,
+      attachments: { where: ACTIVE },
     },
   });
   if (!m) notFound();
-  const files = await db.fileAsset.findMany({ where: { id: { in: m.attachments.map((a) => a.fileId) } } });
-  const base = `/o/${slug}/admin/meetings/${m.id}`;
   const canEdit = can("meetings:edit");
+  // deactivated attachments, shown instead of the active ones with ?deactivated=1 (only to those who can edit)
+  const offAtt = canEdit && showingDeactivated(q);
+  const offAttachments = canEdit ? await db.meetingAttachment.findMany({ where: { meetingId: m.id, ...ONLY_DEACTIVATED }, orderBy: { deactivatedAt: "desc" } }) : [];
+  const shown = offAtt ? offAttachments : m.attachments;
+  const files = await db.fileAsset.findMany({ where: { id: { in: shown.map((a) => a.fileId) } } });
+  const base = `/o/${slug}/admin/meetings/${m.id}`;
   const canDelete = can("meetings:delete");
   const tab = sp(q, "r") ?? "all";
   const by = (r: string | null) => m.invitees.filter((i) => i.response === r);
@@ -63,14 +69,14 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
           </div>
         }
       />
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
         <div className="space-y-4">
           <Card className="p-5">
             <div className="flex flex-wrap items-center gap-3">
               <StatusPill status={m.status} />
               <Pill tone="blue">{m.responseMode === "NONE" ? "No response needed" : tentative ? "Accept / Reject / Tentative" : "Accept / Reject"}</Pill>
             </div>
-            <div className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4 text-brand-600" /> {fmtDate(m.date, "long")}
               </div>
@@ -110,7 +116,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
               <h2 className="text-base font-bold">Invitees</h2>
-              <div className="no-print">
+              <div className="no-print min-w-0 max-w-full">
                 <Tabs
                   items={[
                     { href: `${base}`, label: "All", active: tab === "all", count: m.invitees.length },
@@ -181,10 +187,10 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
             <MiniStat icon={Eye} tone="violet" label="Viewed" value={m.invitees.filter((i) => i.viewedAt).length} />
           </div>
           <Card>
-            <CardHeader title="Attachments" />
+            <CardHeader title={offAtt ? "Deactivated Attachments" : "Attachments"} action={canEdit && <DeactivatedToggle base={base} showing={offAtt} count={offAttachments.length} keep={{ r: tab === "all" ? undefined : tab }} className="no-print" />} />
             <ul className="space-y-2 p-4">
-              {files.length === 0 && <li className="text-sm text-muted">No attachments.</li>}
-              {m.attachments.map((a) => {
+              {files.length === 0 && <li className="text-sm text-muted">{offAtt ? "No deactivated attachments." : "No attachments."}</li>}
+              {shown.map((a) => {
                 const f = files.find((x) => x.id === a.fileId);
                 if (!f) return null;
                 return (
@@ -193,9 +199,14 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
                     <a href={`${fileUrl(f.id)}?download=1`} className="min-w-0 flex-1 truncate text-sm font-medium hover:text-brand-600">
                       {f.originalName}
                     </a>
-                    {canEdit && (
-                      <InlineAction action={removeMeetingAttachment.bind(null, slug)} hidden={{ id: a.id }} confirm="Remove this attachment?" btn="no-print rounded-lg p-1 text-rose-600 hover:bg-rose-50">
-                        <Trash2 className="h-4 w-4" />
+                    {offAtt ? (
+                      <span className="no-print flex shrink-0 items-center gap-2">
+                        <DeactivatedTag at={a.deactivatedAt} />
+                        <ReactivateButton slug={slug} kind="meetingAttachment" id={a.id} compact />
+                      </span>
+                    ) : canEdit && (
+                      <InlineAction action={removeMeetingAttachment.bind(null, slug)} hidden={{ id: a.id }} confirm="Deactivate this attachment? It is hidden from members but kept, and you can reactivate it later." btn="no-print rounded-lg p-1 text-rose-600 hover:bg-rose-50" title="Deactivate">
+                        <Ban className="h-4 w-4" />
                       </InlineAction>
                     )}
                   </li>
@@ -205,8 +216,8 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
           </Card>
           {canDelete && (
             <Card className="no-print p-4">
-              <InlineAction action={deleteMeeting.bind(null, slug)} hidden={{ id: m.id }} confirm="Delete this meeting with its agendas, responses and attachments?" btn="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:underline">
-                <Trash2 className="h-4 w-4" /> Delete meeting
+              <InlineAction action={deleteMeeting.bind(null, slug)} hidden={{ id: m.id }} confirm="Deactivate this meeting? It will be hidden from members and lists. Its agendas, responses and attachments are kept and you can reactivate it later." btn="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:underline">
+                <Ban className="h-4 w-4" /> Deactivate meeting
               </InlineAction>
             </Card>
           )}

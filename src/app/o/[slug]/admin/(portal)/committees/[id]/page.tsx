@@ -5,6 +5,7 @@ import { FilterBar, sp } from "@/components/list-tools";
 import { Avatar, Card, CardHeader, EmptyState, LinkButton, MiniStat, PageHeader, Pill, StatusPill, TONES, type Tone } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { cn, fmtDate, fmtTime, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { designationRank } from "../committee-data";
@@ -66,8 +67,8 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
     where: { id: Number(id) || 0, orgId: org.id },
     include: {
       members: { include: { member: { select: { id: true, name: true, membershipCode: true, mobile: true, photoFileId: true, status: true } } }, orderBy: { id: "asc" } },
-      meetings: { orderBy: [{ date: "desc" }, { startTime: "desc" }], take: 8, select: { id: true, title: true, date: true, startTime: true, venue: true, status: true } },
-      _count: { select: { meetings: true } },
+      meetings: { where: ACTIVE, orderBy: [{ date: "desc" }, { startTime: "desc" }], take: 8, select: { id: true, title: true, date: true, startTime: true, venue: true, status: true } },
+      _count: { select: { meetings: { where: ACTIVE } } },
     },
   });
   if (!c) notFound();
@@ -113,7 +114,7 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Users} tone="blue" label="Members" value={c.members.length} />
         <MiniStat icon={Crown} tone="violet" label="Office Bearers" value={bearers} />
         <MiniStat icon={CalendarCheck} tone="green" label="Meetings" value={c._count.meetings} sub={upcoming ? `${upcoming} upcoming` : undefined} />
@@ -126,7 +127,7 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
         />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_340px]">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
         <Card>
           <CardHeader title={`Members (${c.members.length})`} />
           {c.members.length > 0 && <FilterBar base={`${base}/committees/${c.id}`} q={search} qPlaceholder="Search name, member ID, mobile or role…" />}
@@ -151,7 +152,7 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
                 {leads.length > 0 && (
                   <section>
                     <GroupTitle icon={Crown} label="Office Bearers" count={leads.length} />
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {leads.map((m) => {
                         const tone = roleTone(m.designation);
                         const [en, ml] = splitRole(m.designation);
@@ -184,7 +185,7 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
                 {rest.length > 0 && (
                   <section>
                     <GroupTitle icon={Users} label={leads.length ? "Members" : "All Members"} count={rest.length} />
-                    <div className="grid gap-2.5 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                       {rest.map((m) => {
                         const [en, ml] = splitRole(m.designation);
                         return (

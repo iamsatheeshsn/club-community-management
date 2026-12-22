@@ -4,12 +4,13 @@ import { Card, LinkButton, PageHeader, StatusPill } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { audienceLabel, audienceOptions } from "@/lib/audience";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { fmtDate } from "@/lib/format";
 
 export default async function NoticeViewPage({ params }: PageProps<"/o/[slug]/admin/notices/[id]">) {
   const { slug, id } = await params;
   const { org, can } = await requireOrgAdmin(slug, "notices");
-  const n = await db.notice.findFirst({ where: { id: Number(id) || 0, orgId: org.id }, include: { attachments: true } });
+  const n = await db.notice.findFirst({ where: { id: Number(id) || 0, orgId: org.id }, include: { attachments: { where: ACTIVE } } });
   if (!n) notFound();
   const files = await db.fileAsset.findMany({ where: { id: { in: n.attachments.map((a) => a.fileId) } } });
   const audiences = await audienceOptions(org.id);
@@ -20,7 +21,7 @@ export default async function NoticeViewPage({ params }: PageProps<"/o/[slug]/ad
         back={{ href: `/o/${slug}/admin/notices`, label: "Notices & Announcements" }}
         actions={can("notices:edit") && <LinkButton href={`/o/${slug}/admin/notices/${n.id}/edit`}><Pencil className="h-4 w-4" /> Edit</LinkButton>}
       />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-3 border-l-4 border-brand-600 pl-4">
             <h2 className="text-xl font-bold">{n.title}</h2>

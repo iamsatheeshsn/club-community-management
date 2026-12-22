@@ -63,7 +63,7 @@ export function PollForm({
       {(state) => {
         const fe = state?.fieldErrors ?? {};
         return (
-          <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
             <Card className="space-y-5 p-5">
               <Field label="Question" required error={fe.question}>
                 <Input name="question" required maxLength={250} defaultValue={values.question} placeholder="e.g. Where should we hold the annual day celebration?" className="h-11 text-base font-semibold" />

@@ -29,7 +29,7 @@ export function OrgForm({ action, values, isNew }: { action: (p: ActionResult, f
         const fe = state?.fieldErrors ?? {};
         return (
           <Card className="p-5">
-            <div className="grid gap-8 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
               <div>
                 <SectionTitle>Organization Details</SectionTitle>
                 <div className="space-y-4">
@@ -48,7 +48,7 @@ export function OrgForm({ action, values, isNew }: { action: (p: ActionResult, f
                   <Field label="Monthly Subscription Amount (₹)" required error={fe.monthlyAmount}>
                     <Input name="monthlyAmount" type="number" min="0" step="0.01" required defaultValue={values?.monthlyAmount} placeholder="Enter monthly amount" />
                   </Field>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Activation Start Date" required error={fe.startDate}>
                       <Input name="startDate" type="date" required value={start} onChange={(e) => setStart(e.target.value)} />
                     </Field>
@@ -73,7 +73,7 @@ export function OrgForm({ action, values, isNew }: { action: (p: ActionResult, f
                   {isNew && (
                     <>
                       <SectionTitle>First Organization Admin</SectionTitle>
-                      <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Field label="Admin Name">
                           <Input name="adminName" placeholder="Full name" />
                         </Field>

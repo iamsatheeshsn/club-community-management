@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Lock, MessageCircle, Pin, Trash2 } from "lucide-react";
+import { Ban, Lock, MessageCircle, Pin } from "lucide-react";
 import { AdminTag, PhotoGrid, PostText } from "@/components/forum";
 import { ReplyForm } from "@/components/forum-forms";
 import { InlineAction } from "@/components/form";
@@ -7,6 +7,7 @@ import { MobileTitle } from "@/components/mobile-shell";
 import { Avatar } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { authorPhotos } from "@/lib/forum-data";
 import { cn, fmtDateTime, timeAgo } from "@/lib/format";
 import { thumbUrl } from "@/lib/image-rules";
@@ -23,7 +24,7 @@ export default async function MemberThread({ params }: PageProps<"/o/[slug]/app/
     include: {
       member: { select: { photoFileId: true } },
       images: { orderBy: { sortOrder: "asc" }, select: { fileId: true } },
-      replies: { orderBy: { createdAt: "asc" }, include: { member: { select: { photoFileId: true } } } },
+      replies: { where: ACTIVE, orderBy: { createdAt: "asc" }, include: { member: { select: { photoFileId: true } } } },
       likes: { where: { memberId: member.id }, select: { id: true } },
       _count: { select: { likes: true } },
     },
@@ -64,9 +65,9 @@ export default async function MemberThread({ params }: PageProps<"/o/[slug]/app/
             <MessageCircle className="h-4 w-4" /> {t.replies.length}
           </span>
           {mineThread && (
-            <InlineAction action={del} hidden={{ id: t.id, kind: "thread" }} confirm="Delete your discussion with all its replies and photos? This cannot be undone." className="ml-auto">
-              <button className="rounded-full p-2 text-rose-500 transition hover:bg-rose-50" aria-label="Delete my discussion">
-                <Trash2 className="h-4 w-4" />
+            <InlineAction action={del} hidden={{ id: t.id, kind: "thread" }} confirm="Deactivate your discussion? It will be hidden from members, with its replies and photos. A club admin can reactivate it." className="ml-auto">
+              <button className="rounded-full p-2 text-rose-500 transition hover:bg-rose-50" aria-label="Deactivate my discussion" title="Deactivate">
+                <Ban className="h-4 w-4" />
               </button>
             </InlineAction>
           )}
@@ -100,8 +101,8 @@ export default async function MemberThread({ params }: PageProps<"/o/[slug]/app/
                   <div className={cn("mt-0.5 flex items-center gap-2 px-1 text-[10px] text-muted", mine && "justify-end")}>
                     <span title={fmtDateTime(r.createdAt)}>{timeAgo(r.createdAt)}</span>
                     {mine && (
-                      <InlineAction action={del} hidden={{ id: r.id, kind: "reply" }} confirm="Delete your reply?">
-                        <button className="font-semibold text-rose-500">Delete</button>
+                      <InlineAction action={del} hidden={{ id: r.id, kind: "reply" }} confirm="Deactivate your reply? It will be hidden from members. A club admin can reactivate it.">
+                        <button className="font-semibold text-rose-500">Deactivate</button>
                       </InlineAction>
                     )}
                   </div>

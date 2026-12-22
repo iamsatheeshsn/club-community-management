@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { billingMonths, orgStatus, subscriptionMonthStatus } from "@/lib/domain";
 import { addDays, fmtDate, monthStart, todayUTC } from "@/lib/format";
 import { noticeWhere, pollWhere } from "@/lib/member-data";
@@ -50,7 +51,7 @@ export async function orgNotifications(org: { id: number; slug: string; endDate:
 export async function superNotifications(): Promise<NotificationItem[]> {
   const today = todayUTC();
   const month = monthStart(today);
-  const orgs = await db.organization.findMany({ include: { subscriptionPayments: { select: { month: true } } }, orderBy: { name: "asc" } });
+  const orgs = await db.organization.findMany({ include: { subscriptionPayments: { where: ACTIVE, select: { month: true } } }, orderBy: { name: "asc" } });
   const out: NotificationItem[] = [];
   let pendingNow = 0;
   for (const o of orgs) {

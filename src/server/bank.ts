@@ -9,7 +9,7 @@ import { errMsg, fieldErrors, formObject, zDate, zOpt, type ActionResult } from 
 import { flash } from "@/lib/flash";
 import { fmtDate, inr } from "@/lib/format";
 import { logActivity } from "@/lib/org";
-import { deleteUpload, isFile, saveUpload, UploadError } from "@/lib/storage";
+import { isFile, saveUpload, UploadError } from "@/lib/storage";
 
 const schema = z.object({
   statementDate: zDate("Statement date"),
@@ -57,9 +57,8 @@ export async function deleteBankReconciliation(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "bank:delete");
   const r = await db.bankReconciliation.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!r) return;
-  await db.bankReconciliation.delete({ where: { id: r.id } });
-  await deleteUpload(r.fileId);
+  await db.bankReconciliation.update({ where: { id: r.id }, data: { deactivatedAt: new Date() } }); // kept, with its file
   const latest = await latestBankReconciliation(org.id);
-  await flash(latest ? `Statement deleted. Total in Bank is now ${inr(latest.bankBalance, { decimals: true })} (statement of ${fmtDate(latest.statementDate)}).` : "Statement deleted. No bank reconciliation statement is on file now.");
+  await flash(latest ? `Statement deactivated. Total in Bank is now ${inr(latest.bankBalance, { decimals: true })} (statement of ${fmtDate(latest.statementDate)}).` : "Statement deactivated. No active bank reconciliation statement is on file now.");
   refresh(slug);
 }

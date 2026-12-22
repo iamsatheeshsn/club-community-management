@@ -83,7 +83,7 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
         </FilterBar>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader title="Income vs Expense by Category" action={<More href={`${admin}/reports/income-expense?fy=${fy.key}`} label="More: Income vs Expense report" />} />
           <div className="p-4">

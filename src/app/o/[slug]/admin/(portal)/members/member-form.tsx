@@ -53,11 +53,11 @@ export function MemberForm({
         );
         return (
           <Card className="p-5">
-            <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-8 xl:grid-cols-2">
               <div className="space-y-8">
                 <section>
                   <SectionTitle>Basic Information</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_160px]">
                     <div className="space-y-4">
                       {f("membershipCode", "Membership ID", { required: true, placeholder: "e.g. GVS043" })}
                       {f("name", "Name", { required: true, placeholder: "Enter full name" })}
@@ -70,7 +70,7 @@ export function MemberForm({
                 </section>
                 <section>
                   <SectionTitle>Personal Information</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <Field label="Date of Birth" required error={fe.dob}>
                       <Input name="dob" type="date" required value={dob} onChange={(e) => setDob(e.target.value)} />
                     </Field>
@@ -109,7 +109,7 @@ export function MemberForm({
                 </section>
                 <section>
                   <SectionTitle>Contact Information</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     {f("mobile", "Mobile Number", { required: true, type: "tel", placeholder: "10-digit mobile" })}
                     {f("whatsapp", "WhatsApp Number", { type: "tel" })}
                     {f("email", "Email ID", { type: "email" })}
@@ -117,7 +117,7 @@ export function MemberForm({
                 </section>
                 <section>
                   <SectionTitle>Address</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Full Address" required error={fe.address}>
                       <Textarea name="address" required defaultValue={values.address ?? ""} placeholder="Enter full address" />
                     </Field>
@@ -128,21 +128,21 @@ export function MemberForm({
               <div className="space-y-8">
                 <section>
                   <SectionTitle>Emergency Contact</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {f("emergencyContactName", "Emergency Contact Person", { required: true })}
                     {f("emergencyContactNumber", "Emergency Contact Number", { required: true, type: "tel" })}
                   </div>
                 </section>
                 <section>
                   <SectionTitle>Professional Information</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {f("occupation", "Occupation")}
                     {f("company", "Company")}
                   </div>
                 </section>
                 <section>
                   <SectionTitle>Education and Skills</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Educational Qualification">
                       <Select name="qualification" defaultValue={values.qualification ?? ""}>
                         <option value="">Select qualification</option>
@@ -156,7 +156,7 @@ export function MemberForm({
                 </section>
                 <section>
                   <SectionTitle>Medical Information</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <Field label="Medical Condition">
                       <Textarea name="medicalCondition" defaultValue={values.medicalCondition ?? ""} placeholder="If any" />
                     </Field>
@@ -170,7 +170,7 @@ export function MemberForm({
                 </section>
                 <section>
                   <SectionTitle>Membership Details</SectionTitle>
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <Field label="Membership Status">
                       <Select name="status" defaultValue={values.status ?? "ACTIVE"}>
                         <option value="ACTIVE">Active</option>

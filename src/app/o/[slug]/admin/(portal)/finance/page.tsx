@@ -48,7 +48,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
         </FilterBar>
         {period.error ? <div className="px-4 pb-4 pt-3"><Notice tone="red">{period.error}</Notice></div> : <div className="h-4" />}
       </Card>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={TrendingUp} tone="green" label="Total Income" value={inr(l.totals.income)} sub={period.label} />
         <MiniStat icon={TrendingDown} tone="rose" label="Total Expense" value={inr(l.totals.expense)} />
         <MiniStat icon={Wallet} tone="blue" label="Balance" value={inr(l.totals.balance)} sub={`Opening ${inr(l.totals.opening)}`} />
@@ -71,7 +71,7 @@ export default async function FinanceSummaryPage({ params, searchParams }: PageP
           <IncomeExpenseBars data={monthly} />
         </div>
       </Card>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {(["INCOME", "EXPENSE"] as const).map((t) => (
           <Card key={t}>
             <CardHeader title={t === "INCOME" ? "Income by Category" : "Expense by Category"} />

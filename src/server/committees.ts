@@ -56,7 +56,7 @@ export async function deleteCommittee(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "committees:delete");
   const c = await db.committee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!c) return;
-  await db.committee.delete({ where: { id: c.id } });
+  await db.committee.update({ where: { id: c.id }, data: { deactivatedAt: new Date() } });
   revalidatePath(`/o/${slug}/admin/committees`);
-  await flash(`Committee “${c.name}” deleted.`);
+  await flash(`Committee “${c.name}” deactivated. You can reactivate it from “Show deactivated”.`);
 }

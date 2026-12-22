@@ -31,7 +31,7 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/o
       <FilterBar
         base={`${base}/ledger`}
         extra={
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap gap-2">
             {can("finance:create") && (
               <>
                 <LinkButton href={`${base}/income/new`} variant="outline"><Plus className="h-4 w-4" /> Add Income</LinkButton>

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { INCLUDE_DEACTIVATED } from "@/lib/deactivate";
+import { registerAgain } from "@/lib/registrations";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zOpt, zOptDate, zReq, type ActionResult } from "@/lib/action";
 import { fmtDate, inr, parseDateInput, todayUTC } from "@/lib/format";
@@ -105,22 +107,21 @@ export async function toggleEventRegistration(slug: string, fd: FormData) {
 
 export async function deleteEvent(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "events:delete");
-  const e = await db.event.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { registrations: true } });
+  const e = await db.event.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { registrations: { where: { deactivatedAt: null } } } });
   if (!e) return;
-  if (e.registrations.some((r) => r.paymentStatus === "PAID" && r.transactionId)) {
-    // keep finance consistent: remove linked income entries first
-    for (const r of e.registrations) await removeTransaction(org.id, r.transactionId);
-  }
-  await db.event.delete({ where: { id: e.id } });
-  await deleteUpload(e.bannerFileId);
-  await deleteUpload(e.attachmentFileId);
-  for (const r of e.registrations) await deleteUpload(r.proofFileId);
+  // Nothing is deleted: the event, its registrations and files stay. Its registration income leaves the
+  // accounts with it (same timestamp, so reactivating the event brings exactly those entries back).
+  const at = new Date();
+  for (const r of e.registrations) await removeTransaction(org.id, r.transactionId, at);
+  await db.event.update({ where: { id: e.id }, data: { deactivatedAt: at } });
   refresh(slug);
-  await flash(`Event “${e.name}” deleted.`);
+  revalidatePath(`/o/${slug}/admin/finance`, "layout");
+  await flash(`Event “${e.name}” deactivated. You can reactivate it from “Show deactivated”.`);
   redirect(`/o/${slug}/admin/events`);
 }
 
 /* ---------------- Registrations (admin side) ---------------- */
+
 
 async function postEventIncome(orgId: number, regId: number, mode: (typeof MODES)[number], ref: string | null, by: string, date: Date) {
   const r = await db.eventRegistration.findFirst({ where: { id: regId, orgId }, include: { event: true, member: true } });
@@ -156,11 +157,12 @@ export async function adminRegister(slug: string, eventId: number, _: ActionResu
   if (!e) return { error: "Event not found." };
   const member = await db.member.findFirst({ where: { id: p.data.memberId, orgId: org.id } });
   if (!member) return { error: "Member not found." };
-  if (await db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId, memberId: member.id } } })) return { error: `${member.name} is already registered.` };
+  const prior = await db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId, memberId: member.id }, ...INCLUDE_DEACTIVATED } });
+  if (prior && !prior.deactivatedAt) return { error: `${member.name} is already registered.` };
   const free = Number(e.amount) === 0;
   if (!free && p.data.paid === "on" && !p.data.mode) return { error: "Select the payment mode.", fieldErrors: { mode: "Required" } };
   try {
-    const r = await db.eventRegistration.create({ data: { orgId: org.id, eventId, memberId: member.id, paymentStatus: free ? "PAID" : "UNPAID" } });
+    const r = await registerAgain(org.id, eventId, member.id, free);
     if (!free && p.data.paid === "on") await postEventIncome(org.id, r.id, p.data.mode!, p.data.reference ?? null, user.name, todayUTC());
   } catch (err) {
     return { error: errMsg(err) };
@@ -241,9 +243,10 @@ export async function removeRegistration(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "registrations:delete");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!r) return;
-  await removeTransaction(org.id, r.transactionId);
-  await db.eventRegistration.delete({ where: { id: r.id } });
-  await deleteUpload(r.proofFileId);
+  const at = new Date();
+  await removeTransaction(org.id, r.transactionId, at);
+  await db.eventRegistration.update({ where: { id: r.id }, data: { deactivatedAt: at } });
   refresh(slug);
-  await flash("Registration removed.");
+  revalidatePath(`/o/${slug}/admin/finance`, "layout");
+  await flash("Registration deactivated. You can reactivate it from “Show deactivated”.");
 }

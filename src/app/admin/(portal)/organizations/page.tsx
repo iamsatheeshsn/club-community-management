@@ -44,7 +44,7 @@ export default async function OrganizationsPage({ searchParams }: PageProps<"/ad
           </LinkButton>
         }
       />
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Building2} tone="blue" label="Total Organizations" value={counts.total} />
         <MiniStat icon={CheckCircle2} tone="green" label="Active" value={counts.active} />
         <MiniStat icon={PauseCircle} tone="amber" label="Inactive" value={counts.inactive} />

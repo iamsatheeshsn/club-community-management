@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   ArrowRight,
   BadgeCheck,
@@ -14,14 +13,8 @@ import {
 } from "lucide-react";
 import { AppLogo } from "@/components/admin-shell";
 import { CommunityScene } from "@/components/auth-layout";
+import { GoToOrgForm } from "@/components/go-to-org";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
-
-async function goToOrg(fd: FormData) {
-  "use server";
-  const slug = String(fd.get("slug") ?? "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-  const area = fd.get("area") === "app" ? "app" : "admin";
-  if (slug) redirect(`/o/${slug}/${area}/login`);
-}
 
 const FEATURES = [
   { icon: UsersRound, title: "Members & committees", text: "Complete member profiles, categories, committees with tenures and designations.", cls: "from-violet-500 to-indigo-500" },
@@ -71,7 +64,7 @@ export default function Home() {
             </nav>
           </header>
 
-          <div className="mt-14 grid items-center gap-12 pb-6 md:grid-cols-[1.15fr_1fr]">
+          <div className="mt-14 grid grid-cols-1 items-center gap-12 pb-6 md:grid-cols-[1.15fr_1fr]">
             <div className="animate-rise">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-inset ring-white/20">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" /> Club & community management
@@ -96,28 +89,7 @@ export default function Home() {
               )}
             </div>
 
-            <form action={goToOrg} className="relative animate-rise rounded-[28px] bg-white/95 p-7 text-ink shadow-2xl shadow-navy-950/40 ring-1 ring-white/60 backdrop-blur">
-              <span className="absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-brand-400 to-transparent" />
-              <p className="text-lg font-extrabold tracking-tight">Go to your organization</p>
-              <p className="mb-5 mt-1 text-sm text-muted">Enter your organization&apos;s short name (URL slug).</p>
-              <div className="flex items-center rounded-xl border border-line bg-slate-50 text-sm shadow-inner transition focus-within:border-brand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-100">
-                <span className="pl-4 font-semibold text-muted">/o/</span>
-                <input name="slug" required placeholder={SHOW_DEMO ? "demo" : "your-club"} className="h-12 w-full bg-transparent px-1 focus:outline-none" />
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <button name="area" value="admin" className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-navy-800 to-navy-950 py-3 text-sm font-semibold text-white shadow-lg shadow-navy-900/30 transition hover:-translate-y-px">
-                  <Building2 className="h-4 w-4" /> Admin Portal
-                </button>
-                <button name="area" value="app" className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-700 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/30 transition hover:-translate-y-px">
-                  <Smartphone className="h-4 w-4" /> Member App
-                </button>
-              </div>
-              {SHOW_DEMO && (
-                <p className="mt-5 flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-800">
-                  Demo organization: <b>demo</b> <ArrowRight className="h-3 w-3" />
-                </p>
-              )}
-            </form>
+            <GoToOrgForm showDemo={SHOW_DEMO} />
           </div>
         </div>
         <CommunityScene className="relative mx-auto -mb-1 mt-4 block w-full max-w-xl text-sky-300" />
@@ -130,7 +102,7 @@ export default function Home() {
           <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Run your community without the spreadsheets</h2>
           <p className="mt-3 text-muted">Each organization gets its own secure space, branded with its logo, with data kept separate from everyone else.</p>
         </div>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <div key={f.title} className="group rounded-3xl border border-line/70 bg-white p-6 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
               <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg transition duration-300 group-hover:scale-110 ${f.cls}`}>
@@ -149,7 +121,7 @@ export default function Home() {
           <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
           <span className="glow-orb -right-16 -top-16 h-72 w-72 bg-violet-500/30" />
           <h2 className="relative text-2xl font-extrabold tracking-tight sm:text-3xl">Three apps, one platform</h2>
-          <div className="relative mt-8 grid gap-4 md:grid-cols-3">
+          <div className="relative mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
             {AREAS.map((a) => {
               const body = (
                 <>

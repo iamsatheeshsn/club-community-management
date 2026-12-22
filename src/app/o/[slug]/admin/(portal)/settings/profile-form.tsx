@@ -22,7 +22,7 @@ export function ProfileForm({
       {(state) => {
         const fe = state?.fieldErrors ?? {};
         return (
-          <fieldset disabled={readOnly} className="grid gap-4 lg:grid-cols-2">
+          <fieldset disabled={readOnly} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="space-y-4">
               <Field label="Organization Name" required error={fe.name}>
                 <Input name="name" defaultValue={v.name} required />
@@ -33,7 +33,7 @@ export function ProfileForm({
               <Field label="Dashboard Tagline" hint="Shown on the dashboard banner and member app">
                 <Input name="tagline" defaultValue={v.tagline} placeholder="A vibrant community, a brighter future" />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="UPI ID (GPay)" hint="Members pay event fees to this UPI ID">
                   <Input name="upiId" defaultValue={v.upiId} placeholder="club@okaxis" />
                 </Field>

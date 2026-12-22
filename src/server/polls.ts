@@ -116,8 +116,8 @@ export async function pollAction(slug: string, fd: FormData) {
   if (!poll) return;
   const today = todayUTC();
   if (op === "delete") {
-    await db.poll.delete({ where: { id } });
-    await flash("Poll deleted.");
+    await db.poll.update({ where: { id }, data: { deactivatedAt: new Date() } }); // options and votes stay
+    await flash("Poll deactivated. You can reactivate it from “Show deactivated”.");
     revalidate(slug);
     redirect(`/o/${slug}/admin/polls`);
   } else if (op === "duplicate") {

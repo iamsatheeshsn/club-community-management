@@ -47,10 +47,10 @@ export function MeetingForm({
       {(s) => {
         const fe = s?.fieldErrors ?? {};
         return (
-          <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
             <Card className="space-y-4 p-5">
               <h2 className="text-base font-bold">Meeting Details</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Committee" error={fe.committeeId} hint={sel ? `${sel.count} committee members will be invited` : "All active members will be invited"}>
                   <Select name="committeeId" value={committee} onChange={(e) => setCommittee(e.target.value)}>
                     <option value="">General Body (all members)</option>

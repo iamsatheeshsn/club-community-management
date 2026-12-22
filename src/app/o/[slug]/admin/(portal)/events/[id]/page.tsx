@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
-import { BadgeCheck, CalendarDays, CheckCircle2, Clock, Download, HandCoins, Image as ImageIcon, IndianRupee, Lock, MapPin, Paperclip, Pencil, Trash2, Undo2, Unlock, UserPlus, Users, X } from "lucide-react";
+import { BadgeCheck, CalendarDays, CheckCircle2, Clock, Download, HandCoins, Image as ImageIcon, IndianRupee, Lock, MapPin, Paperclip, Pencil, Ban, Undo2, Unlock, UserPlus, Users, X } from "lucide-react";
 import { Modal } from "@/components/client-bits";
+import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { InlineAction } from "@/components/form";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp } from "@/components/list-tools";
 import { Avatar, Card, DL, LinkButton, MiniStat, PageHeader, Pill, StatusPill, Table, Td, Th, buttonClass } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { payModeLabel } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { eventPhase } from "@/lib/domain";
 import { dateInput, fmtDate, fmtDateTime, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
@@ -28,20 +30,24 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
   const free = toNum(e.amount) === 0;
   const status = sp(q, "status");
   const search = sp(q, "q") ?? "";
+  const off = showingDeactivated(q);
   const where: Prisma.EventRegistrationWhereInput = {
     eventId: e.id,
     // "PROOF" = not paid yet, but the member sent a UPI reference / screenshot to check
     ...(status === "PROOF" ? { paymentStatus: "UNPAID", referenceNo: { not: null } } : status === "PAID" || status === "UNPAID" ? { paymentStatus: status } : {}),
     ...(search ? { member: { OR: [{ name: { contains: search } }, { membershipCode: { contains: search } }, { mobile: { contains: search } }] } } : {}),
+    ...(off ? ONLY_DEACTIVATED : {}),
   };
   const { page, size, skip, take } = pageOf(q, 15);
-  const [total, regs, groups, members] = await Promise.all([
+  const [total, regs, groups, members, offCount] = await Promise.all([
     db.eventRegistration.count({ where }),
     db.eventRegistration.findMany({ where, include: { member: true }, orderBy: [{ registeredAt: "desc" }], skip, take }),
     db.eventRegistration.groupBy({ by: ["paymentStatus"], where: { eventId: e.id }, _count: true }),
+    // no deactivatedAt filter on purpose: a member whose registration was deactivated is brought back with Reactivate, not registered again
     can("registrations:create")
       ? db.member.findMany({ where: { orgId: org.id, status: "ACTIVE", registrations: { none: { eventId: e.id } } }, orderBy: { name: "asc" }, select: { id: true, name: true, membershipCode: true } })
       : [],
+    db.eventRegistration.count({ where: { eventId: e.id, ...ONLY_DEACTIVATED } }),
   ]);
   const g = (s: string) => groups.find((x) => x.paymentStatus === s)?._count ?? 0;
   const regTotal = g("PAID") + g("UNPAID");
@@ -84,7 +90,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
           </div>
         }
       />
-      <div className="mb-4 grid gap-4 xl:grid-cols-[1fr_380px]">
+      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
         <Card className="overflow-hidden">
           {e.bannerFileId && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -114,8 +120,8 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
           <MiniStat icon={IndianRupee} tone="violet" label="Collected" value={inr(toNum(e.amount) * g("PAID"))} />
           {evDelete && (
             <Card className="col-span-2 p-4">
-              <InlineAction action={deleteEvent.bind(null, slug)} hidden={{ id: e.id }} confirm="Delete this event, its registrations and linked ledger income?" btn="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:underline">
-                <Trash2 className="h-4 w-4" /> Delete event
+              <InlineAction action={deleteEvent.bind(null, slug)} hidden={{ id: e.id }} confirm="Deactivate this event? It will be hidden from members and lists, and its registration income leaves the accounts. Everything is kept and you can reactivate it later." btn="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:underline">
+                <Ban className="h-4 w-4" /> Deactivate event
               </InlineAction>
             </Card>
           )}
@@ -126,7 +132,8 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
         <div className="px-4 pt-4">
           <h2 className="text-base font-bold">Registrations</h2>
         </div>
-        <FilterBar base={base} q={search} qPlaceholder="Search member name, ID, mobile…">
+        <FilterBar base={base} q={search} qPlaceholder="Search member name, ID, mobile…" extra={regDelete && <DeactivatedToggle base={base} showing={off} count={offCount} />}>
+          {off && <input type="hidden" name="deactivated" value="1" />}
           {!free && (
             <FilterSelect
               name="status"
@@ -141,6 +148,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
             />
           )}
         </FilterBar>
+        {off && <DeactivatedBanner what="registrations" base={base} />}
         <div className="p-4">
           <Table>
             <thead>
@@ -162,6 +170,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                       <div>
                         <div className="font-semibold">{r.member.name}</div>
                         <div className="text-xs text-muted">{r.member.membershipCode}</div>
+                        {off && <DeactivatedTag at={r.deactivatedAt} />}
                       </div>
                     </div>
                   </Td>
@@ -186,7 +195,13 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                     </Td>
                   )}
                   <Td>
-                    {(regEdit || regDelete) && (
+                    {off ? (
+                      regDelete && (
+                        <div className="flex justify-end">
+                          <ReactivateButton slug={slug} kind="registration" id={r.id} compact />
+                        </div>
+                      )
+                    ) : (regEdit || regDelete) && (
                       <div className="flex justify-end gap-1">
                         {regEdit && !free && r.paymentStatus === "UNPAID" && r.referenceNo && (
                           <>
@@ -209,8 +224,8 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                           </InlineAction>
                         )}
                         {regDelete && (
-                          <InlineAction action={removeRegistration.bind(null, slug)} hidden={{ id: r.id }} confirm={`Remove ${r.member.name}'s registration?`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
-                            <Trash2 className="h-4 w-4" />
+                          <InlineAction action={removeRegistration.bind(null, slug)} hidden={{ id: r.id }} confirm={`Deactivate ${r.member.name}'s registration? Any payment for it leaves the accounts. It is kept and you can reactivate it later.`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" title="Deactivate">
+                            <Ban className="h-4 w-4" />
                           </InlineAction>
                         )}
                       </div>
@@ -221,7 +236,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
               {regs.length === 0 && (
                 <tr>
                   <Td colSpan={6} className="py-10 text-center text-muted">
-                    No registrations yet.
+                    {off ? "No deactivated registrations." : "No registrations yet."}
                   </Td>
                 </tr>
               )}

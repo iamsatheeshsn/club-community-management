@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarRange, Copy, EyeOff, ListChecks, Lock, Pencil, Send, ShieldCheck, Trash2, Unlock, UserRoundX, Users, Vote } from "lucide-react";
+import { Ban, CalendarRange, Copy, EyeOff, ListChecks, Lock, Pencil, Send, ShieldCheck, Unlock, UserRoundX, Users, Vote } from "lucide-react";
 import { InlineAction } from "@/components/form";
 import { PollBars, TurnoutRing } from "@/components/poll-bars";
 import { Avatar, Card, CardHeader, DL, EmptyState, Notice, PageHeader, StatusPill } from "@/components/ui";
@@ -91,8 +91,8 @@ export default async function PollDetailPage({ params }: PageProps<"/o/[slug]/ad
               </InlineAction>
             )}
             {can("polls:delete") && (
-              <InlineAction action={act} hidden={{ id: poll.id, op: "delete" }} confirm="Delete this poll and all its votes? This cannot be undone." btn="inline-flex h-9 items-center gap-2 rounded-xl bg-white/15 px-3 text-sm font-bold text-white ring-1 ring-inset ring-white/25 hover:bg-rose-500" title="Delete">
-                <Trash2 className="h-4 w-4" />
+              <InlineAction action={act} hidden={{ id: poll.id, op: "delete" }} confirm="Deactivate this poll? Members will no longer see it. It is kept, with its votes, and you can reactivate it later." btn="inline-flex h-9 items-center gap-2 rounded-xl bg-white/15 px-3 text-sm font-bold text-white ring-1 ring-inset ring-white/25 hover:bg-rose-500" title="Deactivate">
+                <Ban className="h-4 w-4" />
               </InlineAction>
             )}
           </>
@@ -112,7 +112,7 @@ export default async function PollDetailPage({ params }: PageProps<"/o/[slug]/ad
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
         <div className="space-y-4">
           <Card>
             <CardHeader

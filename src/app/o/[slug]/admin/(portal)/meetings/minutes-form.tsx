@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { UserCheck } from "lucide-react";
 import { FilesDrop } from "@/components/client-bits";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { Avatar, Card, Field, LinkButton, Select, Textarea } from "@/components/ui";
@@ -31,7 +32,7 @@ export function MinutesForm({
     });
   return (
     <ActionForm action={action}>
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
         <div className="space-y-4">
           <Card className="space-y-4 p-5">
             <h2 className="text-base font-bold">Agendas & Resolutions</h2>
@@ -106,6 +107,15 @@ export function MinutesForm({
                 </label>
               ))}
             </div>
+            {invitees.length > 0 && (
+              // Same form as the minutes: saves everything on the page, then shows the attendance count.
+              <div className="mt-4 flex justify-end border-t border-line pt-4">
+                <SubmitButton name="saved" value="attendance" pendingText="Saving…">
+                  <UserCheck className="h-4 w-4" /> Save Attendance
+                </SubmitButton>
+              </div>
+            )}
+            {invitees.length === 0 && <p className="text-sm text-muted">No members were invited to this meeting.</p>}
           </Card>
         </div>
       </div>

@@ -38,7 +38,7 @@ export function TxnForm({
         const fe = state?.fieldErrors ?? {};
         return (
           <Card className="space-y-4 p-5">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <Field label={inc ? "Receipt Number" : "Voucher Number"} required error={fe.refNo}>
                 <Input name="refNo" required defaultValue={values.refNo} />
               </Field>
@@ -71,7 +71,7 @@ export function TxnForm({
                 </Select>
               </Field>
             </div>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Field label={inc ? "Description" : "Description / Purpose"} required={!inc} error={fe.description}>
                 <Textarea name="description" defaultValue={values.description} placeholder="Enter details" />
               </Field>

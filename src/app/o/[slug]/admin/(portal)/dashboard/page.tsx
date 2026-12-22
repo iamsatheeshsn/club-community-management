@@ -125,14 +125,14 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {show.members && <StatCard icon={Users} tone="violet" label="Total Members" value={total.toLocaleString("en-IN")} trend={pct(newThisMonth, newLastMonth)} spark={memberSpark} />}
         {show.events && <StatCard icon={CalendarDays} tone="green" label="Upcoming Events" value={upcoming} trend={eventSpark[6] - eventSpark[5]} trendLabel={String(Math.abs(eventSpark[6] - eventSpark[5]))} spark={eventSpark} />}
         {show.finance && <StatCard icon={Wallet} tone="amber" label="Total Balance" value={inr(ledger.totals.balance)} trend={pct(balanceSpark[6], balanceSpark[5])} spark={balanceSpark} />}
         {show.dues && <StatCard icon={ReceiptText} tone="sky" label="Not Paid" value={pendingNow} spark={months.map((_, i) => Math.max(0, pendingNow - (6 - i)))} />}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         {show.members && <Card>
           <CardHeader title="Membership Overview" action={<span className="rounded-lg border border-line px-3 py-1 text-xs font-semibold text-muted">All time</span>} />
           <div className="flex flex-wrap items-center justify-center gap-5 p-4 pt-2">

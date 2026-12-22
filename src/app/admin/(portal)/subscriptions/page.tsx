@@ -1,4 +1,4 @@
-import { Building2, CheckCircle2, Clock, History, Pencil, Undo2, XCircle } from "lucide-react";
+import { Ban, Building2, CheckCircle2, Clock, History, Pencil, XCircle } from "lucide-react";
 import { BrandMark } from "@/components/admin-shell";
 import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
 import { Modal } from "@/components/client-bits";
@@ -51,7 +51,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
           </LinkButton>
         }
       />
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat icon={Building2} tone="blue" label="Billable Organizations" value={rows.length} sub={fmtMonth(month)} />
         <MiniStat icon={CheckCircle2} tone="green" label="Paid" value={rows.filter((r) => r.status === "PAID").length} />
         <MiniStat icon={Clock} tone="amber" label="Pending" value={rows.filter((r) => r.status === "PENDING").length} />
@@ -150,9 +150,9 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
                           </ActionForm>
                         </Modal>
                         {r.payment && (
-                          <InlineAction action={undoSubscriptionPayment} hidden={{ id: r.payment.id }} confirm="Remove this payment record? The month will show as unpaid.">
-                            <button className="rounded-lg bg-rose-50 p-2 text-rose-600 hover:bg-rose-100" title="Undo payment">
-                              <Undo2 className="h-4 w-4" />
+                          <InlineAction action={undoSubscriptionPayment} hidden={{ id: r.payment.id }} confirm="Deactivate this payment record? It leaves the totals and the month shows as unpaid. Record the month again to restore it.">
+                            <button className="rounded-lg bg-rose-50 p-2 text-rose-600 hover:bg-rose-100" title="Deactivate payment">
+                              <Ban className="h-4 w-4" />
                             </button>
                           </InlineAction>
                         )}

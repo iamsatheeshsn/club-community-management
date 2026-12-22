@@ -7,6 +7,7 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import { Modal } from "@/components/client-bits";
 import { Avatar, Card, CardHeader, DL, Field, Input, LinkButton, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { billingMonths, orgStatus, subscriptionMonthStatus } from "@/lib/domain";
 import { fmtDate, fmtMonth, inr, todayUTC } from "@/lib/format";
 import { normalizePermissions, permissionSummary } from "@/lib/permissions";
@@ -18,7 +19,7 @@ export default async function OrgDetailPage({ params, searchParams }: PageProps<
   const q = await searchParams;
   const org = await db.organization.findUnique({
     where: { id: Number(id) || 0 },
-    include: { users: { orderBy: { id: "asc" } }, subscriptionPayments: true, _count: { select: { members: true, events: true, notices: true } } },
+    include: { users: { where: ACTIVE, orderBy: { id: "asc" } }, subscriptionPayments: { where: ACTIVE }, _count: { select: { members: true, events: { where: ACTIVE }, notices: { where: ACTIVE } } } },
   });
   if (!org) notFound();
   const today = todayUTC();
@@ -41,7 +42,7 @@ export default async function OrgDetailPage({ params, searchParams }: PageProps<
           </LinkButton>
         }
       />
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="p-5 xl:col-span-2">
           <div className="mb-4 flex items-center gap-4">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">

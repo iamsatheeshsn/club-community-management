@@ -10,7 +10,7 @@ import { errMsg, fieldErrors, formObject, zDate, zOpt, zReq, type ActionResult }
 import { fmtDate, parseDateInput } from "@/lib/format";
 import { logActivity } from "@/lib/org";
 import { queuePush } from "@/lib/push";
-import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
+import { isFile, saveUpload } from "@/lib/storage";
 
 const time = z
   .string()
@@ -145,7 +145,7 @@ export async function saveMinutes(slug: string, id: number, _: ActionResult, fd:
     return { error: errMsg(e) };
   }
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
-  await flash("Minutes saved.");
+  await flash(fd.get("saved") === "attendance" ? `Attendance saved: ${new Set(fd.getAll("attended")).size} of ${m.invitees.length} present.` : "Minutes saved.");
   redirect(`/o/${slug}/admin/meetings/${id}`);
 }
 
@@ -164,12 +164,11 @@ export async function setMeetingStatus(slug: string, fd: FormData) {
 
 export async function deleteMeeting(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "meetings:delete");
-  const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { attachments: true } });
+  const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!m) return;
-  await db.meeting.delete({ where: { id: m.id } });
-  for (const a of m.attachments) await deleteUpload(a.fileId);
+  await db.meeting.update({ where: { id: m.id }, data: { deactivatedAt: new Date() } }); // agendas, attendance and files stay
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
-  await flash("Meeting deleted.");
+  await flash("Meeting deactivated. You can reactivate it from “Show deactivated”.");
   redirect(`/o/${slug}/admin/meetings`);
 }
 
@@ -177,8 +176,7 @@ export async function removeMeetingAttachment(slug: string, fd: FormData) {
   const { org } = await requireOrgAdmin(slug, "meetings:edit");
   const a = await db.meetingAttachment.findFirst({ where: { id: Number(fd.get("id")), meeting: { orgId: org.id } } });
   if (!a) return;
-  await db.meetingAttachment.delete({ where: { id: a.id } });
-  await deleteUpload(a.fileId);
+  await db.meetingAttachment.update({ where: { id: a.id }, data: { deactivatedAt: new Date() } });
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
-  await flash("Attachment removed.");
+  await flash("Attachment deactivated. You can reactivate it from “Show deactivated”.");
 }

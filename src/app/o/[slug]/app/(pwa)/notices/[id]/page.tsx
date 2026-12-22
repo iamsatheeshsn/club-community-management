@@ -4,6 +4,7 @@ import { MobileTitle } from "@/components/mobile-shell";
 import { StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { ACTIVE } from "@/lib/deactivate";
 import { fmtDate } from "@/lib/format";
 import { noticeWhere } from "@/lib/member-data";
 import { cleanHtml } from "@/lib/sanitize";
@@ -14,7 +15,7 @@ export const metadata = { title: "Notice" };
 export default async function MemberNotice({ params }: PageProps<"/o/[slug]/app/notices/[id]">) {
   const { slug, id } = await params;
   const { org, member } = await requireMember(slug);
-  const n = await db.notice.findFirst({ where: { ...(await noticeWhere(org.id, member)), id: Number(id) || 0 }, include: { attachments: true } });
+  const n = await db.notice.findFirst({ where: { ...(await noticeWhere(org.id, member)), id: Number(id) || 0 }, include: { attachments: { where: ACTIVE } } });
   if (!n) notFound();
   const files = await db.fileAsset.findMany({ where: { id: { in: n.attachments.map((a) => a.fileId) } } });
   return (

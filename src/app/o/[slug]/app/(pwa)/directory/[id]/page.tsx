@@ -14,7 +14,7 @@ export default async function DirectoryMember({ params }: PageProps<"/o/[slug]/a
   const { org, member: me } = await requireMember(slug);
   const m = await db.member.findFirst({
     where: { id: Number(id) || 0, orgId: org.id, status: "ACTIVE" },
-    include: { category: true, committeeRoles: { include: { committee: true } } },
+    include: { category: true, committeeRoles: { where: { committee: { deactivatedAt: null } }, include: { committee: true } } },
   });
   if (!m) notFound();
   const self = m.id === me.id;

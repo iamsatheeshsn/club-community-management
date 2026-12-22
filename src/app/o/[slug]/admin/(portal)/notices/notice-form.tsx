@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Send, Trash2 } from "lucide-react";
+import { Ban, FileText, Send } from "lucide-react";
 import { ActionForm, SubmitButton, ConfirmForm } from "@/components/form";
 import { FilesDrop } from "@/components/client-bits";
 import { RichText } from "@/components/rich-text";
@@ -40,7 +40,7 @@ export function NoticeForm({
           const fe = state?.fieldErrors ?? {};
           return (
             <Card className="space-y-4 p-5">
-              <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
                 <Field label="Title" required error={fe.title}>
                   <Input name="title" required defaultValue={values.title} placeholder="Enter notice title" />
                 </Field>
@@ -52,7 +52,7 @@ export function NoticeForm({
                   </Select>
                 </Field>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Field label="Notice Date" required error={fe.noticeDate}>
                   <Input name="noticeDate" type="date" required defaultValue={values.noticeDate} />
                 </Field>
@@ -69,7 +69,7 @@ export function NoticeForm({
               <Field label="Notice Details" required error={fe.bodyHtml}>
                 <RichText name="bodyHtml" defaultValue={values.bodyHtml} placeholder="Enter notice details…" />
               </Field>
-              <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
                 <Field label="Attachments (Optional)">
                   <FilesDrop name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" hint="PDF, DOC, DOCX, XLS, XLSX, JPG, PNG · Max 10 MB per file" optimize="notices" />
                 </Field>
@@ -108,10 +108,10 @@ export function NoticeForm({
                   <FileText className="h-4 w-4" /> {a.name}
                 </a>
                 {removeAttachment && (
-                  <ConfirmForm action={removeAttachment} message={`Remove the attachment “${a.name}”? This cannot be undone.`}>
+                  <ConfirmForm action={removeAttachment} message={`Deactivate the attachment “${a.name}”? Members will no longer see it. It is kept and you can reactivate it later.`}>
                     <input type="hidden" name="id" value={a.id} />
-                    <button className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50" title="Remove">
-                      <Trash2 className="h-4 w-4" />
+                    <button className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50" title="Deactivate">
+                      <Ban className="h-4 w-4" />
                     </button>
                   </ConfirmForm>
                 )}

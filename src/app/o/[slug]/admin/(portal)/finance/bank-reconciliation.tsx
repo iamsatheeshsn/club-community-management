@@ -1,9 +1,11 @@
-import { Download, FileSpreadsheet, Landmark, Trash2, Upload } from "lucide-react";
+import { Ban, Download, FileSpreadsheet, Landmark, Upload } from "lucide-react";
 import { FilesDrop, Modal } from "@/components/client-bits";
+import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
-import { Pagination, paginate, type SP } from "@/components/list-tools";
+import { Pagination, paginate, sp, type SP } from "@/components/list-tools";
 import { Card, CardHeader, EmptyState, Field, IconTile, Input, Pill, Table, Td, Textarea, Th } from "@/components/ui";
 import { db } from "@/lib/db";
+import { ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { cn, fmtDate, inr, todayUTC, toNum } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { deleteBankReconciliation, uploadBankReconciliation } from "@/server/bank";
@@ -12,8 +14,16 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Finance › Bank Reconciliation: upload statements; the latest upload sets "Total in Bank" on the Finance page. */
 export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDelete }: { slug: string; orgId: number; q: SP; canAdd: boolean; canDelete: boolean }) {
-  const rows = await db.bankReconciliation.findMany({ where: { orgId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
-  const latest = rows[0];
+  const off = showingDeactivated(q);
+  const order = [{ createdAt: "desc" as const }, { id: "desc" as const }];
+  // "Total in Bank" always comes from the latest active statement, also while the list shows deactivated ones
+  const [latest, rows, offCount] = await Promise.all([
+    db.bankReconciliation.findFirst({ where: { orgId }, orderBy: order }),
+    db.bankReconciliation.findMany({ where: { orgId, ...(off ? ONLY_DEACTIVATED : {}) }, orderBy: order }),
+    db.bankReconciliation.count({ where: { orgId, ...ONLY_DEACTIVATED } }),
+  ]);
+  const base = `/o/${slug}/admin/finance`;
+  const keep = { fy: sp(q, "fy"), from: sp(q, "from"), to: sp(q, "to") };
   const pg = paginate(rows, q, 8, "bpage");
   const files = await db.fileAsset.findMany({ where: { id: { in: pg.items.map((r) => r.fileId) } }, select: { id: true, originalName: true } });
   const fileName = new Map(files.map((f) => [f.id, f.originalName]));
@@ -27,7 +37,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDel
         </>
       }>
       <ActionForm action={uploadBankReconciliation.bind(null, slug)} className="space-y-4" closeOnSuccess resetOnSuccess>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Statement Date" required hint="The date the bank balance is reconciled to.">
             <Input type="date" name="statementDate" required max={isoDay(todayUTC())} defaultValue={isoDay(todayUTC())} />
           </Field>
@@ -55,7 +65,18 @@ export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDel
 
   return (
     <Card id="bank-reconciliation" className="scroll-mt-4">
-      <CardHeader title="Bank Reconciliation" action={canAdd ? <div className="no-print">{uploadForm}</div> : undefined} />
+      <CardHeader
+        title="Bank Reconciliation"
+        action={
+          canAdd || canDelete ? (
+            <div className="no-print flex flex-wrap items-center gap-2">
+              {canDelete && <DeactivatedToggle base={base} showing={off} count={offCount} keep={keep} />}
+              {canAdd && !off && uploadForm}
+            </div>
+          ) : undefined
+        }
+      />
+      {off && <DeactivatedBanner what="statements" base={base} keep={keep} />}
       <div className="p-4">
         {/* current figure */}
         <div className={cn("mb-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 ring-1 ring-inset", latest ? "bg-gradient-to-r from-sky-50 to-white ring-sky-100" : "bg-slate-50 ring-line")}>
@@ -78,7 +99,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDel
         </div>
 
         {rows.length === 0 ? (
-          <EmptyState icon={FileSpreadsheet} title="No bank reconciliation statements" text="Each upload is kept here; the most recent one sets Total in Bank." />
+          <EmptyState icon={FileSpreadsheet} title={off ? "No deactivated statements" : "No bank reconciliation statements"} text={off ? undefined : "Each upload is kept here; the most recent one sets Total in Bank."} />
         ) : (
           <Table>
             <thead>
@@ -101,6 +122,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDel
                       <span className="flex items-center gap-2">
                         {fmtDate(r.statementDate)}
                         {current && <Pill tone="green">Current</Pill>}
+                        {off && <DeactivatedTag at={r.deactivatedAt} />}
                       </span>
                     </Td>
                     <Td>{r.bankName || <span className="text-muted">—</span>}</Td>
@@ -118,14 +140,22 @@ export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDel
                     <Td className="max-w-[240px] text-xs text-muted">{r.notes || "—"}</Td>
                     {canDelete && (
                       <Td className="no-print text-right">
-                        <InlineAction
-                          action={deleteBankReconciliation.bind(null, slug)}
-                          hidden={{ id: r.id }}
-                          confirm={current ? `Delete the current statement of ${fmtDate(r.statementDate)}? Total in Bank will fall back to the previous upload.` : `Delete the statement of ${fmtDate(r.statementDate)}?`}
-                          btn="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"
-                          title="Delete statement">
-                          <Trash2 className="h-4 w-4" />
-                        </InlineAction>
+                        {off ? (
+                          <ReactivateButton slug={slug} kind="bank" id={r.id} compact />
+                        ) : (
+                          <InlineAction
+                            action={deleteBankReconciliation.bind(null, slug)}
+                            hidden={{ id: r.id }}
+                            confirm={
+                              current
+                                ? `Deactivate the current statement of ${fmtDate(r.statementDate)}? Total in Bank will fall back to the previous upload. The statement is kept, with its file, and you can reactivate it later.`
+                                : `Deactivate the statement of ${fmtDate(r.statementDate)}? It is kept, with its file, and you can reactivate it later.`
+                            }
+                            btn="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"
+                            title="Deactivate statement">
+                            <Ban className="h-4 w-4" />
+                          </InlineAction>
+                        )}
                       </Td>
                     )}
                   </tr>
@@ -135,7 +165,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDel
           </Table>
         )}
       </div>
-      {pg.total > pg.size && <Pagination base={`/o/${slug}/admin/finance`} params={q} total={pg.total} page={pg.page} size={pg.size} param="bpage" noun="statements" />}
+      {pg.total > pg.size && <Pagination base={base} params={q} total={pg.total} page={pg.page} size={pg.size} param="bpage" noun="statements" />}
     </Card>
   );
 }

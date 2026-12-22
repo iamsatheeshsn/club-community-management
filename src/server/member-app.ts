@@ -7,6 +7,7 @@ import type { ActionResult } from "@/lib/action";
 import { eventPhase } from "@/lib/domain";
 import { todayUTC } from "@/lib/format";
 import { logActivity } from "@/lib/org";
+import { registerAgain } from "@/lib/registrations";
 import { deleteUpload, isFile, saveUpload, UploadError } from "@/lib/storage";
 
 export async function respondMeeting(slug: string, meetingId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -38,7 +39,7 @@ export async function registerForEvent(slug: string, eventId: number): Promise<A
   if (eventPhase(e, todayUTC()) !== "OPEN") return { error: "Registration is not open for this event." };
   const exists = await db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId, memberId: member.id } } });
   if (exists) return { ok: true, message: "You are already registered." };
-  await db.eventRegistration.create({ data: { orgId: org.id, eventId, memberId: member.id, paymentStatus: Number(e.amount) === 0 ? "PAID" : "UNPAID" } });
+  await registerAgain(org.id, eventId, member.id, Number(e.amount) === 0); // reuses a deactivated registration, if any
   await logActivity(org.id, "event", `${member.name} registered for ${e.name}`);
   revalidatePath(`/o/${slug}/app`, "layout");
   revalidatePath(`/o/${slug}/admin/events`, "layout");
