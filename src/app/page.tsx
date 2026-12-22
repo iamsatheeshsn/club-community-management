@@ -32,10 +32,14 @@ const FEATURES = [
   { icon: Smartphone, title: "Member app", text: "An installable app with a QR member card, events, notices and payments.", cls: "from-slate-600 to-slate-800" },
 ];
 
+// The demo links lead to the seeded "demo" club: shown on the demo deployment (DEMO_MODE) and in local development,
+// hidden on a live install, which has no demo club.
+const SHOW_DEMO = process.env.DEMO_MODE === "1" || process.env.NODE_ENV !== "production";
+
 const AREAS = [
   { icon: ShieldCheck, title: "Platform admin", text: "Onboard organizations, manage subscriptions and revenue.", href: "/admin/login", cta: "SaaS Admin" },
-  { icon: Building2, title: "Organization admin", text: "Treasurer, secretary and viewer roles with the right access.", href: "/o/demo/admin/login", cta: "Admin demo" },
-  { icon: BadgeCheck, title: "Member app", text: "Mobile-first PWA that members sign in to with their PIN.", href: "/o/demo/app/login", cta: "Member demo" },
+  { icon: Building2, title: "Organization admin", text: "Treasurer, secretary and viewer roles with the right access.", href: SHOW_DEMO ? "/o/demo/admin/login" : null, cta: "Admin demo" },
+  { icon: BadgeCheck, title: "Member app", text: "Mobile-first PWA that members sign in to with their PIN.", href: SHOW_DEMO ? "/o/demo/app/login" : null, cta: "Member demo" },
 ];
 
 export default function Home() {
@@ -80,6 +84,7 @@ export default function Home() {
               <p className="mt-5 max-w-lg text-lg text-blue-100/90">
                 One place for clubs, associations and community groups to manage members, notices, finances, meetings, committees and events.
               </p>
+              {SHOW_DEMO && (
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/o/demo/admin/login" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-navy-900 shadow-xl shadow-navy-950/30 transition hover:-translate-y-0.5">
                   Try the admin demo <ArrowRight className="h-4 w-4" />
@@ -88,6 +93,7 @@ export default function Home() {
                   <Smartphone className="h-4 w-4" /> Member app
                 </Link>
               </div>
+              )}
             </div>
 
             <form action={goToOrg} className="relative animate-rise rounded-[28px] bg-white/95 p-7 text-ink shadow-2xl shadow-navy-950/40 ring-1 ring-white/60 backdrop-blur">
@@ -96,7 +102,7 @@ export default function Home() {
               <p className="mb-5 mt-1 text-sm text-muted">Enter your organization&apos;s short name (URL slug).</p>
               <div className="flex items-center rounded-xl border border-line bg-slate-50 text-sm shadow-inner transition focus-within:border-brand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-100">
                 <span className="pl-4 font-semibold text-muted">/o/</span>
-                <input name="slug" required placeholder="demo" className="h-12 w-full bg-transparent px-1 focus:outline-none" />
+                <input name="slug" required placeholder={SHOW_DEMO ? "demo" : "your-club"} className="h-12 w-full bg-transparent px-1 focus:outline-none" />
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <button name="area" value="admin" className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-navy-800 to-navy-950 py-3 text-sm font-semibold text-white shadow-lg shadow-navy-900/30 transition hover:-translate-y-px">
@@ -106,9 +112,11 @@ export default function Home() {
                   <Smartphone className="h-4 w-4" /> Member App
                 </button>
               </div>
-              <p className="mt-5 flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-800">
-                Demo organization: <b>demo</b> <ArrowRight className="h-3 w-3" />
-              </p>
+              {SHOW_DEMO && (
+                <p className="mt-5 flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-800">
+                  Demo organization: <b>demo</b> <ArrowRight className="h-3 w-3" />
+                </p>
+              )}
             </form>
           </div>
         </div>
@@ -142,16 +150,30 @@ export default function Home() {
           <span className="glow-orb -right-16 -top-16 h-72 w-72 bg-violet-500/30" />
           <h2 className="relative text-2xl font-extrabold tracking-tight sm:text-3xl">Three apps, one platform</h2>
           <div className="relative mt-8 grid gap-4 md:grid-cols-3">
-            {AREAS.map((a) => (
-              <Link key={a.title} href={a.href} className="group rounded-2xl bg-white/[0.07] p-5 ring-1 ring-inset ring-white/15 backdrop-blur transition hover:bg-white/[0.12]">
-                <a.icon className="h-6 w-6 text-sky-300" />
-                <p className="mt-3 font-bold">{a.title}</p>
-                <p className="mt-1 text-sm text-blue-100/80">{a.text}</p>
-                <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-sky-200 group-hover:gap-2">
-                  {a.cta} <ArrowRight className="h-4 w-4 transition-all" />
-                </span>
-              </Link>
-            ))}
+            {AREAS.map((a) => {
+              const body = (
+                <>
+                  <a.icon className="h-6 w-6 text-sky-300" />
+                  <p className="mt-3 font-bold">{a.title}</p>
+                  <p className="mt-1 text-sm text-blue-100/80">{a.text}</p>
+                  {a.href && (
+                    <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-sky-200 group-hover:gap-2">
+                      {a.cta} <ArrowRight className="h-4 w-4 transition-all" />
+                    </span>
+                  )}
+                </>
+              );
+              const cls = "group rounded-2xl bg-white/[0.07] p-5 ring-1 ring-inset ring-white/15 backdrop-blur";
+              return a.href ? (
+                <Link key={a.title} href={a.href} className={`${cls} transition hover:bg-white/[0.12]`}>
+                  {body}
+                </Link>
+              ) : (
+                <div key={a.title} className={cls}>
+                  {body}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
