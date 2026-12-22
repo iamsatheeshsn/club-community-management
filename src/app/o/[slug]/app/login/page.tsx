@@ -33,14 +33,14 @@ export default async function MemberLoginPage({ params, searchParams }: PageProp
         <div className="relative z-10 -mt-8 flex-1 px-6">
           <div className="animate-rise rounded-3xl bg-white p-6 shadow-[0_18px_50px_-12px_rgba(15,27,61,0.25)] ring-1 ring-line/60">
             <h2 className="text-xl font-extrabold tracking-tight text-navy-900">Welcome back!</h2>
-            <p className="mb-5 mt-1 text-sm text-muted">Login with your registered mobile number and PIN.</p>
+            <p className="mb-5 mt-1 text-sm text-muted">Login with your registered mobile number and password.</p>
             {q.blocked && (
               <div className="mb-4">
                 <Notice tone="red">This organization&apos;s subscription is inactive. Please contact your organization admin.</Notice>
               </div>
             )}
             <MemberLoginForm action={memberLogin.bind(null, slug)} />
-            <p className="mt-5 text-center text-xs text-muted">Forgot your PIN? Ask your organization admin to reset it.</p>
+            <p className="mt-5 text-center text-xs text-muted">Forgot your password? Ask your organization admin to reset it.</p>
           </div>
         </div>
         <p className="py-6 text-center text-xs text-muted">Powered by CommunityOS</p>

@@ -69,13 +69,13 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
         actions={
           can("members:edit") && (
             <>
-              <Modal title={`Reset PIN – ${m.name}`} variant="outline" trigger={<><KeyRound className="h-4 w-4" /> Reset PIN</>}>
+              <Modal title={`Reset Password – ${m.name}`} variant="outline" trigger={<><KeyRound className="h-4 w-4" /> Reset Password</>}>
                 <ActionForm action={resetMemberPin.bind(null, slug)} className="space-y-4">
                   <input type="hidden" name="id" value={m.id} />
-                  <Field label="Temporary PIN" required hint="4–6 digits. The member must change it at next login.">
-                    <Input name="pin" inputMode="numeric" pattern="\d{4,6}" required />
+                  <Field label="Temporary Password" required hint="At least 6 characters. The member must change it at next login.">
+                    <Input name="password" autoComplete="off" minLength={6} maxLength={64} required />
                   </Field>
-                  <SubmitButton className="w-full">Reset PIN</SubmitButton>
+                  <SubmitButton className="w-full">Reset Password</SubmitButton>
                 </ActionForm>
               </Modal>
               <LinkButton href={`${base}/${m.id}/edit`}>
@@ -108,7 +108,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
                 ["Email", m.email],
                 ["Address", [m.address, m.locality].filter(Boolean).join(", ")],
                 ["Member since", fmtDate(m.joinedAt)],
-                ["App PIN", m.mustChangePin ? "Temporary (must change)" : "Set by member"],
+                ["App Password", !m.pinHash ? "Not set yet" : m.mustChangePin ? "Temporary (must change)" : "Set by member"],
               ]}
             />
           </div>

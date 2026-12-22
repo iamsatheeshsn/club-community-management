@@ -49,7 +49,7 @@ async function createThread(slug: string, orgId: number, author: Author, fd: For
   const images = await saveImages(fd.getAll("images"), orgId, author.authorName);
   if ("error" in images) return { error: images.error, fieldErrors: { images: images.error } };
   const t = await db.forumThread.create({ data: { orgId, title, body, ...author, images: { create: images.map((fileId, i) => ({ fileId, sortOrder: i })) } } });
-  await logActivity(orgId, "forum", `${author.authorName} started a discussion: ${title}`);
+  await logActivity(orgId, "forum", `Discussion started: ${title}`, author.authorName, author.memberId ? "member" : "admin");
   revalidate(slug);
   await flash("Discussion posted.");
   redirect(`${after}/${t.id}`);
@@ -110,11 +110,14 @@ export async function adminReply(slug: string, threadId: number, _: ActionResult
 
 export async function moderateForum(slug: string, fd: FormData) {
   const op = String(fd.get("op"));
-  const { org } = await requireOrgAdmin(slug, op.startsWith("delete") ? "forums:delete" : "forums:edit");
+  const { org, user } = await requireOrgAdmin(slug, op.startsWith("delete") ? "forums:delete" : "forums:edit");
   const id = Number(fd.get("id"));
   if (op === "delete-reply") {
-    const r = await db.forumReply.findFirst({ where: { id, thread: { orgId: org.id } } });
-    if (r) await removeReply(r.id);
+    const r = await db.forumReply.findFirst({ where: { id, thread: { orgId: org.id } }, include: { thread: { select: { title: true } } } });
+    if (r) {
+      await removeReply(r.id);
+      await logActivity(org.id, "forum", `Reply by ${r.authorName} deactivated in: ${r.thread.title}`, user.name);
+    }
     await flash("Reply deactivated. It can be reactivated from the discussion’s “Show deactivated” replies.");
     revalidate(slug);
     return;
@@ -123,6 +126,7 @@ export async function moderateForum(slug: string, fd: FormData) {
   if (!t) return;
   if (op === "delete") {
     await removeThread(t.id);
+    await logActivity(org.id, "forum", `Discussion deactivated: ${t.title}`, user.name);
     await flash("Discussion deactivated. You can reactivate it from “Show deactivated”.");
     revalidate(slug);
     redirect(`/o/${slug}/admin/forums`);
@@ -130,6 +134,7 @@ export async function moderateForum(slug: string, fd: FormData) {
   const data = op === "pin" ? { pinned: true } : op === "unpin" ? { pinned: false } : op === "lock" ? { locked: true } : op === "unlock" ? { locked: false } : null;
   if (!data) return;
   await db.forumThread.update({ where: { id: t.id }, data });
+  await logActivity(org.id, "forum", `Discussion ${{ pin: "pinned", unpin: "unpinned", lock: "locked", unlock: "unlocked" }[op as "pin"]}: ${t.title}`, user.name);
   await flash({ pin: "Pinned to the top.", unpin: "Unpinned.", lock: "Locked. Members can no longer reply.", unlock: "Unlocked. Members can reply again." }[op as "pin"]);
   revalidate(slug);
 }
@@ -170,6 +175,7 @@ export async function memberDeletePost(slug: string, fd: FormData) {
   const t = await db.forumThread.findFirst({ where: { id, memberId: member.id, orgId: org.id } });
   if (!t) return;
   await removeThread(t.id);
+  await logActivity(org.id, "forum", `Discussion deactivated: ${t.title}`, member.name, "member");
   await flash("Your discussion was deactivated. A club admin can reactivate it.");
   revalidate(slug);
   redirect(`/o/${slug}/app/forums`);

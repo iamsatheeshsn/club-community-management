@@ -52,6 +52,7 @@ export const MODULES = [
       { key: "masterdata", label: "Master Data", hint: "Member, finance categories and committee designations", actions: ALL },
       { key: "settings", label: "Organization Settings", hint: "Profile, payment details and opening balances", actions: ["view", "edit"] as Action[] },
       { key: "users", label: "Admin Users", hint: "Admin users and their permissions", actions: ALL },
+      { key: "activity", label: "Activity Log", hint: "Who did what and when, across every feature", actions: ["view"] as Action[] },
     ],
   },
 ] as const satisfies readonly { key: string; label: string; features: readonly { key: string; label: string; hint: string; actions: readonly Action[] }[] }[];

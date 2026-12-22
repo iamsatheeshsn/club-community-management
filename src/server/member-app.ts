@@ -40,7 +40,7 @@ export async function registerForEvent(slug: string, eventId: number): Promise<A
   const exists = await db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId, memberId: member.id } } });
   if (exists) return { ok: true, message: "You are already registered." };
   await registerAgain(org.id, eventId, member.id, Number(e.amount) === 0); // reuses a deactivated registration, if any
-  await logActivity(org.id, "event", `${member.name} registered for ${e.name}`);
+  await logActivity(org.id, "event", `${member.name} registered for ${e.name}`, member.name, "member");
   revalidatePath(`/o/${slug}/app`, "layout");
   revalidatePath(`/o/${slug}/admin/events`, "layout");
   return { ok: true, message: Number(e.amount) === 0 ? "You are registered!" : "Registered! Complete the payment below." };
@@ -68,7 +68,7 @@ export async function submitEventPayment(slug: string, eventId: number, _: Actio
   }
   await db.eventRegistration.update({ where: { id: reg.id }, data: { mode: "GPAY", referenceNo: ref, proofFileId } });
   if (reg.proofFileId && reg.proofFileId !== proofFileId) await deleteUpload(reg.proofFileId);
-  await logActivity(org.id, "payment", `${member.name} sent GPay reference ${ref} (payment screenshot to check)`);
+  await logActivity(org.id, "payment", `${member.name} sent GPay reference ${ref} (payment screenshot to check)`, member.name, "member");
   revalidatePath(`/o/${slug}/app`, "layout");
   revalidatePath(`/o/${slug}/admin`, "layout");
   return { ok: true, message: "Reference sent. It stays Not Paid until the treasurer checks it and marks it Paid." };

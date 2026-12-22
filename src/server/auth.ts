@@ -8,10 +8,11 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifyCaptcha } from "@/lib/auth/captcha";
 import { clearAttempts, tooManyAttempts } from "@/lib/auth/ratelimit";
-import { endSession, getMemberSession, getOrgSession, getSuperSession, startSession } from "@/lib/auth/session";
+import { endSession, getMemberSession, getOrgSession, getSuperSession, requireMember, startSession } from "@/lib/auth/session";
 import { orgAccessAllowed } from "@/lib/domain";
 import { todayUTC } from "@/lib/format";
-import { formObject, type ActionResult } from "@/lib/action";
+import { zMemberPassword } from "@/lib/member-fields";
+import { fieldErrors, formObject, type ActionResult } from "@/lib/action";
 
 async function ip() {
   const h = await headers();
@@ -58,8 +59,8 @@ export async function memberLogin(slug: string, _: ActionResult, fd: FormData): 
   const org = await db.organization.findUnique({ where: { slug } });
   if (!org) return { error: "Organization not found." };
   const member = await db.member.findUnique({ where: { orgId_mobile: { orgId: org.id, mobile } } });
-  if (!member || !member.pinHash || member.status === "INACTIVE" || !(await bcrypt.compare(f.pin ?? "", member.pinHash)))
-    return { error: "Invalid mobile number or PIN." };
+  if (!member || !member.pinHash || member.status === "INACTIVE" || !(await bcrypt.compare(f.password ?? "", member.pinHash)))
+    return { error: "Invalid mobile number or password." };
   if (!orgAccessAllowed(org, todayUTC())) return { error: BLOCKED_MSG };
   clearAttempts(key);
   await startSession("member", { uid: member.id, orgId: org.id, slug, name: member.name });
@@ -131,22 +132,25 @@ export async function changeOrgPasswordPublic(slug: string, _: ActionResult, fd:
   return { ok: true, message: "Password changed. You can now sign in with the new password." };
 }
 
-const pinSchema = z
-  .object({
-    pin: z.string().regex(/^\d{4,6}$/, "PIN must be 4–6 digits"),
-    confirm: z.string(),
-  })
-  .refine((v) => v.pin === v.confirm, { message: "PINs do not match", path: ["confirm"] });
+const memberPwSchema = z
+  .object({ current: z.string().optional(), password: zMemberPassword, confirm: z.string().optional() })
+  .refine((v) => v.password === v.confirm, { message: "Passwords do not match", path: ["confirm"] });
 
-export async function changeMemberPin(_: ActionResult, fd: FormData): Promise<ActionResult> {
+/** Member app: replaces the first password from the admin, or changes the member's own (then the current one is needed). */
+export async function changeMemberPassword(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const s = await getMemberSession();
   if (!s) redirect("/");
-  const p = pinSchema.safeParse(formObject(fd));
-  if (!p.success) return { error: p.error.issues[0].message };
-  await db.member.update({
-    where: { id: s.uid, orgId: s.orgId },
-    data: { pinHash: await bcrypt.hash(p.data.pin, 10), mustChangePin: false },
-  });
-  await flash("Your PIN has been updated.");
+  const { member } = await requireMember(s.slug);
+  const p = memberPwSchema.safeParse(formObject(fd));
+  if (!p.success) return { ...fieldErrors(p.error), error: p.error.issues[0].message };
+  if (!member.mustChangePin) {
+    const key = `mempw:${member.id}`;
+    if (tooManyAttempts(key)) return { error: "Too many attempts. Please wait a few minutes." };
+    if (!member.pinHash || !(await bcrypt.compare(p.data.current ?? "", member.pinHash))) return { error: "Current password is incorrect.", fieldErrors: { current: "Incorrect password" } };
+    clearAttempts(key);
+  }
+  if (member.pinHash && (await bcrypt.compare(p.data.password, member.pinHash))) return { error: "Choose a password different from the one you have now.", fieldErrors: { password: "Same as the current password" } };
+  await db.member.update({ where: { id: member.id, orgId: member.orgId }, data: { pinHash: await bcrypt.hash(p.data.password, 10), mustChangePin: false } });
+  await flash("Your password has been updated.");
   redirect(`/o/${s.slug}/app`);
 }

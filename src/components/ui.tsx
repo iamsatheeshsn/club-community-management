@@ -64,6 +64,7 @@ export function Textarea({ className, ...rest }: ComponentProps<"textarea">) {
 export function Field({
   label,
   required,
+  optional,
   error,
   hint,
   className,
@@ -71,6 +72,8 @@ export function Field({
 }: {
   label: string;
   required?: boolean;
+  /** Says "(optional)" after the label, for fields people may think they have to fill in. */
+  optional?: boolean;
   error?: string;
   hint?: string;
   className?: string;
@@ -81,6 +84,7 @@ export function Field({
       <span className="text-xs font-semibold text-ink">
         {label}
         {required && <span className="ml-0.5 text-rose-500">*</span>}
+        {optional && <span className="font-normal text-muted"> (optional)</span>}
       </span>
       {children}
       {hint && !error && <span className="block text-xs text-muted">{hint}</span>}

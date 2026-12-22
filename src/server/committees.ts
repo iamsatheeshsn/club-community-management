@@ -13,7 +13,7 @@ import { logActivity } from "@/lib/org";
 const schema = z.object({ name: zReq("Committee name", 120), description: zOpt(2000), fromDate: zDate("From date"), toDate: zDate("To date") });
 
 export async function saveCommittee(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org } = await requireOrgAdmin(slug, id ? "committees:edit" : "committees:create");
+  const { org, user } = await requireOrgAdmin(slug, id ? "committees:edit" : "committees:create");
   const p = schema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
   const from = parseDateInput(p.data.fromDate)!;
@@ -41,9 +41,9 @@ export async function saveCommittee(slug: string, id: number | null, _: ActionRe
       await db.committeeMember.deleteMany({ where: { committeeId: id } });
     } else {
       cid = (await db.committee.create({ data: { ...data, orgId: org.id } })).id;
-      await logActivity(org.id, "committee", `Committee created: ${data.name}`);
     }
     await db.committeeMember.createMany({ data: [...rows].map(([memberId, designation]) => ({ committeeId: cid!, memberId, designation })) });
+    await logActivity(org.id, "committee", `Committee ${id ? "updated" : "created"}: ${data.name}`, user.name);
   } catch (e) {
     return { error: errMsg(e) };
   }
@@ -53,10 +53,11 @@ export async function saveCommittee(slug: string, id: number | null, _: ActionRe
 }
 
 export async function deleteCommittee(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "committees:delete");
+  const { org, user } = await requireOrgAdmin(slug, "committees:delete");
   const c = await db.committee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!c) return;
   await db.committee.update({ where: { id: c.id }, data: { deactivatedAt: new Date() } });
+  await logActivity(org.id, "committee", `Committee deactivated: ${c.name}`, user.name);
   revalidatePath(`/o/${slug}/admin/committees`);
   await flash(`Committee “${c.name}” deactivated. You can reactivate it from “Show deactivated”.`);
 }

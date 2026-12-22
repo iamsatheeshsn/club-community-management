@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, ChevronRight, Clock, MapPin } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
+import { NewDot } from "@/components/new-content";
 import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
@@ -78,7 +79,10 @@ export default async function MemberMeetings({ params, searchParams }: PageProps
           <Link key={i.id} href={`${base}/${m.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-brand-600">{m.committee?.name ?? "General Body"}</div>
-              <div className="font-semibold text-navy-900">{m.title}</div>
+              <div className="font-semibold text-navy-900">
+                <NewDot show={!i.viewedAt && tab !== "past"} />
+                {m.title}
+              </div>
               <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
                 <span className="flex items-center gap-1">
                   <CalendarDays className="h-3.5 w-3.5" /> {fmtDate(m.date)}

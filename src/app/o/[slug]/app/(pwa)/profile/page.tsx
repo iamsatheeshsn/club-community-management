@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ConfirmForm } from "@/components/form";
 import QRCode from "qrcode";
-import { ChevronRight, KeyRound, LogOut } from "lucide-react";
+import { ChevronRight, CircleCheck, KeyRound, LogOut, UserPen } from "lucide-react";
 import { Avatar } from "@/components/ui";
 import { InstallAppButton } from "@/components/install-app";
 import { PushSettings } from "@/components/push-controls";
@@ -9,6 +9,7 @@ import { pushPublicKey } from "@/lib/push";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ageFrom, fmtDate } from "@/lib/format";
+import { profileProgress } from "@/lib/member-fields";
 import { fileUrl } from "@/lib/storage";
 import { memberLogout } from "@/server/auth";
 
@@ -23,6 +24,7 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
     QRCode.toDataURL(`${org.slug}:${m.membershipCode}`, { margin: 1, width: 200 }),
     pushPublicKey(),
   ]);
+  const progress = profileProgress(m);
   const sections: [string, [string, string | number | null | undefined][]][] = [
     [
       "Personal",
@@ -94,6 +96,31 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
           </ul>
         )}
       </div>
+      {/* self-service: the member completes and corrects their own details */}
+      <section className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
+        {progress.missing.length > 0 ? (
+          <>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-sm font-bold text-navy-900">Complete your profile</h2>
+              <span className="text-sm font-extrabold text-brand-700">{progress.percent}%</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Profile completed" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-violet-500" style={{ width: `${progress.percent}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              Still to add: {progress.missing.slice(0, 4).join(", ")}
+              {progress.missing.length > 4 && ` and ${progress.missing.length - 4} more`}
+            </p>
+          </>
+        ) : (
+          <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+            <CircleCheck className="h-5 w-5" /> Your profile is complete
+          </p>
+        )}
+        <Link href={`/o/${slug}/app/profile/edit`} className="mt-3 flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-bold text-white shadow-md shadow-brand-600/25 active:bg-brand-700">
+          <UserPen className="h-4.5 w-4.5" /> Edit Profile
+        </Link>
+      </section>
       {sections.map(([title, rows]) => {
         const shown = rows.filter(([, v]) => v !== null && v !== undefined && v !== "");
         if (!shown.length) return null;
@@ -111,16 +138,16 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
           </section>
         );
       })}
-      <p className="mt-3 text-xs text-muted">To update your details, contact your organization admin.</p>
+      <p className="mt-3 text-xs text-muted">Your membership ID, mobile number, category and membership status are managed by your club admin.</p>
       <div className="mt-4 space-y-2">
         <InstallAppButton variant="card" appName={org.name} />
-        <PushSettings slug={slug} publicKey={publicKey} />
+        <PushSettings slug={slug} publicKey={publicKey} clubOff={!org.pushEnabled} />
       </div>
       <div className="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
         <Link href={`/o/${slug}/app/pin`} className="flex items-center gap-3 p-4 text-sm font-semibold text-navy-900">
-          <KeyRound className="h-5 w-5 text-brand-600" /> <span className="flex-1">Change PIN</span> <ChevronRight className="h-4 w-4 text-muted" />
+          <KeyRound className="h-5 w-5 text-brand-600" /> <span className="flex-1">Change Password</span> <ChevronRight className="h-4 w-4 text-muted" />
         </Link>
-        <ConfirmForm action={memberLogout} title="Log out?" message="You will need your mobile number and PIN to sign in again." confirmLabel="Log out" tone="primary">
+        <ConfirmForm action={memberLogout} title="Log out?" message="You will need your mobile number and password to sign in again." confirmLabel="Log out" tone="primary">
           <button className="flex w-full items-center gap-3 p-4 text-sm font-semibold text-rose-600">
             <LogOut className="h-5 w-5" /> Logout
           </button>

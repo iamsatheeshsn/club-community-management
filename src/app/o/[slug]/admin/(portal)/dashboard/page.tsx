@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CalendarPlus, FileText, IndianRupee, Megaphone, ReceiptText, UserPlus, Users, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarPlus, Megaphone, ReceiptText, UserPlus, Users, Wallet } from "lucide-react";
+import { activityLook } from "@/components/activity";
 import { CommunityScene } from "@/components/auth-layout";
 import { Donut } from "@/components/charts";
 import { StatCard } from "@/components/stat-card";
@@ -14,15 +15,6 @@ import { fileUrl } from "@/lib/storage";
 import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Dashboard" };
-
-const ACT: Record<string, { icon: typeof Users; tone: Tone }> = {
-  member: { icon: Users, tone: "sky" },
-  event: { icon: CalendarDays, tone: "green" },
-  payment: { icon: IndianRupee, tone: "violet" },
-  notice: { icon: Megaphone, tone: "amber" },
-  meeting: { icon: FileText, tone: "blue" },
-  finance: { icon: Wallet, tone: "rose" },
-};
 
 function pct(now: number, before: number) {
   if (!before) return now ? 100 : 0;
@@ -164,17 +156,20 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           </div>
         </Card>}
         <Card>
-          <CardHeader title="Recent Activities" action={can("reports:view") && <Link href={`${base}/reports`} className="flex items-center gap-1 text-sm font-semibold text-brand-600">View All <ArrowRight className="h-4 w-4" /></Link>} />
+          <CardHeader title="Recent Activities" action={can("activity:view") && <Link href={`${base}/activity`} className="flex items-center gap-1 text-sm font-semibold text-brand-600">View All <ArrowRight className="h-4 w-4" /></Link>} />
           <ul className="space-y-4 p-4">
             {activities.length === 0 && <li className="text-sm text-muted">No activity yet.</li>}
             {activities.map((a) => {
-              const meta = ACT[a.kind] ?? ACT.member;
+              const meta = activityLook(a.kind);
               return (
                 <li key={a.id} className="relative flex items-start gap-3 before:absolute before:left-[17px] before:top-10 before:h-[calc(100%-12px)] before:w-px before:bg-line last:before:hidden">
                   <IconTile icon={meta.icon} tone={meta.tone} soft size="sm" />
                   <div>
                     <p className="text-sm text-ink">{a.message}</p>
-                    <p className="text-xs text-muted">{timeAgo(a.createdAt)}</p>
+                    <p className="text-xs text-muted">
+                      {a.actor ? `${a.actor} · ` : ""}
+                      {timeAgo(a.createdAt)}
+                    </p>
                   </div>
                 </li>
               );

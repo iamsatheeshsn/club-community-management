@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ModalCloseContext } from "./form";
-import { Check, Copy, FileText, ImagePlus, Loader2, Paperclip, Sparkles, UploadCloud, X } from "lucide-react";
+import { Camera, Check, Copy, FileText, ImagePlus, Loader2, Paperclip, Sparkles, UploadCloud, X } from "lucide-react";
 import { buttonClass, type BtnVariant } from "./ui";
 import { cn } from "@/lib/format";
 import { compressImage, formatBytes } from "@/lib/compress-image";
@@ -190,6 +190,37 @@ export function ImageDrop({
       )}
       <span className="text-sm text-ink">{preview ? "Click to change" : label}</span>
       {busy || picked.some((p) => p.from) ? <SavedNote busy={busy} picked={picked} /> : <span className="text-xs text-muted">{hint}</span>}
+      <input ref={ref} type="file" name={name} accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+    </div>
+  );
+}
+
+/** Round profile photo with a camera button, for the member app. Same compression as ImageDrop. */
+export function AvatarPicker({ name, current, initials }: { name: string; current?: string | null; initials: string }) {
+  const [preview, setPreview] = useState<string | null>(current ?? null);
+  const [picked, setPicked] = useState<Picked[]>([]);
+  const ref = useRef<HTMLInputElement>(null);
+  const { busy, optimize } = useImageOptimizer(ref, "members");
+  const pick = (f?: File) => {
+    if (!f) return;
+    setPreview(URL.createObjectURL(f));
+    setPicked([]);
+    void optimize([f]).then(setPicked);
+  };
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <button type="button" onClick={() => ref.current?.click()} className="relative rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-200" aria-label={preview ? "Change profile photo" : "Add profile photo"}>
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt="" className="h-24 w-24 rounded-full object-cover shadow-lg ring-4 ring-white" />
+        ) : (
+          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-2xl font-extrabold text-white shadow-lg ring-4 ring-white">{initials}</span>
+        )}
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-white shadow-md ring-2 ring-white">
+          <Camera className="h-4 w-4" />
+        </span>
+      </button>
+      {busy || picked.some((p) => p.from) ? <SavedNote busy={busy} picked={picked} /> : <span className="text-xs text-muted">{preview ? "Tap to change your photo" : "Tap to add your photo"}</span>}
       <input ref={ref} type="file" name={name} accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
     </div>
   );

@@ -29,8 +29,8 @@ async function copyLater(text: Promise<string>): Promise<boolean> {
 }
 
 /**
- * Members list › copy invite: creates a new temporary PIN for the member and copies a WhatsApp-ready message
- * (app link + mobile + PIN). Warns first when the member already set their own PIN, since it will be replaced.
+ * Members list › copy invite: creates a new temporary password for the member and copies a WhatsApp-ready message
+ * (app link + mobile + password). Warns first when the member already set their own password, since it will be replaced.
  */
 export function CopyInviteButton({ slug, memberId, name, hasOwnPin }: { slug: string; memberId: number; name: string; hasOwnPin: boolean }) {
   const [confirm, setConfirm] = useState(false);
@@ -61,14 +61,14 @@ export function CopyInviteButton({ slug, memberId, name, hasOwnPin }: { slug: st
         onClick={() => (hasOwnPin ? setConfirm(true) : run())}
         disabled={pending}
         className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50 disabled:opacity-50"
-        title="Copy app invite (link, mobile and a new temporary PIN)">
+        title="Copy app invite (link, mobile and a new temporary password)">
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
       </button>
       <ConfirmDialog
         open={confirm}
-        title="Replace this member's PIN?"
-        message={`${name} has already set their own PIN. Copying an invite creates a new temporary PIN, and the PIN they use now will stop working.`}
-        confirmLabel="Create new PIN & copy"
+        title="Replace this member's password?"
+        message={`${name} has already set their own password. Copying an invite creates a new temporary password, and the password they use now will stop working.`}
+        confirmLabel="Create new password & copy"
         tone="primary"
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
@@ -122,7 +122,7 @@ function InviteDialog({ invite, copied: initiallyCopied, onClose }: { invite: Ok
           <textarea ref={box} readOnly value={invite.text} aria-hidden tabIndex={-1} className="pointer-events-none absolute h-px w-px opacity-0" />
           <p className="flex items-start gap-2 text-[11.5px] text-muted">
             <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            The temporary PIN is shown only now and is saved scrambled. Copy the invite again later to create a new one.
+            The temporary password is shown only now and is saved scrambled. Copy the invite again later to create a new one.
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={copy} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-slate-50">

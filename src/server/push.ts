@@ -40,6 +40,7 @@ export async function unsubscribePush(slug: string, endpoint: string): Promise<P
 
 export async function sendTestPush(slug: string): Promise<PushResult> {
   const { org, member } = await requireMember(slug);
+  if (!org.pushEnabled) return { ok: false, message: "Your club has turned off push notifications." };
   const sent = await sendPush(org.id, [member.id], {
     title: `${org.name}`,
     body: `Hi ${member.name.split(" ")[0]}, notifications are working on this device.`,

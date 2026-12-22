@@ -47,9 +47,10 @@ export async function saveTransaction(slug: string, type: "INCOME" | "EXPENSE", 
       if (!existing) return { error: "Record not found." };
       if (existing.source !== "MANUAL") return { error: "This entry was created automatically from a member payment. Change it from Membership Fees or Events." };
       await db.transaction.update({ where: { id }, data });
+      await logActivity(org.id, type === "INCOME" ? "payment" : "finance", `${type === "INCOME" ? "Income" : "Expense"} ${v.refNo} updated: ${cat.name} ${inr(v.amount)} (${v.party})`, user.name);
     } else {
       txnId = (await db.transaction.create({ data: { ...data, orgId: org.id, type, source: "MANUAL", createdBy: user.name } })).id;
-      await logActivity(org.id, type === "INCOME" ? "payment" : "finance", `${type === "INCOME" ? "Income" : "Expense"} recorded: ${cat.name} ${inr(v.amount)} (${v.party})`);
+      await logActivity(org.id, type === "INCOME" ? "payment" : "finance", `${type === "INCOME" ? "Income" : "Expense"} recorded: ${cat.name} ${inr(v.amount)} (${v.party})`, user.name);
     }
     const file = fd.get("attachment");
     if (isFile(file)) {
@@ -75,10 +76,11 @@ export async function saveTransaction(slug: string, type: "INCOME" | "EXPENSE", 
 
 /** Deactivates a manual entry: it stays in the database (with its attachment) but leaves the totals and reports. */
 export async function deleteTransaction(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "finance:delete");
+  const { org, user } = await requireOrgAdmin(slug, "finance:delete");
   const t = await db.transaction.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!t || t.source !== "MANUAL") return;
   await db.transaction.update({ where: { id: t.id }, data: { deactivatedAt: new Date() } });
+  await logActivity(org.id, t.type === "INCOME" ? "payment" : "finance", `${t.type === "INCOME" ? "Income" : "Expense"} ${t.refNo} deactivated: ${inr(t.amount)} (${t.party})`, user.name);
   revalidatePath(`/o/${slug}/admin/finance`, "layout");
   await flash(`Entry ${t.refNo} deactivated. You can reactivate it from “Show deactivated”.`);
 }

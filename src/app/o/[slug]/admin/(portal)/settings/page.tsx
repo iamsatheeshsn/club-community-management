@@ -1,21 +1,22 @@
 import Link from "next/link";
-import { Ban, Pencil, Plus, Power, ShieldCheck } from "lucide-react";
+import { Ban, BellOff, BellRing, Pencil, Plus, Power, ShieldCheck, Smartphone, UserRoundX, Users } from "lucide-react";
 import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
 import { sp, Tabs, Pagination, paginate, type SP } from "@/components/list-tools";
 import { ChangePasswordForm } from "@/components/password-form";
-import { Avatar, Card, CardHeader, Field, Input, LinkButton, Notice, PageHeader, Pill, Table, Td, Th } from "@/components/ui";
+import { Avatar, Card, CardHeader, Field, Input, LinkButton, MiniStat, Notice, PageHeader, Pill, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { fyRange } from "@/lib/domain";
-import { addMonths, dateInput, todayUTC } from "@/lib/format";
+import { addMonths, cn, dateInput, todayUTC } from "@/lib/format";
 import { normalizePermissions, permissionSummary } from "@/lib/permissions";
+import { pushPublicKey, pushReach } from "@/lib/push";
 import { fileUrl } from "@/lib/storage";
 import { ensureDesignations } from "@/lib/designations";
 import { changeOrgPassword } from "@/server/auth";
 import type { ReactivateKind } from "@/server/reactivate";
-import { addCategory, deleteCategory, deleteOrgUser, saveOpeningBalance, saveOrgProfile, toggleOrgUser } from "@/server/settings";
+import { addCategory, deleteCategory, deleteOrgUser, saveOpeningBalance, saveOrgProfile, setPushEnabled, toggleOrgUser } from "@/server/settings";
 import { ProfileForm } from "./profile-form";
 
 export const metadata = { title: "Settings" };
@@ -31,6 +32,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
     { key: "users", label: "Admin Users", show: can("users:view") },
     { key: "categories", label: "Master Data", show: can("masterdata:view") },
     { key: "finance", label: "Opening Balance", show: can("settings:view") },
+    { key: "notifications", label: "Notifications", show: can("settings:view") },
     { key: "account", label: "My Account", show: true },
   ].filter((t) => t.show);
   const asked = sp(q, "tab");
@@ -66,6 +68,8 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       {tab === "users" && <UsersTab slug={slug} orgId={org.id} meId={user.id} isAdmin={isAdmin} perm={{ create: can("users:create"), edit: can("users:edit"), del: can("users:delete") }} q={q} />}
       {tab === "categories" && <CategoriesTab slug={slug} orgId={org.id} canAdd={can("masterdata:create")} canDelete={can("masterdata:delete")} q={q} />}
       {tab === "finance" && <OpeningTab slug={slug} org={org} canEdit={can("settings:edit")} />}
+
+      {tab === "notifications" && <NotificationsTab slug={slug} org={org} canEdit={can("settings:edit")} />}
 
       {tab === "account" && (
         <Card>
@@ -284,6 +288,69 @@ async function CategoriesTab({ slug, orgId, canAdd, canDelete, q }: { slug: stri
           </Card>
         ))}
       </div>
+    </div>
+  );
+}
+
+const PUSH_WHEN = [
+  ["Notices", "a notice is published"],
+  ["Events", "an event is created, or a payment is confirmed or rejected"],
+  ["Meetings", "a member is invited, or a meeting is cancelled"],
+  ["Polls", "a poll opens for voting"],
+  ["Membership fees", "a fee is due or received"],
+  ["Discussions", "someone replies to a member's discussion"],
+] as const;
+
+async function NotificationsTab({ slug, org, canEdit }: { slug: string; org: { id: number; pushEnabled: boolean }; canEdit: boolean }) {
+  const [reach, key] = await Promise.all([pushReach(org.id), pushPublicKey()]);
+  const on = org.pushEnabled;
+  return (
+    <div className="space-y-4">
+      {!key && <Notice tone="amber">Push notifications are not set up on this server yet, so nothing is sent.</Notice>}
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center gap-4 p-5">
+          <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-lg", on ? "bg-gradient-to-br from-violet-500 to-indigo-500 text-white shadow-violet-500/30" : "bg-slate-100 text-slate-500 shadow-none")}>
+            {on ? <BellRing className="h-6 w-6" /> : <BellOff className="h-6 w-6" />}
+          </span>
+          <div className="min-w-0 flex-1 basis-60">
+            <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
+              Push notifications <Pill tone={on ? "green" : "slate"}>{on ? "On for all members" : "Off"}</Pill>
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted">
+              {on ? "Members get alerts on their phones, even when the app is closed." : "No alerts are sent to any member. Updates still show under the bell in the app."}
+            </p>
+          </div>
+          {canEdit && (
+            <InlineAction
+              action={setPushEnabled.bind(null, slug)}
+              hidden={{ enabled: on ? 0 : 1 }}
+              confirm={on ? "Turn off push notifications for all members? Nobody gets alerts until you turn them on again. Their devices stay registered." : undefined}
+            >
+              <button type="submit" role="switch" aria-checked={on} aria-label="Push notifications for all members" className={cn("relative h-8 w-14 shrink-0 rounded-full transition", on ? "bg-gradient-to-r from-violet-500 to-brand-600" : "bg-slate-300 hover:bg-slate-400")}>
+                <span className={cn("absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all", on ? "left-7" : "left-1")} />
+              </button>
+            </InlineAction>
+          )}
+        </div>
+        <div className="border-t border-line bg-slate-50/60 px-5 py-4">
+          <p className="text-xs font-bold text-ink">Members are alerted when</p>
+          <ul className="mt-2 grid grid-cols-1 gap-x-8 gap-y-1.5 text-[13px] text-muted md:grid-cols-2 xl:grid-cols-3">
+            {PUSH_WHEN.map(([what, when]) => (
+              <li key={what}>
+                <b className="text-ink">{what}:</b> {when}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Card>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <MiniStat icon={Users} tone="sky" label="Active members" value={reach.members} />
+        <MiniStat icon={Smartphone} tone="green" label="Have allowed alerts" value={reach.reached} sub={`${reach.devices} device${reach.devices === 1 ? "" : "s"}`} />
+        <MiniStat icon={UserRoundX} tone="amber" label="Not allowed yet" value={reach.members - reach.reached} />
+      </div>
+      <Notice>
+        Alerts are on for every member by default. Each phone also asks its owner for permission once, the first time they use the app&apos;s home screen, and members can turn alerts off for their own device under Profile.
+      </Notice>
     </div>
   );
 }

@@ -55,6 +55,10 @@ function messageFor(el: Ctl): string {
   if (v.patternMismatch) return el.getAttribute("title") || `${name} is not in the expected format`;
   if (v.tooShort) return `${name} must be at least ${(el as HTMLInputElement).minLength} characters`;
   if (v.tooLong) return `${name} must be at most ${(el as HTMLInputElement).maxLength} characters`;
+  if (el.type === "date" && (v.rangeUnderflow || v.rangeOverflow)) {
+    const limit = v.rangeOverflow ? (el as HTMLInputElement).max : (el as HTMLInputElement).min;
+    return `${name} cannot be ${v.rangeOverflow ? "after" : "before"} ${limit.split("-").reverse().join("-")}`;
+  }
   if (v.rangeUnderflow) return `${name} must be ${(el as HTMLInputElement).min} or more`;
   if (v.rangeOverflow) return `${name} must be ${(el as HTMLInputElement).max} or less`;
   if (v.stepMismatch) return `${name} has too many decimal places`;
@@ -130,6 +134,7 @@ export function ActionForm({
   resetOnSuccess,
   onSuccess,
   closeOnSuccess,
+  keepOnError,
 }: {
   action: (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
   children: ReactNode | ((state: ActionResult) => ReactNode);
@@ -137,11 +142,15 @@ export function ActionForm({
   resetOnSuccess?: boolean;
   onSuccess?: () => void;
   closeOnSuccess?: boolean;
+  /** Keep what was typed when the server returns an error (React clears a form after every submit). For long forms. */
+  keepOnError?: boolean;
 }) {
+  const failed = useRef(false);
   // Toast straight from the submit handler: the form (e.g. a "Record" pop-up) is often removed by the refresh
   // that follows a successful save, so it can't wait for its own re-render to announce success.
   const [state, formAction] = useActionState(async (prev: ActionResult, fd: FormData) => {
     const res = await action(prev, fd);
+    failed.current = !!res?.error;
     if (res?.ok) toast(res.message ?? "Saved successfully.");
     return res;
   }, undefined);
@@ -177,6 +186,9 @@ export function ActionForm({
       action={formAction}
       className={className}
       noValidate
+      onReset={(e) => {
+        if (keepOnError && failed.current) e.preventDefault();
+      }}
       onSubmit={(e) => {
         const n = validateForm(e.currentTarget);
         setClientErrors(n);

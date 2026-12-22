@@ -32,7 +32,7 @@ const SHOW_DEMO = process.env.DEMO_MODE === "1" || process.env.NODE_ENV !== "pro
 const AREAS = [
   { icon: ShieldCheck, title: "Platform admin", text: "Onboard organizations, manage subscriptions and revenue.", href: "/admin/login", cta: "SaaS Admin" },
   { icon: Building2, title: "Organization admin", text: "Treasurer, secretary and viewer roles with the right access.", href: SHOW_DEMO ? "/o/demo/admin/login" : null, cta: "Admin demo" },
-  { icon: BadgeCheck, title: "Member app", text: "Mobile-first PWA that members sign in to with their PIN.", href: SHOW_DEMO ? "/o/demo/app/login" : null, cta: "Member demo" },
+  { icon: BadgeCheck, title: "Member app", text: "Mobile-first PWA that members sign in to with their mobile number.", href: SHOW_DEMO ? "/o/demo/app/login" : null, cta: "Member demo" },
 ];
 
 export default function Home() {

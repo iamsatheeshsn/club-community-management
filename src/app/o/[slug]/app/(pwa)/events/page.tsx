@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
+import { NewDot } from "@/components/new-content";
 import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { Pill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
@@ -8,6 +9,7 @@ import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/domain";
 import { fmtDate, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
+import { newIds } from "@/lib/new-content";
 import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Events" };
@@ -25,6 +27,7 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
     include: { registrations: { where: { memberId: member.id, deactivatedAt: null } }, _count: { select: { registrations: { where: { deactivatedAt: null } } } } },
     take: 50,
   });
+  const fresh = await newIds("events", member);
   const pgEvents = paginate(events, q, 6);
   return (
     <>
@@ -60,7 +63,10 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
               )}
               <div className="p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-bold text-navy-900">{e.name}</h3>
+                  <h3 className="font-bold text-navy-900">
+                    <NewDot show={fresh.has(e.id)} />
+                    {e.name}
+                  </h3>
                   <span className="shrink-0 text-sm font-bold text-brand-700">{toNum(e.amount) ? inr(e.amount) : "Free"}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">

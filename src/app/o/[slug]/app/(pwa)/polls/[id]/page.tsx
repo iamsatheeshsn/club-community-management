@@ -6,6 +6,7 @@ import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { fmtDate, todayUTC } from "@/lib/format";
 import { pollWhere } from "@/lib/member-data";
+import { markViewed } from "@/lib/new-content";
 import { pollPhase, resultsVisible, tally } from "@/lib/polls";
 import { votePoll } from "@/server/polls";
 import { VoteForm } from "../vote-form";
@@ -20,6 +21,7 @@ export default async function MemberPoll({ params }: PageProps<"/o/[slug]/app/po
     include: { options: { orderBy: { sortOrder: "asc" } }, votes: { select: { optionId: true, memberId: true } } },
   });
   if (!poll) notFound();
+  await markViewed(member.id, "poll", poll.id);
   const today = todayUTC();
   const phase = pollPhase(poll, today);
   const mine = poll.votes.filter((v) => v.memberId === member.id).map((v) => v.optionId);

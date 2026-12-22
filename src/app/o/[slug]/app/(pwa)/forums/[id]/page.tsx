@@ -11,6 +11,7 @@ import { ACTIVE } from "@/lib/deactivate";
 import { authorPhotos } from "@/lib/forum-data";
 import { cn, fmtDateTime, timeAgo } from "@/lib/format";
 import { thumbUrl } from "@/lib/image-rules";
+import { markViewed } from "@/lib/new-content";
 import { memberDeletePost, memberReply, toggleForumLike } from "@/server/forums";
 import { LikeButton } from "../like-button";
 
@@ -30,6 +31,7 @@ export default async function MemberThread({ params }: PageProps<"/o/[slug]/app/
     },
   });
   if (!t) notFound();
+  await markViewed(member.id, "forum", t.id);
   const photoOf = await authorPhotos(org.id, [t, ...t.replies]);
   const del = memberDeletePost.bind(null, slug);
   const mineThread = t.memberId === member.id;

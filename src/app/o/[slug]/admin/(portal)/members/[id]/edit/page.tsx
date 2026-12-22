@@ -16,6 +16,7 @@ export default async function EditMemberPage({ params }: PageProps<"/o/[slug]/ad
   if (!m) notFound();
   const categories = await db.memberCategory.findMany({ where: { orgId: org.id }, orderBy: { name: "asc" } });
   const values: MemberValues = {
+    version: m.updatedAt.toISOString(),
     photo: fileUrl(m.photoFileId),
     dob: dateInput(m.dob),
     validTill: dateInput(m.validTill),

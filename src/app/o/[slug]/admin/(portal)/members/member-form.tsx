@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { ImageDrop } from "@/components/client-bits";
 import { QuickAddButton } from "@/components/master-data";
-import { Card, Field, Input, LinkButton, SectionTitle, Select, Textarea } from "@/components/ui";
+import { Card, Field, Input, LinkButton, Notice, SectionTitle, Select, Textarea } from "@/components/ui";
 import { BLOOD_GROUPS, GENDERS, MARITAL, QUALIFICATIONS } from "@/lib/constants";
 import type { ActionResult } from "@/lib/action";
 
@@ -43,16 +43,30 @@ export function MemberForm({
   const [dob, setDob] = useState(values.dob ?? "");
   const [marital, setMarital] = useState(values.maritalStatus ?? "");
   return (
-    <ActionForm action={action}>
+    <ActionForm action={action} keepOnError>
       {(state) => {
         const fe = state?.fieldErrors ?? {};
-        const f = (name: string, label: string, opts: { required?: boolean; type?: string; placeholder?: string } = {}) => (
-          <Field label={label} required={opts.required} error={fe[name]}>
+        const f = (name: string, label: string, opts: { required?: boolean; optional?: boolean; type?: string; placeholder?: string } = {}) => (
+          <Field label={label} required={opts.required} optional={opts.optional} error={fe[name]}>
             <Input name={name} type={opts.type ?? "text"} required={opts.required} defaultValue={values[name] ?? ""} placeholder={opts.placeholder} />
+          </Field>
+        );
+        const mobile = f("mobile", "Mobile Number", { required: true, type: "tel", placeholder: "10-digit mobile" });
+        const password = (
+          <Field label={isNew ? "Member App Password" : "Reset App Password"} error={fe.password} hint={isNew ? "They sign in with their mobile number and this password, and must set their own at first login" : "Leave blank to keep the current password"}>
+            <Input name="password" autoComplete="off" minLength={6} maxLength={64} defaultValue={values.password ?? ""} placeholder="At least 6 characters" />
           </Field>
         );
         return (
           <Card className="p-5">
+            {!isNew && <input type="hidden" name="version" value={values.version ?? ""} />}
+            {isNew && (
+              <div className="mb-6">
+                <Notice>
+                  Only the <b>Membership ID, Name and Mobile Number</b> are required. The member can complete the rest from <b>My Profile</b> in the app.
+                </Notice>
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-x-10 gap-y-8 xl:grid-cols-2">
               <div className="space-y-8">
                 <section>
@@ -61,7 +75,14 @@ export function MemberForm({
                     <div className="space-y-4">
                       {f("membershipCode", "Membership ID", { required: true, placeholder: "e.g. GVS043" })}
                       {f("name", "Name", { required: true, placeholder: "Enter full name" })}
-                      {f("nickname", "Nickname", { placeholder: "Internal use only" })}
+                      {isNew ? (
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          {mobile}
+                          {password}
+                        </div>
+                      ) : (
+                        f("nickname", "Nickname")
+                      )}
                     </div>
                     <Field label="Photograph">
                       <ImageDrop name="photo" current={values.photo ?? null} label="Upload Photo" round />
@@ -71,8 +92,8 @@ export function MemberForm({
                 <section>
                   <SectionTitle>Personal Information</SectionTitle>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <Field label="Date of Birth" required error={fe.dob}>
-                      <Input name="dob" type="date" required value={dob} onChange={(e) => setDob(e.target.value)} />
+                    <Field label="Date of Birth" error={fe.dob}>
+                      <Input name="dob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
                     </Field>
                     <Field label="Age">
                       <Input value={age(dob)} disabled placeholder="Auto" />
@@ -105,12 +126,13 @@ export function MemberForm({
                       <Input name="children" type="number" min="0" defaultValue={values.children ?? ""} />
                     </Field>
                     {marital === "Married" && <div className="sm:col-span-3">{f("spouseName", "Spouse Name")}</div>}
+                    {isNew && <div className="sm:col-span-3">{f("nickname", "Nickname")}</div>}
                   </div>
                 </section>
                 <section>
                   <SectionTitle>Contact Information</SectionTitle>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    {f("mobile", "Mobile Number", { required: true, type: "tel", placeholder: "10-digit mobile" })}
+                    {!isNew && mobile}
                     {f("whatsapp", "WhatsApp Number", { type: "tel" })}
                     {f("email", "Email ID", { type: "email" })}
                   </div>
@@ -118,10 +140,10 @@ export function MemberForm({
                 <section>
                   <SectionTitle>Address</SectionTitle>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field label="Full Address" required error={fe.address}>
-                      <Textarea name="address" required defaultValue={values.address ?? ""} placeholder="Enter full address" />
+                    <Field label="Full Address" optional error={fe.address}>
+                      <Textarea name="address" defaultValue={values.address ?? ""} placeholder="Enter full address" />
                     </Field>
-                    {f("locality", "Locality", { required: true, placeholder: "Locality / area" })}
+                    {f("locality", "Locality", { optional: true, placeholder: "Locality / area" })}
                   </div>
                 </section>
               </div>
@@ -129,8 +151,8 @@ export function MemberForm({
                 <section>
                   <SectionTitle>Emergency Contact</SectionTitle>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {f("emergencyContactName", "Emergency Contact Person", { required: true })}
-                    {f("emergencyContactNumber", "Emergency Contact Number", { required: true, type: "tel" })}
+                    {f("emergencyContactName", "Emergency Contact Person", { optional: true })}
+                    {f("emergencyContactNumber", "Emergency Contact Number", { optional: true, type: "tel" })}
                   </div>
                 </section>
                 <section>
@@ -179,8 +201,8 @@ export function MemberForm({
                         <option value="INACTIVE">Inactive</option>
                       </Select>
                     </Field>
-                    <Field label="Membership Valid Till" required error={fe.validTill}>
-                      <Input name="validTill" type="date" required defaultValue={values.validTill ?? ""} />
+                    <Field label="Membership Valid Till" error={fe.validTill}>
+                      <Input name="validTill" type="date" defaultValue={values.validTill ?? ""} />
                     </Field>
                     <Field label="Category">
                       <div className="flex gap-2">
@@ -206,9 +228,7 @@ export function MemberForm({
                         )}
                       </div>
                     </Field>
-                    <Field label={isNew ? "Member App PIN" : "Reset App PIN"} required={isNew} error={fe.pin} hint={isNew ? "4–6 digits; member must change it at first login" : "Leave blank to keep the current PIN"} className="sm:col-span-3">
-                      <Input name="pin" inputMode="numeric" pattern="\d{4,6}" required={isNew} placeholder={isNew ? "e.g. 1234" : ""} />
-                    </Field>
+                    {!isNew && <div className="sm:col-span-3">{password}</div>}
                   </div>
                 </section>
                 <section>

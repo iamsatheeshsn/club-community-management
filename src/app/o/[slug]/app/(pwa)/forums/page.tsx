@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Lock, MessageCircle, MessagesSquare, Pin, Plus } from "lucide-react";
 import { AdminTag, PhotoGrid } from "@/components/forum";
 import { MobileTitle } from "@/components/mobile-shell";
+import { NewDot } from "@/components/new-content";
 import { Pagination, Tabs, paginate, sp } from "@/components/list-tools";
 import { Avatar } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
@@ -9,6 +10,7 @@ import { db } from "@/lib/db";
 import { ACTIVE } from "@/lib/deactivate";
 import { authorPhotos } from "@/lib/forum-data";
 import { timeAgo } from "@/lib/format";
+import { newIds } from "@/lib/new-content";
 import { thumbUrl } from "@/lib/image-rules";
 import { toggleForumLike } from "@/server/forums";
 import { LikeButton } from "./like-button";
@@ -33,7 +35,7 @@ export default async function MemberForums({ params, searchParams }: PageProps<"
     take: 200,
   });
   const pg = paginate(threads, q, 10);
-  const photoOf = await authorPhotos(org.id, pg.items);
+  const [photoOf, fresh] = await Promise.all([authorPhotos(org.id, pg.items), newIds("forums", member)]);
 
   return (
     <>
@@ -87,7 +89,10 @@ export default async function MemberForums({ params, searchParams }: PageProps<"
                 )}
                 {t.locked && <Lock className="h-3.5 w-3.5 text-slate-400" aria-label="Locked" />}
               </div>
-              <h3 className="mt-2.5 text-[15px] font-extrabold leading-snug text-navy-900 [overflow-wrap:anywhere]">{t.title}</h3>
+              <h3 className="mt-2.5 text-[15px] font-extrabold leading-snug text-navy-900 [overflow-wrap:anywhere]">
+                <NewDot show={fresh.has(t.id)} />
+                {t.title}
+              </h3>
               <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-[13px] text-slate-600 [overflow-wrap:anywhere]">{t.body}</p>
               {t.images.length > 0 && <PhotoGrid ids={t.images.map((i) => i.fileId)} small inLink className="mt-2.5" />}
             </Link>

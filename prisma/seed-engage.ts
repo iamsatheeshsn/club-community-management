@@ -239,6 +239,7 @@ export async function seedEngagement(db: PrismaClient, orgId: number, content: E
     const poll = await db.poll.create({
       data: {
         orgId,
+        publishedAt: new Date(),
         question: p.question,
         description: p.description ?? null,
         multiple: !!p.multiple,

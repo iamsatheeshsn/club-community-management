@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { ActivityKind } from "@/lib/activity";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { flash } from "@/lib/flash";
+import { fmtDate } from "@/lib/format";
+import { logActivity } from "@/lib/org";
 import { normalizePermissions, type Capability } from "@/lib/permissions";
 
 /** What can be reactivated, and the permission needed (the same one that deactivates it). */
@@ -33,11 +36,84 @@ export type ReactivateKind = keyof typeof KINDS;
 
 const on = { deactivatedAt: null };
 
+const KIND_ACTIVITY: Record<ReactivateKind, ActivityKind> = {
+  notice: "notice",
+  noticeAttachment: "notice",
+  event: "event",
+  registration: "event",
+  meeting: "meeting",
+  meetingAttachment: "meeting",
+  poll: "poll",
+  thread: "forum",
+  reply: "forum",
+  committee: "committee",
+  transaction: "finance",
+  fee: "fees",
+  contribution: "payment",
+  bank: "finance",
+  user: "settings",
+  memberCategory: "settings",
+  financeCategory: "settings",
+  designation: "settings",
+};
+
+/** How the Activity Log names a record that was just reactivated. */
+async function recordName(kind: ReactivateKind, id: number, orgId: number): Promise<string | undefined> {
+  const where = { id, orgId };
+  const member = { select: { name: true } };
+  switch (kind) {
+    case "notice":
+      return (await db.notice.findFirst({ where }))?.title;
+    case "noticeAttachment":
+      return (await db.noticeAttachment.findFirst({ where: { id, notice: { orgId } }, include: { notice: true } }))?.notice.title;
+    case "event":
+      return (await db.event.findFirst({ where }))?.name;
+    case "registration": {
+      const r = await db.eventRegistration.findFirst({ where, include: { member, event: true } });
+      return r ? `${r.member.name} – ${r.event.name}` : undefined;
+    }
+    case "meeting":
+      return (await db.meeting.findFirst({ where }))?.title;
+    case "meetingAttachment":
+      return (await db.meetingAttachment.findFirst({ where: { id, meeting: { orgId } }, include: { meeting: true } }))?.meeting.title;
+    case "poll":
+      return (await db.poll.findFirst({ where }))?.question;
+    case "thread":
+      return (await db.forumThread.findFirst({ where }))?.title;
+    case "reply":
+      return (await db.forumReply.findFirst({ where: { id, thread: { orgId } }, include: { thread: true } }))?.thread.title;
+    case "committee":
+      return (await db.committee.findFirst({ where }))?.name;
+    case "transaction":
+      return (await db.transaction.findFirst({ where }))?.refNo;
+    case "fee": {
+      const f = await db.memberFee.findFirst({ where, include: { member, feePlan: true } });
+      return f ? `${f.member.name} – ${f.feePlan.name}` : undefined;
+    }
+    case "contribution": {
+      const c = await db.contribution.findFirst({ where, include: { member } });
+      return c ? `${c.title} – ${c.member.name}` : undefined;
+    }
+    case "bank": {
+      const b = await db.bankReconciliation.findFirst({ where });
+      return b ? fmtDate(b.statementDate) : undefined;
+    }
+    case "user":
+      return (await db.orgUser.findFirst({ where }))?.name;
+    case "memberCategory":
+      return (await db.memberCategory.findFirst({ where }))?.name;
+    case "financeCategory":
+      return (await db.financeCategory.findFirst({ where }))?.name;
+    case "designation":
+      return (await db.committeeDesignation.findFirst({ where }))?.name;
+  }
+}
+
 /** Brings back a deactivated record (from a "Show deactivated" list). */
 export async function reactivateRecord(slug: string, fd: FormData) {
   const kind = String(fd.get("kind")) as ReactivateKind;
   if (!(kind in KINDS)) return;
-  const { org, isAdmin } = await requireOrgAdmin(slug, KINDS[kind]);
+  const { org, user, isAdmin } = await requireOrgAdmin(slug, KINDS[kind]);
   const id = Number(fd.get("id")) || 0;
   const mine = { id, orgId: org.id, ...ONLY_DEACTIVATED };
   let label = "Record";
@@ -137,6 +213,8 @@ export async function reactivateRecord(slug: string, fd: FormData) {
       break;
   }
 
+  const name = await recordName(kind, id, org.id);
+  if (name) await logActivity(org.id, KIND_ACTIVITY[kind], `${label} reactivated: ${name}`, user.name);
   revalidatePath(`/o/${slug}/admin`, "layout");
   revalidatePath(`/o/${slug}/app`, "layout");
   await flash(`${label} reactivated.`);

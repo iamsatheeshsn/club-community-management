@@ -54,17 +54,17 @@ export async function saveNotice(slug: string, id: number | null, _: ActionResul
     let noticeId = id;
     if (id) {
       wasPublished = (await db.notice.findFirst({ where: { id, orgId: org.id }, select: { status: true } }))?.status === "PUBLISHED";
-      const r = await db.notice.updateMany({ where: { id, orgId: org.id }, data });
+      const r = await db.notice.updateMany({ where: { id, orgId: org.id }, data: { ...data, ...(v.intent === "publish" && !wasPublished ? { publishedAt: new Date() } : {}) } });
       if (!r.count) return { error: "Notice not found." };
     } else {
-      noticeId = (await db.notice.create({ data: { ...data, orgId: org.id, createdBy: user.name } })).id;
+      noticeId = (await db.notice.create({ data: { ...data, publishedAt: v.intent === "publish" ? new Date() : null, orgId: org.id, createdBy: user.name } })).id;
     }
     for (const f of fd.getAll("attachments")) {
       if (!isFile(f)) continue;
       const fileId = await saveUpload(f, { orgId: org.id, module: "notices", kind: "notice", by: user.name });
       await db.noticeAttachment.create({ data: { noticeId: noticeId!, fileId } });
     }
-    if (v.intent === "publish") await logActivity(org.id, "notice", `New notice: ${v.title}`);
+    await logActivity(org.id, "notice", v.intent === "draft" ? `Notice draft saved: ${v.title}` : wasPublished ? `Notice updated: ${v.title}` : `New notice: ${v.title}`, user.name);
     if (v.intent === "publish" && !wasPublished) pushNotice(slug, org.id, { id: noticeId!, ...data });
   } catch (e) {
     return { error: errMsg(e) };
@@ -94,29 +94,32 @@ export async function noticeAction(slug: string, fd: FormData) {
   if (!n) return;
   if (op === "delete") {
     await db.notice.update({ where: { id }, data: { deactivatedAt: new Date() } }); // attachments stay with it
+    await logActivity(org.id, "notice", `Notice deactivated: ${n.title}`, user.name);
     await flash("Notice deactivated. You can reactivate it from “Show deactivated”.");
   } else if (op === "duplicate") {
     const { id: _id, createdAt: _c, updatedAt: _u, attachments: _a, ...rest } = n;
     void _id; void _c; void _u; void _a;
-    await db.notice.create({ data: { ...rest, title: `${n.title} (copy)`, status: "DRAFT", createdBy: user.name } });
+    await db.notice.create({ data: { ...rest, title: `${n.title} (copy)`, status: "DRAFT", publishedAt: null, createdBy: user.name } });
     await flash("Draft copy created.");
   } else if (op === "publish") {
-    await db.notice.update({ where: { id }, data: { status: "PUBLISHED" } });
-    await logActivity(org.id, "notice", `New notice: ${n.title}`);
+    await db.notice.update({ where: { id }, data: { status: "PUBLISHED", ...(n.status !== "PUBLISHED" ? { publishedAt: new Date() } : {}) } });
+    await logActivity(org.id, "notice", `New notice: ${n.title}`, user.name);
     if (n.status !== "PUBLISHED") pushNotice(slug, org.id, n);
     await flash("Notice published.");
   } else if (op === "archive") {
     await db.notice.update({ where: { id }, data: { status: "ARCHIVED" } });
+    await logActivity(org.id, "notice", `Notice archived: ${n.title}`, user.name);
     await flash("Notice archived.");
   }
   revalidatePath(`/o/${slug}/admin/notices`);
 }
 
 export async function removeNoticeAttachment(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "notices:edit");
-  const a = await db.noticeAttachment.findFirst({ where: { id: Number(fd.get("id")), notice: { orgId: org.id } } });
+  const { org, user } = await requireOrgAdmin(slug, "notices:edit");
+  const a = await db.noticeAttachment.findFirst({ where: { id: Number(fd.get("id")), notice: { orgId: org.id } }, include: { notice: { select: { title: true } } } });
   if (!a) return;
   await db.noticeAttachment.update({ where: { id: a.id }, data: { deactivatedAt: new Date() } });
+  await logActivity(org.id, "notice", `Attachment deactivated in notice: ${a.notice.title}`, user.name);
   revalidatePath(`/o/${slug}/admin/notices/${a.noticeId}/edit`);
   await flash("Attachment deactivated. You can reactivate it from the notice’s edit page.");
 }

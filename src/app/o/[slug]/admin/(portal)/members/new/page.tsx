@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { dateInput, todayUTC } from "@/lib/format";
+import { temporaryPassword } from "@/lib/member-password";
 import { nextMembershipCode, splitMembershipCode } from "@/lib/org";
 import { saveMember } from "@/server/members";
 import { MemberForm } from "../member-form";
@@ -19,7 +20,7 @@ export default async function NewMemberPage({ params }: PageProps<"/o/[slug]/adm
   const t = todayUTC();
   return (
     <>
-      <PageHeader title="Add Member" subtitle="Create a new member record with complete details." back={{ href: `/o/${slug}/admin/members`, label: "Member Accounts" }} />
+      <PageHeader title="Add Member" subtitle="Three details are enough to start. The member can complete the rest in the app." back={{ href: `/o/${slug}/admin/members`, label: "Member Accounts" }} />
       <MemberForm
         action={saveMember.bind(null, slug, null)}
         categories={categories}
@@ -29,6 +30,7 @@ export default async function NewMemberPage({ params }: PageProps<"/o/[slug]/adm
         cancelHref={`/o/${slug}/admin/members`}
         values={{
           membershipCode: await nextMembershipCode(org.id, prefix, width),
+          password: temporaryPassword(),
           status: "ACTIVE",
           validTill: dateInput(new Date(Date.UTC(t.getUTCFullYear() + 1, t.getUTCMonth(), t.getUTCDate()))),
           categoryId: categories[0] ? String(categories[0].id) : "",

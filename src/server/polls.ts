@@ -71,6 +71,7 @@ export async function savePoll(slug: string, id: number | null, _: ActionResult,
     audienceRefId: aRef ? Number(aRef) : null,
     status: v.intent === "publish" ? ("PUBLISHED" as const) : existing?.status === "PUBLISHED" ? ("PUBLISHED" as const) : ("DRAFT" as const),
     ...(locked ? {} : { multiple, maxChoices }),
+    ...(v.intent === "publish" && existing?.status !== "PUBLISHED" ? { publishedAt: new Date() } : {}),
   };
   // a poll whose dates were moved forward is open again
   if (existing?.closedAt && data.endDate >= todayUTC() && existing.endDate.getTime() !== data.endDate.getTime()) Object.assign(data, { closedAt: null });
@@ -89,9 +90,9 @@ export async function savePoll(slug: string, id: number | null, _: ActionResult,
     return { error: errMsg(e) };
   }
   if (data.status === "PUBLISHED" && existing?.status !== "PUBLISHED") {
-    await logActivity(org.id, "poll", `New poll: ${v.question}`);
+    await logActivity(org.id, "poll", `New poll: ${v.question}`, user.name);
     pushPoll(slug, org.id, { id: pollId!, ...data, closedAt: null });
-  }
+  } else await logActivity(org.id, "poll", `${data.status === "PUBLISHED" ? "Poll updated" : "Poll draft saved"}: ${v.question}`, user.name);
   revalidate(slug);
   await flash(v.intent === "publish" ? (existing?.status === "PUBLISHED" ? "Poll updated." : "Poll published.") : existing?.status === "PUBLISHED" ? "Poll updated." : "Draft saved.");
   redirect(`/o/${slug}/admin/polls/${pollId}`);
@@ -117,6 +118,7 @@ export async function pollAction(slug: string, fd: FormData) {
   const today = todayUTC();
   if (op === "delete") {
     await db.poll.update({ where: { id }, data: { deactivatedAt: new Date() } }); // options and votes stay
+    await logActivity(org.id, "poll", `Poll deactivated: ${poll.question}`, user.name);
     await flash("Poll deactivated. You can reactivate it from “Show deactivated”.");
     revalidate(slug);
     redirect(`/o/${slug}/admin/polls`);
@@ -142,18 +144,20 @@ export async function pollAction(slug: string, fd: FormData) {
     revalidate(slug);
     redirect(`/o/${slug}/admin/polls/${copy.id}/edit`);
   } else if (op === "publish") {
-    await db.poll.update({ where: { id }, data: { status: "PUBLISHED" } });
-    await logActivity(org.id, "poll", `New poll: ${poll.question}`);
+    await db.poll.update({ where: { id }, data: { status: "PUBLISHED", ...(poll.status !== "PUBLISHED" ? { publishedAt: new Date() } : {}) } });
+    await logActivity(org.id, "poll", `New poll: ${poll.question}`, user.name);
     pushPoll(slug, org.id, { ...poll, status: "PUBLISHED" });
     await flash("Poll published.");
   } else if (op === "close") {
     await db.poll.update({ where: { id }, data: { closedAt: new Date() } });
+    await logActivity(org.id, "poll", `Poll closed: ${poll.question}`, user.name);
     await flash("Poll closed. Members can now see the final results.");
   } else if (op === "reopen") {
     if (poll.endDate < today) {
       await flash("The closing date has passed. Edit the poll and choose a later closing date to reopen it.", "error");
     } else {
       await db.poll.update({ where: { id }, data: { closedAt: null } });
+      await logActivity(org.id, "poll", `Poll reopened: ${poll.question}`, user.name);
       await flash("Poll reopened for voting.");
     }
   }

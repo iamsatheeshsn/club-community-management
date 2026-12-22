@@ -93,6 +93,18 @@ export function todayUTC(): Date {
   return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
 }
 
+const IST = 5.5 * 3600 * 1000;
+
+/** The India calendar day of a timestamp, as "2026-12-22". */
+export function indiaDay(d: Date): string {
+  return new Date(d.getTime() + IST).toISOString().slice(0, 10);
+}
+
+/** The moment a calendar day (a UTC-midnight date) starts in India, to compare with timestamps. */
+export function indiaDayStart(day: Date): Date {
+  return new Date(day.getTime() - IST);
+}
+
 export function monthStart(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }

@@ -24,6 +24,7 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
     { href: `${base}/forums`, label: "Discussion Forums", icon: "forums", section: "Engage", need: ["forums"] },
     { href: `${base}/finance`, label: "Finance", icon: "finance", section: "Money", need: ["finance", "bank"] },
     { href: `${base}/reports`, label: "Reports", icon: "reports", section: "Money", need: ["reports"] },
+    { href: `${base}/activity`, label: "Activity Log", icon: "activity", section: "Admin", need: ["activity"] },
     { href: `${base}/settings`, label: "Settings", icon: "settings", section: "Admin" },
   ];
   const nav: NavItem[] = all.filter((n) => !n.need || sees(...n.need)).map(({ need: _n, ...n }) => (void _n, n));

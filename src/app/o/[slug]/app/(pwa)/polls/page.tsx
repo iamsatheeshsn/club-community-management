@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { CheckCircle2, ChevronRight, Clock, Lock, Users, Vote } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
+import { NewDot } from "@/components/new-content";
 import { Tabs, sp } from "@/components/list-tools";
 import { PollBars } from "@/components/poll-bars";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { cn, fmtDate, todayUTC } from "@/lib/format";
 import { pollWhere } from "@/lib/member-data";
+import { newIds } from "@/lib/new-content";
 import { pollPhase, resultsVisible, tally } from "@/lib/polls";
 
 export const metadata = { title: "Polls" };
@@ -32,6 +34,7 @@ export default async function MemberPolls({ params, searchParams }: PageProps<"/
   const live = polls.filter((p) => pollPhase(p, today) === "LIVE");
   const closed = polls.filter((p) => pollPhase(p, today) === "CLOSED").sort((a, b) => b.endDate.getTime() - a.endDate.getTime());
   const list = tab === "live" ? live : closed;
+  const fresh = await newIds("polls", member);
   const toVote = live.filter((p) => !p.votes.some((v) => v.memberId === member.id)).length;
 
   return (
@@ -75,7 +78,7 @@ export default async function MemberPolls({ params, searchParams }: PageProps<"/
               </div>
               <div className="p-3.5">
                 <div className="flex items-start gap-2">
-                  <h3 className="flex-1 text-[15px] font-extrabold leading-snug text-navy-900 [overflow-wrap:anywhere]">{p.question}</h3>
+                  <h3 className="flex-1 text-[15px] font-extrabold leading-snug text-navy-900 [overflow-wrap:anywhere]"><NewDot show={fresh.has(p.id)} />{p.question}</h3>
                   <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-slate-300" />
                 </div>
                 <p className="mt-1 flex items-center gap-2 text-[11px] text-muted">

@@ -8,6 +8,7 @@ import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { eventPhase, upiLink } from "@/lib/domain";
 import { fmtDate, fmtDateTime, inr, toNum, todayUTC } from "@/lib/format";
+import { markViewed } from "@/lib/new-content";
 import { fileUrl } from "@/lib/storage";
 import { registerForEvent, submitEventPayment } from "@/server/member-app";
 import { ReferenceForm, RegisterButton } from "../event-actions";
@@ -22,6 +23,7 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
   const { org, member } = await requireMember(slug);
   const e = await db.event.findFirst({ where: { id: Number(id) || 0, orgId: org.id } });
   if (!e) notFound();
+  await markViewed(member.id, "event", e.id);
   const today = todayUTC();
   const reg = await db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId: e.id, memberId: member.id } } });
   const phase = eventPhase(e, today);

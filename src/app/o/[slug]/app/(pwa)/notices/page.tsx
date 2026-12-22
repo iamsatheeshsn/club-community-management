@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { ChevronRight, Megaphone, Paperclip } from "lucide-react";
+import { ChevronRight, Megaphone } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
+import { NewDot } from "@/components/new-content";
 import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
-import { StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { ACTIVE } from "@/lib/deactivate";
-import { fmtDate } from "@/lib/format";
+import { dateInput, fmtDate } from "@/lib/format";
 import { noticeWhere } from "@/lib/member-data";
+import { newIds } from "@/lib/new-content";
 
 export const metadata = { title: "Notices" };
 
@@ -20,10 +20,10 @@ export default async function MemberNotices({ params, searchParams }: PageProps<
   const notices = await db.notice.findMany({
     where: { ...(await noticeWhere(org.id, member)), priority: pr ? (pr as "HIGH") : undefined },
     orderBy: [{ publishDate: "desc" }, { id: "desc" }],
-    include: { _count: { select: { attachments: { where: ACTIVE } } } },
+    select: { id: true, title: true, publishDate: true },
     take: 100,
   });
-  const strip = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  const fresh = await newIds("notices", member);
   const pgNotices = paginate(notices, q, 8);
   return (
     <>
@@ -44,24 +44,21 @@ export default async function MemberNotices({ params, searchParams }: PageProps<
           </div>
         )}
         {pgNotices.items.map((n) => (
-          <Link key={n.id} href={`${base}/${n.id}`} className="flex gap-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line/50">
-            <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${n.priority === "HIGH" ? "bg-rose-500" : n.priority === "MEDIUM" ? "bg-amber-500" : "bg-sky-500"}`} />
+          <Link
+            key={n.id}
+            href={`${base}/${n.id}`}
+            className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-card ring-1 ring-line/50 transition active:scale-[0.99] active:bg-brand-50/60"
+          >
             <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="font-semibold leading-snug text-navy-900">{n.title}</h3>
-                <StatusPill status={n.priority} />
-              </div>
-              <p className="mt-1 line-clamp-2 text-xs text-muted">{strip(n.bodyHtml)}</p>
-              <div className="mt-2 flex items-center gap-3 text-[11px] text-muted">
-                <span>{fmtDate(n.noticeDate)}</span>
-                {n._count.attachments > 0 && (
-                  <span className="flex items-center gap-0.5">
-                    <Paperclip className="h-3 w-3" /> {n._count.attachments}
-                  </span>
-                )}
-              </div>
+              <h3 className="text-[15px] font-semibold leading-snug text-navy-900 [overflow-wrap:anywhere]">
+                <NewDot show={fresh.has(n.id)} />
+                {n.title}
+              </h3>
+              <time dateTime={dateInput(n.publishDate)} className="mt-1 block text-xs text-muted">
+                {fmtDate(n.publishDate, "long")}
+              </time>
             </div>
-            <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted" />
+            <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
           </Link>
         ))}
       </div>

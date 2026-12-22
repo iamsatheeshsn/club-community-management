@@ -48,16 +48,17 @@ export async function uploadBankReconciliation(slug: string, _: ActionResult, fd
   await db.bankReconciliation.create({
     data: { orgId: org.id, statementDate, bankBalance: p.data.bankBalance, bankName: p.data.bankName, notes: p.data.notes, fileId, uploadedBy: user.name },
   });
-  await logActivity(org.id, "payment", `Bank reconciliation for ${fmtDate(statementDate)} uploaded · Total in Bank ${inr(p.data.bankBalance, { decimals: true })}`);
+  await logActivity(org.id, "finance", `Bank reconciliation for ${fmtDate(statementDate)} uploaded · Total in Bank ${inr(p.data.bankBalance, { decimals: true })}`, user.name);
   refresh(slug);
   return { ok: true, message: `Statement uploaded. Total in Bank is now ${inr(p.data.bankBalance, { decimals: true })}.` };
 }
 
 export async function deleteBankReconciliation(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "bank:delete");
+  const { org, user } = await requireOrgAdmin(slug, "bank:delete");
   const r = await db.bankReconciliation.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!r) return;
   await db.bankReconciliation.update({ where: { id: r.id }, data: { deactivatedAt: new Date() } }); // kept, with its file
+  await logActivity(org.id, "finance", `Bank reconciliation statement of ${fmtDate(r.statementDate)} deactivated`, user.name);
   const latest = await latestBankReconciliation(org.id);
   await flash(latest ? `Statement deactivated. Total in Bank is now ${inr(latest.bankBalance, { decimals: true })} (statement of ${fmtDate(latest.statementDate)}).` : "Statement deactivated. No active bank reconciliation statement is on file now.");
   refresh(slug);

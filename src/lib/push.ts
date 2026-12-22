@@ -120,6 +120,9 @@ export async function hasSubscription(orgId: number, memberId: number, endpoint:
 
 /** Sends to every device of the given members. Returns how many deliveries the push services accepted. */
 export async function sendPush(orgId: number, memberIds: number[], payload: PushPayload): Promise<number> {
+  // the club's own switch (Settings › Notifications); devices stay registered while it is off
+  const org = await db.organization.findUnique({ where: { id: orgId }, select: { pushEnabled: true } });
+  if (!org?.pushEnabled) return 0;
   const keys = await vapidKeys();
   if (!keys) return 0;
   const subs = await findSubscriptions(orgId, [...new Set(memberIds)]);
@@ -155,6 +158,13 @@ export function queuePush(orgId: number, memberIds: number[] | (() => Promise<nu
       console.error("[push] queue failed:", e);
     }
   });
+}
+
+/** How many active members can be reached, for Settings › Notifications. */
+export async function pushReach(orgId: number) {
+  const ids = await activeMemberIds(orgId);
+  const subs = await findSubscriptions(orgId, ids);
+  return { members: ids.length, reached: new Set(subs.map((s) => s.memberId)).size, devices: subs.length };
 }
 
 /* ───────── audiences ───────── */

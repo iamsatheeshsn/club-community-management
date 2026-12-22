@@ -363,7 +363,7 @@ async function main() {
     ] as const;
     for (const [i, n] of notices.entries()) {
       await db.notice.create({
-        data: { orgId: org.id, title: n.title, bodyHtml: n.body, priority: n.priority, noticeDate: plusDays(-i * 3), publishDate: plusDays(-i * 3), validFrom: plusDays(-i * 3), validTo: plusDays(20), status: "PUBLISHED", createdBy: "Satheesh S" },
+        data: { orgId: org.id, title: n.title, bodyHtml: n.body, priority: n.priority, noticeDate: plusDays(-i * 3), publishDate: plusDays(-i * 3), validFrom: plusDays(-i * 3), validTo: plusDays(20), status: "PUBLISHED", publishedAt: new Date(), createdBy: "Satheesh S" },
       });
     }
     await db.notice.create({
@@ -377,7 +377,7 @@ async function main() {
       ["notice", "New notice: Annual General Body Meeting", 5],
     ];
     for (const [kind, message, hrs] of acts) {
-      await db.activity.create({ data: { orgId: org.id, kind, message, createdAt: new Date(Date.now() - hrs * 3600000) } });
+      await db.activity.create({ data: { orgId: org.id, kind, message, actor: "Satheesh S", actorRole: "admin", createdAt: new Date(Date.now() - hrs * 3600000) } });
     }
 
     // polls and discussion forum

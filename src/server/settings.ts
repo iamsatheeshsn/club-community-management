@@ -11,6 +11,8 @@ import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, isUniqueError, zMoney, zOpt, zReq, type ActionResult } from "@/lib/action";
 import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
 import { ensureDesignations } from "@/lib/designations";
+import { fmtDate, inr } from "@/lib/format";
+import { logActivity } from "@/lib/org";
 import { can, normalizePermissions, type Action, type Feature, type PermissionSet } from "@/lib/permissions";
 
 const profileSchema = z.object({
@@ -45,6 +47,7 @@ export async function saveOrgProfile(slug: string, _: ActionResult, fd: FormData
       }
     }
     await db.organization.update({ where: { id: org.id }, data });
+    await logActivity(org.id, "settings", "Organization profile updated", user.name);
   } catch (e) {
     return { error: errMsg(e) };
   }
@@ -115,6 +118,7 @@ export async function saveOrgUser(slug: string, id: number | null, _: ActionResu
   try {
     if (id) await db.orgUser.update({ where: { id }, data });
     else await db.orgUser.create({ data: { ...data, orgId: org.id, passwordHash: data.passwordHash! } });
+    await logActivity(org.id, "settings", `Admin user ${id ? "updated" : "created"}: ${v.name}${id && v.password ? " (new password set)" : ""}`, me.name);
   } catch (e) {
     if (isUniqueError(e)) {
       const off = await db.orgUser.findFirst({ where: { orgId: org.id, username: data.username, deactivatedAt: { not: null } }, select: { name: true } });
@@ -137,6 +141,7 @@ export async function toggleOrgUser(slug: string, fd: FormData) {
   if (full && !isAdmin) return void (await flash("Only a full-access administrator can change another full-access administrator.", "error"));
   if (full && u.isActive && !(await otherFullAdmins(org.id, id))) return void (await flash("At least one active user must keep full access.", "error"));
   await db.orgUser.update({ where: { id }, data: { isActive: !u.isActive } });
+  await logActivity(org.id, "settings", `Sign-in ${u.isActive ? "disabled" : "enabled"} for admin user ${u.name}`, me.name);
   revalidatePath(`/o/${slug}/admin/settings`);
   await flash(u.isActive ? `${u.name} can no longer sign in.` : `${u.name} can sign in again.`);
 }
@@ -151,6 +156,7 @@ export async function deleteOrgUser(slug: string, fd: FormData) {
   if (full && !isAdmin) return void (await flash("Only a full-access administrator can deactivate another full-access administrator.", "error"));
   if (full && u.isActive && !(await otherFullAdmins(org.id, id))) return void (await flash("At least one active user must keep full access.", "error"));
   await db.orgUser.update({ where: { id }, data: { deactivatedAt: new Date() } }); // can no longer sign in; kept for the record
+  await logActivity(org.id, "settings", `Admin user deactivated: ${u.name}`, me.name);
   revalidatePath(`/o/${slug}/admin/settings`);
   await flash(`${u.name} deactivated. You can reactivate them from “Show deactivated”.`);
 }
@@ -184,37 +190,45 @@ async function createMasterData(orgId: number, kind: string, raw: string): Promi
 }
 
 export async function addCategory(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org } = await requireOrgAdmin(slug, "masterdata:create");
+  const { org, user } = await requireOrgAdmin(slug, "masterdata:create");
   const r = await createMasterData(org.id, String(fd.get("kind")), String(fd.get("name") ?? ""));
   if ("error" in r) return { error: r.error };
+  await logActivity(org.id, "settings", `Master data added: ${r.name}`, user.name);
   revalidatePath(`/o/${slug}/admin/settings`);
   return { ok: true, message: `Added “${r.name}”.` };
 }
 
 /** The "+" pop-ups in the member and committee forms: saves to Master Data and returns the new entry. */
 export async function quickAddMasterData(slug: string, kind: MasterKind, name: string): Promise<{ id: number; name: string } | { error: string }> {
-  const { org } = await requireOrgAdmin(slug, "masterdata:create");
+  const { org, user } = await requireOrgAdmin(slug, "masterdata:create");
   const r = await createMasterData(org.id, kind, name);
-  if (!("error" in r)) revalidatePath(`/o/${slug}/admin/settings`);
+  if (!("error" in r)) {
+    await logActivity(org.id, "settings", `Master data added: ${r.name}`, user.name);
+    revalidatePath(`/o/${slug}/admin/settings`);
+  }
   return r;
 }
 
 /** Deactivates a category or designation. It stays on the records that already use it; new forms no longer offer it. */
 export async function deleteCategory(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "masterdata:delete");
+  const { org, user } = await requireOrgAdmin(slug, "masterdata:delete");
   const id = Number(fd.get("id"));
   const kind = String(fd.get("kind"));
   const off = { deactivatedAt: new Date() };
   const where = { id, orgId: org.id, deactivatedAt: null };
+  const pick = { where, select: { name: true } };
+  const item = kind === "MEMBER" ? await db.memberCategory.findFirst(pick) : kind === "DESIGNATION" ? await db.committeeDesignation.findFirst(pick) : await db.financeCategory.findFirst(pick);
+  if (!item) return;
   if (kind === "MEMBER") await db.memberCategory.updateMany({ where, data: off });
   else if (kind === "DESIGNATION") await db.committeeDesignation.updateMany({ where, data: off });
   else await db.financeCategory.updateMany({ where, data: off });
+  await logActivity(org.id, "settings", `${kind === "DESIGNATION" ? "Designation" : "Category"} deactivated: ${item.name}`, user.name);
   await flash(`${kind === "DESIGNATION" ? "Designation" : "Category"} deactivated. You can reactivate it from “Show deactivated”.`);
   revalidatePath(`/o/${slug}/admin/settings`);
 }
 
 export async function saveOpeningBalance(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org } = await requireOrgAdmin(slug, "settings:edit");
+  const { org, user } = await requireOrgAdmin(slug, "settings:edit");
   const p = z
     .object({ fyStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), bank: zMoney("Bank balance"), cash: zMoney("Cash in hand") })
     .safeParse(formObject(fd));
@@ -225,6 +239,19 @@ export async function saveOpeningBalance(slug: string, _: ActionResult, fd: Form
     update: { bank: p.data.bank, cash: p.data.cash },
     create: { orgId: org.id, fyStart, bank: p.data.bank, cash: p.data.cash },
   });
+  await logActivity(org.id, "finance", `Opening balance saved for the year from ${fmtDate(fyStart)}: bank ${inr(p.data.bank)}, cash ${inr(p.data.cash)}`, user.name);
   revalidatePath(`/o/${slug}/admin`, "layout");
   return { ok: true, message: "Opening balance saved." };
+}
+
+/** Settings › Notifications: turns push notifications on or off for the whole club (devices stay registered). */
+export async function setPushEnabled(slug: string, fd: FormData) {
+  const { org, user } = await requireOrgAdmin(slug, "settings:edit");
+  const on = fd.get("enabled") === "1";
+  if (on !== org.pushEnabled) {
+    await db.organization.update({ where: { id: org.id }, data: { pushEnabled: on } });
+    await logActivity(org.id, "settings", `Push notifications turned ${on ? "on" : "off"} for all members`, user.name);
+  }
+  revalidatePath(`/o/${slug}`, "layout");
+  await flash(on ? "Push notifications are on for all members." : "Push notifications are off. Members get no alerts until you turn them on again.");
 }

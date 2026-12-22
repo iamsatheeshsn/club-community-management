@@ -16,12 +16,12 @@ function IconInput({ icon, ...rest }: { icon: ReactNode } & React.ComponentProps
   );
 }
 
-function PasswordInput({ name, placeholder, icon }: { name: string; placeholder: string; icon?: ReactNode }) {
+function PasswordInput({ name, placeholder, icon, isNew }: { name: string; placeholder: string; icon?: ReactNode; isNew?: boolean }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">{icon ?? <Lock className="h-4.5 w-4.5" />}</span>
-      <input name={name} type={show ? "text" : "password"} placeholder={placeholder} required autoComplete="current-password" className="h-12 w-full rounded-xl border border-line bg-slate-50/80 pl-11 pr-11 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
+      <input name={name} type={show ? "text" : "password"} placeholder={placeholder} required autoComplete={isNew ? "new-password" : "current-password"} minLength={isNew ? 6 : undefined} maxLength={isNew ? 64 : undefined} aria-label={placeholder} className="h-12 w-full rounded-xl border border-line bg-slate-50/80 pl-11 pr-11 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" />
       <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ink" aria-label="Toggle password">
         {show ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
       </button>
@@ -82,7 +82,7 @@ export function MemberLoginForm({ action }: { action: Act }) {
   return (
     <ActionForm action={action} className="space-y-4">
       <IconInput icon={<Phone className="h-4.5 w-4.5" />} name="mobile" inputMode="tel" placeholder="Mobile Number" required autoComplete="tel" />
-      <PasswordInput name="pin" placeholder="PIN" />
+      <PasswordInput name="password" placeholder="Password" />
       <SubmitButton size="lg" className="h-12 w-full rounded-xl" pendingText="Logging in…">
         Login
       </SubmitButton>
@@ -90,13 +90,15 @@ export function MemberLoginForm({ action }: { action: Act }) {
   );
 }
 
-export function PinForm({ action }: { action: Act }) {
+/** Member app: set the first password, or change it (then the current one is asked too). */
+export function MemberPasswordForm({ action, askCurrent }: { action: Act; askCurrent: boolean }) {
   return (
     <ActionForm action={action} className="space-y-4">
-      <PasswordInput name="pin" placeholder="New PIN (4–6 digits)" />
-      <PasswordInput name="confirm" placeholder="Confirm PIN" />
+      {askCurrent && <PasswordInput name="current" placeholder="Current password" />}
+      <PasswordInput name="password" placeholder="New password" icon={<KeyRound className="h-4.5 w-4.5" />} isNew />
+      <PasswordInput name="confirm" placeholder="Confirm new password" icon={<KeyRound className="h-4.5 w-4.5" />} isNew />
       <SubmitButton size="lg" className="h-12 w-full">
-        Save PIN
+        Save Password
       </SubmitButton>
     </ActionForm>
   );

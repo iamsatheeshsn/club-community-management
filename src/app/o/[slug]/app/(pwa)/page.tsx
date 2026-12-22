@@ -1,6 +1,7 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { BadgeCheck, BookOpen, CalendarClock, CalendarDays, ChevronRight, Contact, CreditCard, MapPin, Megaphone, MessagesSquare, User, Users, UsersRound, Vote, Wallet } from "lucide-react";
+import { NewBadge, NewContent } from "@/components/new-content";
 import { PushBanner } from "@/components/push-controls";
 import { Avatar, Pill } from "@/components/ui";
 import { pushPublicKey } from "@/lib/push";
@@ -10,6 +11,7 @@ import { eventPhase } from "@/lib/domain";
 import { fmtDate, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { pollWhere } from "@/lib/member-data";
+import { newCounts } from "@/lib/new-content";
 import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Home" };
@@ -33,7 +35,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
   const { org, member } = await requireMember(slug);
   const base = `/o/${slug}/app`;
   const today = todayUTC();
-  const [qr, events, invites, category, publicKey, openPolls] = await Promise.all([
+  const [qr, events, invites, category, publicKey, openPolls, fresh] = await Promise.all([
     QRCode.toDataURL(`${org.slug}:${member.membershipCode}`, { margin: 1, width: 160, color: { dark: "#0b1f4d", light: "#ffffff" } }),
     db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 3, include: { registrations: { where: { memberId: member.id, deactivatedAt: null } } } }),
     db.meetingInvitee.findMany({
@@ -46,6 +48,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
     pollWhere(org.id, member).then((w) =>
       db.poll.findMany({ where: { ...w, closedAt: null, endDate: { gte: today }, votes: { none: { memberId: member.id } } }, orderBy: { endDate: "asc" }, take: 5, select: { id: true, question: true, endDate: true } }),
     ),
+    newCounts(member),
   ]);
   const valid = member.status === "ACTIVE" && (!member.validTill || member.validTill >= today);
 
@@ -55,18 +58,17 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
         <div className="bg-dots-white absolute inset-0 opacity-60 [mask-image:linear-gradient(135deg,black,transparent_70%)]" />
         <span className="glow-orb -right-10 -top-10 h-40 w-40 bg-sky-400/40" />
         <span className="glow-orb -bottom-16 left-6 h-36 w-36 bg-fuchsia-500/30" />
-        <div className="relative flex items-center justify-between">
-          <span className="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.16em] text-blue-100/80">{org.name}</span>
-          <span className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${valid ? "bg-emerald-400/90 text-emerald-950" : "bg-rose-400/90 text-rose-950"}`}>
-            <span className="h-1.5 w-1.5 rounded-full bg-current" /> {valid ? "ACTIVE" : member.status}
-          </span>
-        </div>
-        <div className="relative mt-3 flex items-center gap-3">
+        <div className="relative flex items-center gap-3">
           <Avatar src={fileUrl(member.photoFileId)} name={member.name} size={52} className="shadow-lg ring-4 ring-white/25" />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] text-blue-100">{org.tagline ? org.tagline : "Welcome back,"}</p>
             <h1 className="line-clamp-2 [overflow-wrap:anywhere] text-lg font-extrabold leading-tight tracking-tight">{member.name}</h1>
-            {category && <span className="mt-1 inline-block rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ring-white/20">{category.name}</span>}
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${valid ? "bg-emerald-400/90 text-emerald-950" : "bg-rose-400/90 text-rose-950"}`}>
+                <span className="h-1.5 w-1.5 rounded-full bg-current" /> {valid ? "ACTIVE" : member.status}
+              </span>
+              {category && <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ring-white/20">{category.name}</span>}
+            </div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt="Member QR code" className="h-16 w-16 rounded-xl bg-white p-1 shadow-lg" />
@@ -85,7 +87,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
         </div>
       </div>
 
-      <PushBanner slug={slug} publicKey={publicKey} />
+      {org.pushEnabled && <PushBanner slug={slug} publicKey={publicKey} />}
 
       {invites.length > 0 && (
         <Link href={`${base}/meetings/${invites[0].meetingId}`} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4 shadow-sm">
@@ -116,16 +118,19 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
         </Link>
       )}
 
-      <div className="grid grid-cols-3 gap-2">
-        {TILES.filter((t) => !t.ledger || org.ledgerVisibleToMembers).map((t) => (
-          <Link key={t.href} href={`${base}/${t.href}`} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/90 p-2.5 shadow-card ring-1 ring-line/50 backdrop-blur transition active:scale-95">
-            <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${t.cls}`}>
-              <t.icon className="h-[18px] w-[18px]" />
-            </span>
-            <span className="text-[11px] font-semibold text-navy-900">{t.label}</span>
-          </Link>
-        ))}
-      </div>
+      <NewContent url={`${base}/new-content`} initial={fresh}>
+        <div className="grid grid-cols-3 gap-2">
+          {TILES.filter((t) => !t.ledger || org.ledgerVisibleToMembers).map((t) => (
+            <Link key={t.href} href={`${base}/${t.href}`} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-white/90 p-2.5 shadow-card ring-1 ring-line/50 backdrop-blur transition active:scale-95">
+              <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${t.cls}`}>
+                <t.icon className="h-[18px] w-[18px]" />
+              </span>
+              <span className="text-[11px] font-semibold text-navy-900">{t.label}</span>
+              <NewBadge module={t.href} />
+            </Link>
+          ))}
+        </div>
+      </NewContent>
 
       <section>
         <div className="mb-3 flex items-center justify-between">

@@ -1,12 +1,14 @@
 import "server-only";
+import type { ActivityKind } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { INCLUDE_DEACTIVATED } from "@/lib/deactivate";
 import { accountForMode, fyRange } from "@/lib/domain";
 import { todayUTC } from "@/lib/format";
 import type { PayMode, TxnSource, TxnType } from "@/generated/prisma/client";
 
-export async function logActivity(orgId: number, kind: string, message: string) {
-  await db.activity.create({ data: { orgId, kind, message: message.slice(0, 250) } }).catch(() => null);
+/** Adds an entry to the club's Activity Log. `by` is the name of the admin user (or member, with role "member") who did it. */
+export async function logActivity(orgId: number, kind: ActivityKind, message: string, by: string, role: "admin" | "member" = "admin") {
+  await db.activity.create({ data: { orgId, kind, message: message.slice(0, 250), actor: by.slice(0, 120), actorRole: role } }).catch(() => null);
 }
 
 /** Next receipt (RCPT-1234) or voucher (VCH-0123) number for the org. */

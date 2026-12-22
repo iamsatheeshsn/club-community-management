@@ -77,6 +77,7 @@ export async function saveMeeting(slug: string, id: number | null, _: ActionResu
       const m = await db.meeting.findFirst({ where: { id, orgId: org.id }, include: { agendas: { orderBy: { seq: "asc" } } } });
       if (!m) return { error: "Meeting not found." };
       await db.meeting.update({ where: { id }, data });
+      await logActivity(org.id, "meeting", `Meeting updated: ${v.title}`, user.name);
       // agendas: update in place by position so existing resolutions survive simple edits
       for (let i = 0; i < agendas.length; i++) {
         const existing = m.agendas[i];
@@ -99,7 +100,7 @@ export async function saveMeeting(slug: string, id: number | null, _: ActionResu
       mid = m.id;
       const want = await inviteeSet(org.id, committeeId);
       await db.meetingInvitee.createMany({ data: [...want].map(([memberId, designation]) => ({ meetingId: m.id, memberId, designation })) });
-      await logActivity(org.id, "meeting", `Meeting scheduled: ${v.title} on ${fmtDate(data.date)}`);
+      await logActivity(org.id, "meeting", `Meeting scheduled: ${v.title} on ${fmtDate(data.date)}`, user.name);
       queuePush(org.id, [...want.keys()], {
         title: `Meeting invitation: ${v.title}`,
         body: `${fmtDate(data.date)}${data.startTime ? ` at ${data.startTime}` : ""} · ${v.venue}${v.responseMode !== "NONE" ? ". Tap to respond." : ""}`,
@@ -140,7 +141,7 @@ export async function saveMinutes(slug: string, id: number, _: ActionResult, fd:
     await db.meetingInvitee.updateMany({ where: { meetingId: id, memberId: { notIn: [...present] } }, data: { attended: false } });
     await db.meeting.update({ where: { id }, data: { status: p.data.status, discussionPoints: p.data.discussionPoints ?? null } });
     await saveFiles(fd, org.id, id, user.name);
-    if (p.data.status === "COMPLETED" && m.status !== "COMPLETED") await logActivity(org.id, "meeting", `Minutes recorded: ${m.title}`);
+    await logActivity(org.id, "meeting", fd.get("saved") === "attendance" ? `Attendance saved: ${m.title} (${present.size} of ${m.invitees.length} present)` : `Minutes ${p.data.status === "COMPLETED" && m.status !== "COMPLETED" ? "recorded" : "updated"}: ${m.title}`, user.name);
   } catch (e) {
     return { error: errMsg(e) };
   }
@@ -150,12 +151,13 @@ export async function saveMinutes(slug: string, id: number, _: ActionResult, fd:
 }
 
 export async function setMeetingStatus(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "meetings:edit");
+  const { org, user } = await requireOrgAdmin(slug, "meetings:edit");
   const status = String(fd.get("status"));
   if (!["SCHEDULED", "COMPLETED", "CANCELLED"].includes(status)) return;
   const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { invitees: { select: { memberId: true } } } });
   if (!m) return;
   await db.meeting.update({ where: { id: m.id }, data: { status: status as "COMPLETED" } });
+  await logActivity(org.id, "meeting", `Meeting marked ${status.toLowerCase()}: ${m.title}`, user.name);
   if (status === "CANCELLED" && m.status !== "CANCELLED")
     queuePush(org.id, m.invitees.map((i) => i.memberId), { title: `Meeting cancelled: ${m.title}`, body: `The meeting on ${fmtDate(m.date)} at ${m.venue} has been cancelled.`, url: `/o/${slug}/app/meetings/${m.id}`, tag: `meeting-${m.id}` });
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
@@ -163,20 +165,22 @@ export async function setMeetingStatus(slug: string, fd: FormData) {
 }
 
 export async function deleteMeeting(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "meetings:delete");
+  const { org, user } = await requireOrgAdmin(slug, "meetings:delete");
   const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
   if (!m) return;
   await db.meeting.update({ where: { id: m.id }, data: { deactivatedAt: new Date() } }); // agendas, attendance and files stay
+  await logActivity(org.id, "meeting", `Meeting deactivated: ${m.title}`, user.name);
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
   await flash("Meeting deactivated. You can reactivate it from “Show deactivated”.");
   redirect(`/o/${slug}/admin/meetings`);
 }
 
 export async function removeMeetingAttachment(slug: string, fd: FormData) {
-  const { org } = await requireOrgAdmin(slug, "meetings:edit");
-  const a = await db.meetingAttachment.findFirst({ where: { id: Number(fd.get("id")), meeting: { orgId: org.id } } });
+  const { org, user } = await requireOrgAdmin(slug, "meetings:edit");
+  const a = await db.meetingAttachment.findFirst({ where: { id: Number(fd.get("id")), meeting: { orgId: org.id } }, include: { meeting: { select: { title: true } } } });
   if (!a) return;
   await db.meetingAttachment.update({ where: { id: a.id }, data: { deactivatedAt: new Date() } });
+  await logActivity(org.id, "meeting", `Attachment deactivated in meeting: ${a.meeting.title}`, user.name);
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
   await flash("Attachment deactivated. You can reactivate it from “Show deactivated”.");
 }
