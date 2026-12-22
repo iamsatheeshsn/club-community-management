@@ -4,7 +4,7 @@
  *   SUPERADMIN_PASSWORD  at least 10 characters
  *
  * Does nothing when a super admin already exists or the variables are not set, so it is safe to run on every
- * deploy (`npm run build:prod` runs it). Remove SUPERADMIN_PASSWORD from the host's settings after the first login. */
+ * deploy (`npm run build` runs it when DB_SETUP_ON_BUILD=1, see scripts/prebuild.mjs). Remove SUPERADMIN_PASSWORD from the host's settings after the first login. */
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../src/generated/prisma/client";

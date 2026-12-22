@@ -62,6 +62,20 @@ The `vercel-build` script (`scripts/vercel-build.mjs`) picks the mode from the p
 
 Uploads go to Vercel Blob (private) when a Blob store is connected (`BLOB_READ_WRITE_TOKEN`), otherwise to `UPLOAD_DIR`. Vercel limits request bodies to about 4.5 MB.
 
+## Deploying to Hostinger (Node.js web app)
+
+Upload a zip of the repository (`git archive --format=zip -o app.zip HEAD`) as a Node.js web app. Hostinger detects Next.js, runs `npm install` and `npm run build`, and adds a MySQL database with its `DATABASE_URL`. Environment variables:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | set by Hostinger when the database is connected |
+| `AUTH_SECRET` | long random string |
+| `UPLOAD_DIR` | an absolute folder outside the app, e.g. `/home/<user>/club-storage/uploads` (redeploys replace the app folder); push keys are kept beside it |
+| `DB_SETUP_ON_BUILD` | `1`: `npm run build` first applies migrations and creates the first super admin (`scripts/prebuild.mjs`) |
+| `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD` | the first super admin, created only while none exists; remove the password after the first login |
+
+Never run the seed (`npm run db:seed`) against a live database: it empties every table.
+
 ## Scripts
 
 | Command | Purpose |
