@@ -114,8 +114,18 @@ export function currentFy(org: { fyStartMonth: number }) {
   return fyRange(todayUTC(), org.fyStartMonth);
 }
 
-export async function nextMembershipCode(orgId: number, prefix: string) {
+/** Splits a membership ID into its prefix and running number: "GM97-012" → ["GM97-", "012"], "DEM7" → ["DEM", "7"]. */
+export function splitMembershipCode(code: string): [prefix: string, digits: string] {
+  const m = code.match(/^(.*?)(\d+)$/);
+  return m ? [m[1], m[2]] : [code, ""];
+}
+
+/** Next membership ID with the same prefix as the club's latest member, e.g. GM97-013 after GM97-012. */
+export async function nextMembershipCode(orgId: number, prefix: string, width = 3) {
   const all = await db.member.findMany({ where: { orgId, membershipCode: { startsWith: prefix } }, select: { membershipCode: true } });
-  const max = all.reduce((m, r) => Math.max(m, Number(r.membershipCode.slice(prefix.length)) || 0), 0);
-  return `${prefix}${String(max + 1).padStart(3, "0")}`;
+  const max = all.reduce((m, r) => {
+    const rest = r.membershipCode.slice(prefix.length);
+    return /^\d+$/.test(rest) ? Math.max(m, Number(rest)) : m; // "GM" must not read "GM97-001" as number 97
+  }, 0);
+  return `${prefix}${String(max + 1).padStart(width, "0")}`;
 }
