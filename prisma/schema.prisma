@@ -216,7 +216,7 @@ model ContentView {
   id       Int      @id @default(autoincrement())
   memberId Int
   member   Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  kind     String   @db.VarChar(20) // notice | poll | event | forum
+  kind     String   @db.VarChar(20) // notice | event | forum, or bell-* for an entry read in the notification bell
   refId    Int
   viewedAt DateTime @default(now())
 

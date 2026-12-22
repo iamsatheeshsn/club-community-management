@@ -1,6 +1,6 @@
 import { AdminShell, type NavItem } from "@/components/admin-shell";
 import { requireOrgAdmin } from "@/lib/auth/session";
-import { orgNotifications } from "@/lib/notifications";
+import { orgUserNotifications } from "@/lib/notifications";
 import { APP_NAME } from "@/lib/constants";
 import type { Feature } from "@/lib/permissions";
 import { fileUrl } from "@/lib/storage";
@@ -28,12 +28,7 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
     { href: `${base}/settings`, label: "Settings", icon: "settings", section: "Admin" },
   ];
   const nav: NavItem[] = all.filter((n) => !n.need || sees(...n.need)).map(({ need: _n, ...n }) => (void _n, n));
-  // alerts only for modules this user can open
-  const AREA: Record<string, Feature> = { members: "members", "membership-fees": "fees", events: "registrations", meetings: "meetings", notices: "notices", finance: "finance" };
-  const notifications = (await orgNotifications(org)).filter((n) => {
-    const area = n.href?.split(`${base}/`)[1]?.split(/[/?]/)[0];
-    return !area || !AREA[area] || sees(AREA[area]);
-  });
+  const notifications = await orgUserNotifications(org, can);
   return (
     <AdminShell
       nav={nav}
@@ -43,6 +38,7 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
       logout={orgLogout}
       searchAction={`${base}/members`}
       notifications={notifications}
+      notifyUrl={`${base}/live`}
       notifyScope={`org-${org.id}-${user.id}`}
     >
       {children}

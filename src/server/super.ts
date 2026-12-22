@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
@@ -89,7 +90,7 @@ export async function toggleOrganization(fd: FormData) {
   await requireSuper();
   const id = Number(fd.get("id"));
   const org = await db.organization.findUnique({ where: { id } });
-  if (!org) return;
+  if (!org) return gone(null, "organization");
   await db.organization.update({ where: { id }, data: { isActive: !org.isActive } });
   revalidatePath("/admin/organizations");
   revalidatePath(`/admin/organizations/${id}`);

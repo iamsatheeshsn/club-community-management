@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -51,7 +52,7 @@ export async function saveFeePlan(slug: string, id: number | null, _: ActionResu
 export async function assignFeePlan(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "fees:create");
   const plan = await db.feePlan.findFirst({ where: { id: Number(fd.get("planId")), orgId: org.id } });
-  if (!plan) return;
+  if (!plan) return gone(slug, "fee plan");
   const members = await db.member.findMany({ where: { orgId: org.id, status: "ACTIVE", fees: { none: { feePlanId: plan.id } } }, select: { id: true } });
   if (members.length) {
     await db.memberFee.createMany({ data: members.map((m) => ({ orgId: org.id, memberId: m.id, feePlanId: plan.id, amount: plan.amount })) });
@@ -104,7 +105,7 @@ export async function recordFeePayment(slug: string, feeId: number, _: ActionRes
 export async function undoFeePayment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "fees:edit");
   const fee = await db.memberFee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { member: { select: { name: true } } } });
-  if (!fee || fee.status !== "PAID") return;
+  if (!fee || fee.status !== "PAID") return gone(slug, "fee");
   await removeTransaction(org.id, fee.transactionId);
   await db.memberFee.update({ where: { id: fee.id }, data: { status: "UNPAID", paidOn: null, mode: null, reference: null, transactionId: null } });
   await logActivity(org.id, "payment", `Membership fee payment undone: ${fee.member.name} (${inr(fee.amount)})`, user.name);
@@ -115,7 +116,7 @@ export async function undoFeePayment(slug: string, fd: FormData) {
 export async function removeMemberFee(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "fees:delete");
   const fee = await db.memberFee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { member: { select: { name: true } } } });
-  if (!fee || fee.status === "PAID") return;
+  if (!fee || fee.status === "PAID") return gone(slug, "fee");
   await db.memberFee.update({ where: { id: fee.id }, data: { deactivatedAt: new Date() } });
   await logActivity(org.id, "fees", `Membership fee deactivated: ${fee.member.name} (${inr(fee.amount)})`, user.name);
   refresh(slug);
@@ -204,7 +205,7 @@ export async function markContributionPaid(slug: string, id: number, _: ActionRe
 export async function deleteContribution(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "fees:delete");
   const c = await db.contribution.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { member: { select: { name: true } } } });
-  if (!c) return;
+  if (!c) return gone(slug, "contribution");
   const at = new Date(); // the linked income entry is deactivated with it (same timestamp, restored together)
   await removeTransaction(org.id, c.transactionId, at);
   await db.contribution.update({ where: { id: c.id }, data: { deactivatedAt: at } });

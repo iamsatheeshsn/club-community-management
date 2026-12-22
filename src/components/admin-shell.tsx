@@ -8,6 +8,7 @@ import { ICONS, type IconName } from "./icons";
 import { Avatar } from "./ui";
 import { ConfirmForm } from "./form";
 import { NotificationBell } from "./notification-bell";
+import { useLatest } from "./use-latest";
 import type { NotificationItem } from "@/lib/notifications";
 import { cn } from "@/lib/format";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
@@ -22,7 +23,8 @@ export function AdminShell({
   orgChip,
   logout,
   searchAction,
-  notifications = [],
+  notifications,
+  notifyUrl,
   notifyScope = "admin",
   notifyAll,
   theme = "org",
@@ -34,7 +36,9 @@ export function AdminShell({
   orgChip?: { logo?: string | null; name: string };
   logout: () => Promise<void>;
   searchAction?: string;
-  notifications?: NotificationItem[];
+  notifications: NotificationItem[];
+  /** Where the bell gets its latest entries while the portal stays open. */
+  notifyUrl: string;
   notifyScope?: string;
   notifyAll?: string;
   theme?: "platform" | "org";
@@ -42,6 +46,7 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [alerts] = useLatest(notifyUrl, notifications, 60_000);
   const [open, setOpen] = useState(false);
   const isActive = (n: NavItem) => (n.exact ? pathname === n.href : pathname === n.href || pathname.startsWith(n.href + "/"));
 
@@ -149,7 +154,7 @@ export function AdminShell({
             </form>
           )}
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <NotificationBell items={notifications} scope={notifyScope} allHref={notifyAll} />
+            <NotificationBell items={alerts} scope={notifyScope} allHref={notifyAll} />
             <Link href={user.href ?? "#"} className="flex items-center gap-2.5 rounded-xl border border-line bg-white py-1 pl-1 pr-3 shadow-sm transition hover:border-brand-200">
               <Avatar src={user.photo} name={user.name} size={28} className="ring-0" />
               <span className="hidden text-left leading-tight md:block">

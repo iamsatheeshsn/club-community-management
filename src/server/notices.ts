@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -91,7 +92,7 @@ export async function noticeAction(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, op === "delete" ? "notices:delete" : op === "duplicate" ? "notices:create" : "notices:edit");
   const id = Number(fd.get("id"));
   const n = await db.notice.findFirst({ where: { id, orgId: org.id }, include: { attachments: true } });
-  if (!n) return;
+  if (!n) return gone(slug, "notice");
   if (op === "delete") {
     await db.notice.update({ where: { id }, data: { deactivatedAt: new Date() } }); // attachments stay with it
     await logActivity(org.id, "notice", `Notice deactivated: ${n.title}`, user.name);
@@ -117,7 +118,7 @@ export async function noticeAction(slug: string, fd: FormData) {
 export async function removeNoticeAttachment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "notices:edit");
   const a = await db.noticeAttachment.findFirst({ where: { id: Number(fd.get("id")), notice: { orgId: org.id } }, include: { notice: { select: { title: true } } } });
-  if (!a) return;
+  if (!a) return gone(slug, "attachment");
   await db.noticeAttachment.update({ where: { id: a.id }, data: { deactivatedAt: new Date() } });
   await logActivity(org.id, "notice", `Attachment deactivated in notice: ${a.notice.title}`, user.name);
   revalidatePath(`/o/${slug}/admin/notices/${a.noticeId}/edit`);

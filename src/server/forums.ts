@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireMember, requireOrgAdmin } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/action";
+import { gone, stale } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { logActivity } from "@/lib/org";
 import { queuePush } from "@/lib/push";
@@ -57,8 +58,8 @@ async function createThread(slug: string, orgId: number, author: Author, fd: For
 
 async function createReply(slug: string, orgId: number, threadId: number, author: Author, fd: FormData, admin: boolean): Promise<ActionResult> {
   const thread = await db.forumThread.findFirst({ where: { id: threadId, orgId } });
-  if (!thread) return { error: "This discussion is no longer available." };
-  if (thread.locked && !admin) return { error: "This discussion is locked. New replies are turned off." };
+  if (!thread) return stale(slug, "This discussion is no longer available, so your reply was not posted.");
+  if (thread.locked && !admin) return stale(slug, "This discussion is locked. New replies are turned off.");
   const body = text(fd, "body");
   if (!body) return { error: "Write a reply first.", fieldErrors: { body: "Write a reply" } };
   if (body.length > 3000) return { error: "Keep the reply under 3000 characters.", fieldErrors: { body: "Too long" } };
@@ -114,16 +115,15 @@ export async function moderateForum(slug: string, fd: FormData) {
   const id = Number(fd.get("id"));
   if (op === "delete-reply") {
     const r = await db.forumReply.findFirst({ where: { id, thread: { orgId: org.id } }, include: { thread: { select: { title: true } } } });
-    if (r) {
-      await removeReply(r.id);
-      await logActivity(org.id, "forum", `Reply by ${r.authorName} deactivated in: ${r.thread.title}`, user.name);
-    }
+    if (!r) return gone(slug, "reply");
+    await removeReply(r.id);
+    await logActivity(org.id, "forum", `Reply by ${r.authorName} deactivated in: ${r.thread.title}`, user.name);
     await flash("Reply deactivated. It can be reactivated from the discussion’s “Show deactivated” replies.");
     revalidate(slug);
     return;
   }
   const t = await db.forumThread.findFirst({ where: { id, orgId: org.id } });
-  if (!t) return;
+  if (!t) return gone(slug, "discussion");
   if (op === "delete") {
     await removeThread(t.id);
     await logActivity(org.id, "forum", `Discussion deactivated: ${t.title}`, user.name);
@@ -154,7 +154,7 @@ export async function memberReply(slug: string, threadId: number, _: ActionResul
 export async function toggleForumLike(slug: string, threadId: number) {
   const { org, member } = await requireMember(slug);
   const t = await db.forumThread.findFirst({ where: { id: threadId, orgId: org.id }, select: { id: true } });
-  if (!t) return;
+  if (!t) return gone(slug, "discussion");
   const mine = await db.forumLike.findUnique({ where: { threadId_memberId: { threadId, memberId: member.id } } });
   if (mine) await db.forumLike.delete({ where: { id: mine.id } });
   else await db.forumLike.create({ data: { threadId, memberId: member.id } }).catch(() => null);
@@ -167,13 +167,14 @@ export async function memberDeletePost(slug: string, fd: FormData) {
   const id = Number(fd.get("id"));
   if (fd.get("kind") === "reply") {
     const r = await db.forumReply.findFirst({ where: { id, memberId: member.id, thread: { orgId: org.id } } });
-    if (r) await removeReply(r.id);
+    if (!r) return gone(slug, "reply");
+    await removeReply(r.id);
     await flash("Your reply was deactivated. A club admin can reactivate it.");
     revalidate(slug);
     return;
   }
   const t = await db.forumThread.findFirst({ where: { id, memberId: member.id, orgId: org.id } });
-  if (!t) return;
+  if (!t) return gone(slug, "discussion");
   await removeThread(t.id);
   await logActivity(org.id, "forum", `Discussion deactivated: ${t.title}`, member.name, "member");
   await flash("Your discussion was deactivated. A club admin can reactivate it.");

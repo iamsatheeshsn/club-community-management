@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
@@ -118,7 +119,7 @@ export async function setMemberStatus(slug: string, fd: FormData) {
   const status = String(fd.get("status"));
   if (!["ACTIVE", "INACTIVE", "EXPIRED", "PENDING"].includes(status)) return;
   const m = await db.member.findFirst({ where: { id, orgId: org.id }, select: { name: true } });
-  if (!m) return;
+  if (!m) return gone(slug, "member");
   await db.member.updateMany({ where: { id, orgId: org.id }, data: { status: status as "ACTIVE" } });
   await logActivity(org.id, "member", `${m.name} marked ${status.toLowerCase()}`, user.name);
   revalidatePath(`/o/${slug}/admin/members`);

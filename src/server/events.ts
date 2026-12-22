@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -100,7 +101,7 @@ export async function saveEvent(slug: string, id: number | null, _: ActionResult
 export async function toggleEventRegistration(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "events:edit");
   const e = await db.event.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
-  if (!e) return;
+  if (!e) return gone(slug, "event");
   await db.event.update({ where: { id: e.id }, data: { regOpen: !e.regOpen } });
   await logActivity(org.id, "event", `Registration ${e.regOpen ? "closed" : "opened"}: ${e.name}`, user.name);
   refresh(slug);
@@ -110,7 +111,7 @@ export async function toggleEventRegistration(slug: string, fd: FormData) {
 export async function deleteEvent(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "events:delete");
   const e = await db.event.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { registrations: { where: { deactivatedAt: null } } } });
-  if (!e) return;
+  if (!e) return gone(slug, "event");
   // Nothing is deleted: the event, its registrations and files stay. Its registration income leaves the
   // accounts with it (same timestamp, so reactivating the event brings exactly those entries back).
   const at = new Date();
@@ -207,7 +208,7 @@ async function pushEventPaid(slug: string, orgId: number, memberId: number, even
 export async function verifyEventPayment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "registrations:edit");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "UNPAID", referenceNo: { not: null } } });
-  if (!r) return;
+  if (!r) return gone(slug, "registration");
   await postEventIncome(org.id, r.id, r.mode ?? "GPAY", r.referenceNo, user.name, todayUTC());
   await pushEventPaid(slug, org.id, r.memberId, r.eventId);
   refresh(slug);
@@ -218,7 +219,7 @@ export async function verifyEventPayment(slug: string, fd: FormData) {
 export async function rejectEventPayment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "registrations:edit");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "UNPAID", referenceNo: { not: null } }, include: { event: { select: { name: true } }, member: { select: { name: true } } } });
-  if (!r) return;
+  if (!r) return gone(slug, "registration");
   await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", referenceNo: null, mode: null, proofFileId: null } });
   await logActivity(org.id, "payment", `Payment reference rejected: ${r.member.name} – ${r.event.name}`, user.name);
   await deleteUpload(r.proofFileId);
@@ -236,7 +237,7 @@ export async function rejectEventPayment(slug: string, fd: FormData) {
 export async function undoEventPayment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "registrations:edit");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PAID" }, include: { event: { select: { name: true, amount: true } }, member: { select: { name: true } } } });
-  if (!r || !r.transactionId) return;
+  if (!r || !r.transactionId) return gone(slug, "registration");
   await removeTransaction(org.id, r.transactionId);
   await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", mode: null, referenceNo: null, paidAt: null, verifiedBy: null, transactionId: null, proofFileId: null } });
   await logActivity(org.id, "payment", `Event payment undone: ${r.member.name} – ${r.event.name} (${inr(r.event.amount)})`, user.name);
@@ -248,7 +249,7 @@ export async function undoEventPayment(slug: string, fd: FormData) {
 export async function removeRegistration(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "registrations:delete");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { event: { select: { name: true } }, member: { select: { name: true } } } });
-  if (!r) return;
+  if (!r) return gone(slug, "registration");
   const at = new Date();
   await removeTransaction(org.id, r.transactionId, at);
   await db.eventRegistration.update({ where: { id: r.id }, data: { deactivatedAt: at } });

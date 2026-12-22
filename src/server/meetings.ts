@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -155,7 +156,7 @@ export async function setMeetingStatus(slug: string, fd: FormData) {
   const status = String(fd.get("status"));
   if (!["SCHEDULED", "COMPLETED", "CANCELLED"].includes(status)) return;
   const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { invitees: { select: { memberId: true } } } });
-  if (!m) return;
+  if (!m) return gone(slug, "meeting");
   await db.meeting.update({ where: { id: m.id }, data: { status: status as "COMPLETED" } });
   await logActivity(org.id, "meeting", `Meeting marked ${status.toLowerCase()}: ${m.title}`, user.name);
   if (status === "CANCELLED" && m.status !== "CANCELLED")
@@ -167,7 +168,7 @@ export async function setMeetingStatus(slug: string, fd: FormData) {
 export async function deleteMeeting(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "meetings:delete");
   const m = await db.meeting.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
-  if (!m) return;
+  if (!m) return gone(slug, "meeting");
   await db.meeting.update({ where: { id: m.id }, data: { deactivatedAt: new Date() } }); // agendas, attendance and files stay
   await logActivity(org.id, "meeting", `Meeting deactivated: ${m.title}`, user.name);
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");
@@ -178,7 +179,7 @@ export async function deleteMeeting(slug: string, fd: FormData) {
 export async function removeMeetingAttachment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "meetings:edit");
   const a = await db.meetingAttachment.findFirst({ where: { id: Number(fd.get("id")), meeting: { orgId: org.id } }, include: { meeting: { select: { title: true } } } });
-  if (!a) return;
+  if (!a) return gone(slug, "attachment");
   await db.meetingAttachment.update({ where: { id: a.id }, data: { deactivatedAt: new Date() } });
   await logActivity(org.id, "meeting", `Attachment deactivated in meeting: ${a.meeting.title}`, user.name);
   revalidatePath(`/o/${slug}/admin/meetings`, "layout");

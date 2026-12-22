@@ -6,7 +6,6 @@ import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { fmtDate, todayUTC } from "@/lib/format";
 import { pollWhere } from "@/lib/member-data";
-import { markViewed } from "@/lib/new-content";
 import { pollPhase, resultsVisible, tally } from "@/lib/polls";
 import { votePoll } from "@/server/polls";
 import { VoteForm } from "../vote-form";
@@ -21,7 +20,6 @@ export default async function MemberPoll({ params }: PageProps<"/o/[slug]/app/po
     include: { options: { orderBy: { sortOrder: "asc" } }, votes: { select: { optionId: true, memberId: true } } },
   });
   if (!poll) notFound();
-  await markViewed(member.id, "poll", poll.id);
   const today = todayUTC();
   const phase = pollPhase(poll, today);
   const mine = poll.votes.filter((v) => v.memberId === member.id).map((v) => v.optionId);
@@ -54,6 +52,12 @@ export default async function MemberPoll({ params }: PageProps<"/o/[slug]/app/po
           </div>
         </div>
 
+        {phase === "CLOSED" && !voted && (
+          <p role="status" className="flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-xs font-semibold text-amber-800 ring-1 ring-amber-100">
+            <Lock className="h-4 w-4 shrink-0" /> Voting has closed for this poll, so votes can no longer be sent.
+          </p>
+        )}
+
         {phase === "LIVE" && (
           <div className="rounded-2xl bg-white/70 p-3 shadow-card ring-1 ring-line/50 backdrop-blur">
             {voted && <p className="mb-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">✓ You have voted. You can change your choice until the poll closes.</p>}
@@ -70,7 +74,7 @@ export default async function MemberPoll({ params }: PageProps<"/o/[slug]/app/po
             t.voters ? (
               <PollBars rows={t.rows} mine={mine} />
             ) : (
-              <p className="text-sm text-muted">No votes yet. Be the first!</p>
+              <p className="text-sm text-muted">{phase === "CLOSED" ? "No one voted in this poll." : "No votes yet. Be the first!"}</p>
             )
           ) : (
             <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 text-xs text-muted">

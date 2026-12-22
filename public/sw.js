@@ -54,6 +54,8 @@ self.addEventListener("push", (e) => {
   } catch {
     d = { body: e.data ? e.data.text() : "" };
   }
+  // an open app updates its unread counts straight away
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => wins.forEach((w) => w.postMessage({ type: "new-content" }))));
   e.waitUntil(
     self.registration.showNotification(d.title || "CommunityOS", {
       body: d.body || "",

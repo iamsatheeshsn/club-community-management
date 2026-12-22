@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, BadgeIndianRupee, Bell, BellOff, Building2, CalendarClock, CalendarDays, CheckCheck, CreditCard, Megaphone, MessagesSquare, UserPlus, Vote, Wallet } from "lucide-react";
 import type { NotificationItem } from "@/lib/notifications";
 import { cn } from "@/lib/format";
+import { CountBadge } from "./count-badge";
 
 const ICON = { payment: CreditCard, fees: Wallet, meeting: CalendarClock, event: CalendarDays, member: UserPlus, notice: Megaphone, alert: AlertTriangle, org: Building2, subscription: BadgeIndianRupee, poll: Vote, forum: MessagesSquare } as const;
 const TONE = {
@@ -16,7 +17,8 @@ const TONE = {
   sky: "bg-sky-50 text-sky-600 ring-sky-100",
 } as const;
 
-/* read-state lives in localStorage so it survives reloads; a tiny store keeps components in sync */
+/* Admin portals: read-state lives in localStorage so it survives reloads; a tiny store keeps components in sync.
+   The member app keeps it in the database instead (`onRead`), so it is the same on every device. */
 const listeners = new Set<() => void>();
 const keyOf = (scope: string) => `cos-notif-read:${scope}`;
 function readSet(scope: string): string {
@@ -41,9 +43,11 @@ const subscribe = (l: () => void) => {
   };
 };
 
-export function NotificationBell({ items, scope, variant = "admin", allHref }: { items: NotificationItem[]; scope: string; variant?: "admin" | "app"; allHref?: string }) {
+export function NotificationBell({ items, scope, variant = "admin", allHref, onRead }: { items: NotificationItem[]; scope: string; variant?: "admin" | "app"; allHref?: string; onRead?: (ids: string[]) => Promise<boolean> }) {
   const raw = useSyncExternalStore(subscribe, () => readSet(scope), () => "[]");
-  const read = new Set<string>(JSON.parse(raw));
+  const local: string[] = JSON.parse(raw);
+  const [tapped, setTapped] = useState<string[]>([]); // shown as read at once, before the server answers
+  const read = new Set<string>(onRead ? [...items.filter((i) => i.read).map((i) => i.id), ...tapped] : local);
   const unread = items.filter((i) => !read.has(i.id));
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -60,7 +64,17 @@ export function NotificationBell({ items, scope, variant = "admin", allHref }: {
     };
   }, [open]);
 
-  const markRead = (ids: string[]) => writeSet(scope, [...new Set([...read, ...ids])]);
+  // Entries read on this phone before the member app kept this in the database: hand them over once.
+  useEffect(() => {
+    if (!onRead || raw === "[]") return;
+    void onRead(JSON.parse(raw)).then((ok) => ok && writeSet(scope, []));
+  }, [onRead, raw, scope]);
+
+  const markRead = (ids: string[]) => {
+    if (!onRead) return writeSet(scope, [...new Set([...local, ...ids])]);
+    setTapped((t) => [...new Set([...t, ...ids])]);
+    void onRead(ids).then(() => setTapped((t) => t.filter((id) => !ids.includes(id))));
+  };
   const app = variant === "app";
 
   return (
@@ -77,11 +91,7 @@ export function NotificationBell({ items, scope, variant = "admin", allHref }: {
         )}
       >
         <Bell className={cn("h-[18px] w-[18px]", unread.length > 0 && "origin-top animate-[ring_1.6s_ease-in-out_2]")} />
-        {unread.length > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-            {unread.length > 9 ? "9+" : unread.length}
-          </span>
-        )}
+        <CountBadge count={unread.length} />
       </button>
 
       {open && (

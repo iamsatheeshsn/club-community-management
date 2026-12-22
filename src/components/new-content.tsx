@@ -1,45 +1,63 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { NewCounts, NewModule } from "@/lib/new-content";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
+import type { MemberLive } from "@/lib/notifications";
+import type { NewModule } from "@/lib/new-content";
 import { cn } from "@/lib/format";
+import { CountBadge } from "./count-badge";
+import { useLatest } from "./use-latest";
 
-const Counts = createContext<NewCounts | null>(null);
-const EVERY = 60_000;
+const EVERY = 15_000;
+type Live = MemberLive & { markRead: (ids: string[]) => Promise<boolean> };
+const LiveContext = createContext<Live | null>(null);
 
-/** Keeps the home screen's NEW badges current: checks again when it is opened, comes back into view, and every minute. */
-export function NewContent({ url, initial, children }: { url: string; initial: NewCounts; children: ReactNode }) {
-  const [latest, setLatest] = useState<NewCounts | null>(null);
+/**
+ * Keeps the whole member app current while it stays open: the unread counts and the bell from each answer, and the
+ * page itself (home screen cards, lists, an open poll) by refreshing it when `version` says something was published,
+ * changed, closed or deactivated. Text typed into a form on the page stays.
+ */
+export function LiveContent({ url, initial, children }: { url: string; initial: MemberLive; children: ReactNode }) {
+  const router = useRouter();
+  const editing = usePathname().endsWith("/profile/edit"); // its save check compares with what was first shown
+  const shown = useRef(initial.version);
   useEffect(() => {
-    let gone = false;
-    const check = async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const res = await fetch(url, { cache: "no-store", redirect: "error" });
-        if (res.ok && !gone) setLatest(await res.json());
-      } catch {} // offline or signed out: keep what is shown
-    };
-    // Going back to the home screen can show a saved copy of it, so ask once on arrival too.
-    check();
-    const timer = setInterval(check, EVERY);
-    document.addEventListener("visibilitychange", check);
-    return () => {
-      gone = true;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
-    };
-  }, [url]);
-  return <Counts value={latest ?? initial}>{children}</Counts>;
+    shown.current = initial.version;
+  }, [initial]);
+
+  const [live, ask] = useLatest(url, initial, EVERY, {
+    onLatest: (data) => {
+      if (data.version === shown.current || editing) return;
+      shown.current = data.version;
+      router.refresh();
+    },
+    onSignedOut: () => router.refresh(), // the server then sends them to the login page
+  });
+
+  // keepalive: the request survives the tap that also opens the item's page
+  const markRead = useCallback(
+    async (read: string[]) => {
+      const done = await ask({ method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ read }) });
+      if (done === "overtaken") await ask(); // the later answer may have been read before this was saved
+      return !!done;
+    },
+    [ask],
+  );
+  const value = useMemo(() => ({ ...live, markRead }), [live, markRead]);
+  return <LiveContext value={value}>{children}</LiveContext>;
 }
 
-/** NEW badge in the top-right corner of a home screen card (the card must be `relative`). */
-export function NewBadge({ module }: { module: string }) {
-  const n = useContext(Counts)?.[module as NewModule] ?? 0;
+export const useLive = () => useContext(LiveContext);
+
+/** Unread count on a home screen icon (polls: waiting for the member's vote). */
+export function ModuleCount({ module }: { module: string }) {
+  const n = useLive()?.counts[module as NewModule] ?? 0;
   if (!n) return null;
   return (
-    <span className="animate-pop absolute -right-1 -top-1.5 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-2 py-[3px] text-[9px] font-extrabold uppercase leading-none tracking-wider text-white shadow-md shadow-rose-500/40 ring-2 ring-white">
-      New<span className="sr-only">: {n} not opened yet</span>
-    </span>
+    <>
+      <CountBadge count={n} />
+      <span className="sr-only">{module === "polls" ? `${n} waiting for your vote` : `${n} unread`}</span>
+    </>
   );
 }
 

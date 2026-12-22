@@ -7,10 +7,11 @@ import { CalendarDays, ChevronLeft, Home, Megaphone, User } from "lucide-react";
 import { BrandMark } from "@/components/admin-shell";
 import { cn } from "@/lib/format";
 import { NotificationBell } from "@/components/notification-bell";
-import type { NotificationItem } from "@/lib/notifications";
+import { useLive } from "@/components/new-content";
 
-export function MobileShell({ base, orgName, logo, notifications, notifyScope, children }: { base: string; orgName: string; logo: string | null; notifications: NotificationItem[]; notifyScope: string; children: ReactNode }) {
+export function MobileShell({ base, orgName, logo, notifyScope, children }: { base: string; orgName: string; logo: string | null; notifyScope: string; children: ReactNode }) {
   const path = usePathname();
+  const live = useLive();
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
   }, []);
@@ -32,7 +33,7 @@ export function MobileShell({ base, orgName, logo, notifications, notifyScope, c
             <div className="truncate text-sm font-extrabold tracking-tight text-navy-900">{orgName}</div>
             <div className="text-[10px] font-semibold text-brand-600">Member App</div>
           </div>
-          <NotificationBell items={notifications} scope={notifyScope} variant="app" allHref={`${base}/notices`} />
+          <NotificationBell items={live?.notifications ?? []} onRead={live?.markRead} scope={notifyScope} variant="app" allHref={`${base}/notices`} />
         </header>
         <main key={path} className="relative flex-1 animate-rise px-3.5 pb-28 pt-3">{children}</main>
         <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">

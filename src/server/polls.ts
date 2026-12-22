@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireMember, requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zReq, type ActionResult } from "@/lib/action";
+import { gone, stale } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { parseDateInput, todayUTC } from "@/lib/format";
 import { pollWhere } from "@/lib/member-data";
@@ -114,7 +115,7 @@ export async function pollAction(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, op === "delete" ? "polls:delete" : op === "duplicate" ? "polls:create" : "polls:edit");
   const id = Number(fd.get("id"));
   const poll = await db.poll.findFirst({ where: { id, orgId: org.id }, include: { options: { orderBy: { sortOrder: "asc" } } } });
-  if (!poll) return;
+  if (!poll) return gone(slug, "poll");
   const today = todayUTC();
   if (op === "delete") {
     await db.poll.update({ where: { id }, data: { deactivatedAt: new Date() } }); // options and votes stay
@@ -169,8 +170,8 @@ export async function pollAction(slug: string, fd: FormData) {
 export async function votePoll(slug: string, pollId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const { org, member } = await requireMember(slug);
   const poll = await db.poll.findFirst({ where: { id: pollId, ...(await pollWhere(org.id, member)) }, include: { options: true } });
-  if (!poll) return { error: "This poll is not available." };
-  if (pollPhase(poll, todayUTC()) !== "LIVE") return { error: "Voting has closed for this poll." };
+  if (!poll) return stale(slug, "This poll is no longer available, so your vote was not saved.");
+  if (pollPhase(poll, todayUTC()) !== "LIVE") return stale(slug, "Voting has closed for this poll, so your vote was not saved.");
   const valid = new Set(poll.options.map((o) => o.id));
   const picked = [...new Set(fd.getAll("option").map(Number))].filter((n) => valid.has(n));
   if (!picked.length) return { error: poll.multiple ? "Choose at least one option." : "Choose an option." };

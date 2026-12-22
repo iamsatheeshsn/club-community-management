@@ -6,6 +6,7 @@ import { requireMember } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/action";
 import { eventPhase } from "@/lib/domain";
 import { todayUTC } from "@/lib/format";
+import { stale } from "@/lib/gone";
 import { logActivity } from "@/lib/org";
 import { registerAgain } from "@/lib/registrations";
 import { deleteUpload, isFile, saveUpload, UploadError } from "@/lib/storage";
@@ -13,10 +14,10 @@ import { deleteUpload, isFile, saveUpload, UploadError } from "@/lib/storage";
 export async function respondMeeting(slug: string, meetingId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const { org, member } = await requireMember(slug);
   const inv = await db.meetingInvitee.findFirst({ where: { meetingId, memberId: member.id, meeting: { orgId: org.id } }, include: { meeting: true } });
-  if (!inv) return { error: "You are not invited to this meeting." };
+  if (!inv) return stale(slug, "This meeting is no longer available.");
   const m = inv.meeting;
-  if (m.status !== "SCHEDULED") return { error: "This meeting is no longer open for responses." };
-  if (m.date < todayUTC()) return { error: "This meeting has already taken place." };
+  if (m.status !== "SCHEDULED") return stale(slug, "This meeting is no longer open for responses.");
+  if (m.date < todayUTC()) return stale(slug, "This meeting has already taken place.");
   const response = String(fd.get("response"));
   const allowed = m.responseMode === "ACCEPT_REJECT_TENTATIVE" ? ["ACCEPTED", "REJECTED", "TENTATIVE"] : m.responseMode === "ACCEPT_REJECT" ? ["ACCEPTED", "REJECTED"] : [];
   if (!allowed.includes(response)) return { error: "Please choose a valid response." };
@@ -35,8 +36,8 @@ export async function registerForEvent(slug: string, eventId: number): Promise<A
   const { org, member } = await requireMember(slug);
   if (member.status !== "ACTIVE") return { error: "Only active members can register for events." };
   const e = await db.event.findFirst({ where: { id: eventId, orgId: org.id } });
-  if (!e) return { error: "Event not found." };
-  if (eventPhase(e, todayUTC()) !== "OPEN") return { error: "Registration is not open for this event." };
+  if (!e) return stale(slug, "This event is no longer available.");
+  if (eventPhase(e, todayUTC()) !== "OPEN") return stale(slug, "Registration is not open for this event.");
   const exists = await db.eventRegistration.findUnique({ where: { eventId_memberId: { eventId, memberId: member.id } } });
   if (exists) return { ok: true, message: "You are already registered." };
   await registerAgain(org.id, eventId, member.id, Number(e.amount) === 0); // reuses a deactivated registration, if any
@@ -49,7 +50,7 @@ export async function registerForEvent(slug: string, eventId: number): Promise<A
 export async function submitEventPayment(slug: string, eventId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const { org, member } = await requireMember(slug);
   const reg = await db.eventRegistration.findFirst({ where: { eventId, memberId: member.id, orgId: org.id } });
-  if (!reg) return { error: "Please register first." };
+  if (!reg) return stale(slug, "This event or your registration is no longer available, so nothing was sent.");
   if (reg.paymentStatus === "PAID") return { error: "Payment is already confirmed." };
   const ref = String(fd.get("reference") ?? "").trim();
   if (!/^[A-Za-z0-9-]{6,40}$/.test(ref)) return { error: "Enter the UPI transaction / reference number (6–40 letters or digits).", fieldErrors: { reference: "Invalid" } };

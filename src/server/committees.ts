@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -55,7 +56,7 @@ export async function saveCommittee(slug: string, id: number | null, _: ActionRe
 export async function deleteCommittee(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "committees:delete");
   const c = await db.committee.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
-  if (!c) return;
+  if (!c) return gone(slug, "committee");
   await db.committee.update({ where: { id: c.id }, data: { deactivatedAt: new Date() } });
   await logActivity(org.id, "committee", `Committee deactivated: ${c.name}`, user.name);
   revalidatePath(`/o/${slug}/admin/committees`);

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { latestBankReconciliation } from "@/lib/bank";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zOpt, type ActionResult } from "@/lib/action";
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { fmtDate, inr } from "@/lib/format";
 import { logActivity } from "@/lib/org";
@@ -56,7 +57,7 @@ export async function uploadBankReconciliation(slug: string, _: ActionResult, fd
 export async function deleteBankReconciliation(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "bank:delete");
   const r = await db.bankReconciliation.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
-  if (!r) return;
+  if (!r) return gone(slug, "reconciliation");
   await db.bankReconciliation.update({ where: { id: r.id }, data: { deactivatedAt: new Date() } }); // kept, with its file
   await logActivity(org.id, "finance", `Bank reconciliation statement of ${fmtDate(r.statementDate)} deactivated`, user.name);
   const latest = await latestBankReconciliation(org.id);

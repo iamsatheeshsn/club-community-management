@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
@@ -136,7 +137,7 @@ export async function toggleOrgUser(slug: string, fd: FormData) {
   const id = Number(fd.get("id"));
   if (id === me.id) return;
   const u = await db.orgUser.findFirst({ where: { id, orgId: org.id } });
-  if (!u) return;
+  if (!u) return gone(slug, "user");
   const full = normalizePermissions(u.permissions) === null;
   if (full && !isAdmin) return void (await flash("Only a full-access administrator can change another full-access administrator.", "error"));
   if (full && u.isActive && !(await otherFullAdmins(org.id, id))) return void (await flash("At least one active user must keep full access.", "error"));
@@ -151,7 +152,7 @@ export async function deleteOrgUser(slug: string, fd: FormData) {
   const id = Number(fd.get("id"));
   if (id === me.id) return void (await flash("You cannot deactivate your own account.", "error"));
   const u = await db.orgUser.findFirst({ where: { id, orgId: org.id } });
-  if (!u) return;
+  if (!u) return gone(slug, "user");
   const full = normalizePermissions(u.permissions) === null;
   if (full && !isAdmin) return void (await flash("Only a full-access administrator can deactivate another full-access administrator.", "error"));
   if (full && u.isActive && !(await otherFullAdmins(org.id, id))) return void (await flash("At least one active user must keep full access.", "error"));
@@ -218,7 +219,7 @@ export async function deleteCategory(slug: string, fd: FormData) {
   const where = { id, orgId: org.id, deactivatedAt: null };
   const pick = { where, select: { name: true } };
   const item = kind === "MEMBER" ? await db.memberCategory.findFirst(pick) : kind === "DESIGNATION" ? await db.committeeDesignation.findFirst(pick) : await db.financeCategory.findFirst(pick);
-  if (!item) return;
+  if (!item) return gone(slug, "item");
   if (kind === "MEMBER") await db.memberCategory.updateMany({ where, data: off });
   else if (kind === "DESIGNATION") await db.committeeDesignation.updateMany({ where, data: off });
   else await db.financeCategory.updateMany({ where, data: off });

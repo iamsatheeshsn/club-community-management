@@ -1,5 +1,6 @@
 "use server";
 
+import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -78,7 +79,7 @@ export async function saveTransaction(slug: string, type: "INCOME" | "EXPENSE", 
 export async function deleteTransaction(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "finance:delete");
   const t = await db.transaction.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id } });
-  if (!t || t.source !== "MANUAL") return;
+  if (!t || t.source !== "MANUAL") return gone(slug, "entry");
   await db.transaction.update({ where: { id: t.id }, data: { deactivatedAt: new Date() } });
   await logActivity(org.id, t.type === "INCOME" ? "payment" : "finance", `${t.type === "INCOME" ? "Income" : "Expense"} ${t.refNo} deactivated: ${inr(t.amount)} (${t.party})`, user.name);
   revalidatePath(`/o/${slug}/admin/finance`, "layout");

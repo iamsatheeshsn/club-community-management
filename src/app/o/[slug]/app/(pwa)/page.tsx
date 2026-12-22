@@ -1,7 +1,7 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { BadgeCheck, BookOpen, CalendarClock, CalendarDays, ChevronRight, Contact, CreditCard, MapPin, Megaphone, MessagesSquare, User, Users, UsersRound, Vote, Wallet } from "lucide-react";
-import { NewBadge, NewContent } from "@/components/new-content";
+import { ModuleCount } from "@/components/new-content";
 import { PushBanner } from "@/components/push-controls";
 import { Avatar, Pill } from "@/components/ui";
 import { pushPublicKey } from "@/lib/push";
@@ -11,7 +11,6 @@ import { eventPhase } from "@/lib/domain";
 import { fmtDate, inr, toNum, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { pollWhere } from "@/lib/member-data";
-import { newCounts } from "@/lib/new-content";
 import { thumbUrl } from "@/lib/image-rules";
 
 export const metadata = { title: "Home" };
@@ -35,7 +34,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
   const { org, member } = await requireMember(slug);
   const base = `/o/${slug}/app`;
   const today = todayUTC();
-  const [qr, events, invites, category, publicKey, openPolls, fresh] = await Promise.all([
+  const [qr, events, invites, category, publicKey, openPolls] = await Promise.all([
     QRCode.toDataURL(`${org.slug}:${member.membershipCode}`, { margin: 1, width: 160, color: { dark: "#0b1f4d", light: "#ffffff" } }),
     db.event.findMany({ where: { orgId: org.id, toDate: { gte: today } }, orderBy: { fromDate: "asc" }, take: 3, include: { registrations: { where: { memberId: member.id, deactivatedAt: null } } } }),
     db.meetingInvitee.findMany({
@@ -48,7 +47,6 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
     pollWhere(org.id, member).then((w) =>
       db.poll.findMany({ where: { ...w, closedAt: null, endDate: { gte: today }, votes: { none: { memberId: member.id } } }, orderBy: { endDate: "asc" }, take: 5, select: { id: true, question: true, endDate: true } }),
     ),
-    newCounts(member),
   ]);
   const valid = member.status === "ACTIVE" && (!member.validTill || member.validTill >= today);
 
@@ -118,19 +116,17 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
         </Link>
       )}
 
-      <NewContent url={`${base}/new-content`} initial={fresh}>
-        <div className="grid grid-cols-3 gap-2">
-          {TILES.filter((t) => !t.ledger || org.ledgerVisibleToMembers).map((t) => (
-            <Link key={t.href} href={`${base}/${t.href}`} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-white/90 p-2.5 shadow-card ring-1 ring-line/50 backdrop-blur transition active:scale-95">
-              <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${t.cls}`}>
-                <t.icon className="h-[18px] w-[18px]" />
-              </span>
-              <span className="text-[11px] font-semibold text-navy-900">{t.label}</span>
-              <NewBadge module={t.href} />
-            </Link>
-          ))}
-        </div>
-      </NewContent>
+      <div className="grid grid-cols-3 gap-2">
+        {TILES.filter((t) => !t.ledger || org.ledgerVisibleToMembers).map((t) => (
+          <Link key={t.href} href={`${base}/${t.href}`} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/90 p-2.5 shadow-card ring-1 ring-line/50 backdrop-blur transition active:scale-95">
+            <span className={`relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${t.cls}`}>
+              <t.icon className="h-[18px] w-[18px]" />
+              <ModuleCount module={t.href} />
+            </span>
+            <span className="text-[11px] font-semibold text-navy-900">{t.label}</span>
+          </Link>
+        ))}
+      </div>
 
       <section>
         <div className="mb-3 flex items-center justify-between">
