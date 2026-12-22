@@ -76,6 +76,8 @@ Upload a zip of the repository (`git archive --format=zip -o app.zip HEAD`) as a
 
 Never run the seed (`npm run db:seed`) against a live database: it empties every table.
 
+Table names are lowercase on every server (`@@map` in `prisma/schema.prisma`), so a database exported from a local XAMPP install imports into Linux MySQL unchanged. Uploaded files are not in the database: copy `storage/uploads` to `UPLOAD_DIR` too.
+
 ## Scripts
 
 | Command | Purpose |

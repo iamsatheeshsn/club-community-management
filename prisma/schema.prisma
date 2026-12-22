@@ -19,6 +19,8 @@ model SuperAdmin {
   name         String   @db.VarChar(120)
   photoFileId  Int?
   createdAt    DateTime @default(now())
+
+  @@map("superadmin")
 }
 
 model Organization {
@@ -61,6 +63,8 @@ model Organization {
   activities           Activity[]
   polls                Poll[]
   forumThreads         ForumThread[]
+
+  @@map("organization")
 }
 
 model SubscriptionPayment {
@@ -77,6 +81,7 @@ model SubscriptionPayment {
   createdAt  DateTime     @default(now())
 
   @@unique([orgId, month])
+  @@map("subscriptionpayment")
 }
 
 // ───────────── Organization users & members ─────────────
@@ -105,6 +110,7 @@ model OrgUser {
   createdAt    DateTime     @default(now())
 
   @@unique([orgId, username])
+  @@map("orguser")
 }
 
 model MemberCategory {
@@ -115,6 +121,7 @@ model MemberCategory {
   members Member[]
 
   @@unique([orgId, name])
+  @@map("membercategory")
 }
 
 enum MemberStatus {
@@ -176,6 +183,7 @@ model Member {
   @@unique([orgId, membershipCode])
   @@unique([orgId, mobile])
   @@index([orgId, status])
+  @@map("member")
 }
 
 model FileAsset {
@@ -192,6 +200,7 @@ model FileAsset {
   createdAt    DateTime      @default(now())
 
   @@index([orgId])
+  @@map("fileasset")
 }
 
 model Activity {
@@ -203,6 +212,7 @@ model Activity {
   createdAt DateTime     @default(now())
 
   @@index([orgId, createdAt])
+  @@map("activity")
 }
 
 // ───────────── Notices ─────────────
@@ -245,6 +255,7 @@ model Notice {
   attachments   NoticeAttachment[]
 
   @@index([orgId, status])
+  @@map("notice")
 }
 
 model NoticeAttachment {
@@ -252,6 +263,8 @@ model NoticeAttachment {
   noticeId Int
   notice   Notice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
   fileId   Int
+
+  @@map("noticeattachment")
 }
 
 // ───────────── Finance ─────────────
@@ -290,6 +303,7 @@ model FinanceCategory {
   transactions Transaction[]
 
   @@unique([orgId, type, name])
+  @@map("financecategory")
 }
 
 model OpeningBalance {
@@ -301,6 +315,7 @@ model OpeningBalance {
   cash    Decimal      @default(0) @db.Decimal(12, 2)
 
   @@unique([orgId, fyStart])
+  @@map("openingbalance")
 }
 
 model Transaction {
@@ -325,6 +340,7 @@ model Transaction {
 
   @@unique([orgId, type, refNo])
   @@index([orgId, date])
+  @@map("transaction")
 }
 
 model FeePlan {
@@ -336,6 +352,8 @@ model FeePlan {
   periodEnd   DateTime     @db.Date
   amount      Decimal      @db.Decimal(12, 2)
   fees        MemberFee[]
+
+  @@map("feeplan")
 }
 
 enum DueStatus {
@@ -360,6 +378,7 @@ model MemberFee {
 
   @@unique([memberId, feePlanId])
   @@index([orgId, status])
+  @@map("memberfee")
 }
 
 model Contribution {
@@ -378,6 +397,7 @@ model Contribution {
   transactionId Int?
 
   @@index([orgId])
+  @@map("contribution")
 }
 
 // ───────────── Committees & meetings ─────────────
@@ -393,6 +413,8 @@ model Committee {
   isActive    Boolean           @default(true)
   members     CommitteeMember[]
   meetings    Meeting[]
+
+  @@map("committee")
 }
 
 /// Master data: designations offered when adding committee members (CommitteeMember.designation stores the name).
@@ -404,6 +426,7 @@ model CommitteeDesignation {
   sortOrder Int          @default(100)
 
   @@unique([orgId, name])
+  @@map("committeedesignation")
 }
 
 model CommitteeMember {
@@ -415,6 +438,7 @@ model CommitteeMember {
   designation String    @db.VarChar(60)
 
   @@unique([committeeId, memberId])
+  @@map("committeemember")
 }
 
 enum ResponseMode {
@@ -462,6 +486,7 @@ model Meeting {
   attachments      MeetingAttachment[]
 
   @@index([orgId, date])
+  @@map("meeting")
 }
 
 model AgendaItem {
@@ -472,6 +497,8 @@ model AgendaItem {
   title      String     @db.VarChar(255)
   resolution String?    @db.Text
   visibility Visibility @default(COMMITTEE)
+
+  @@map("agendaitem")
 }
 
 model MeetingInvitee {
@@ -488,6 +515,7 @@ model MeetingInvitee {
   attended    Boolean         @default(false)
 
   @@unique([meetingId, memberId])
+  @@map("meetinginvitee")
 }
 
 model MeetingAttachment {
@@ -495,6 +523,8 @@ model MeetingAttachment {
   meetingId Int
   meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   fileId    Int
+
+  @@map("meetingattachment")
 }
 
 // ───────────── Events ─────────────
@@ -527,6 +557,7 @@ model Event {
   registrations    EventRegistration[]
 
   @@index([orgId, fromDate])
+  @@map("event")
 }
 
 model EventRegistration {
@@ -548,6 +579,7 @@ model EventRegistration {
 
   @@unique([eventId, memberId])
   @@index([orgId])
+  @@map("eventregistration")
 }
 
 // ───────────── Web Push (member app) ─────────────
@@ -565,6 +597,7 @@ model PushSubscription {
   createdAt DateTime     @default(now())
 
   @@index([orgId, memberId])
+  @@map("pushsubscription")
 }
 
 /// Bank reconciliation statements uploaded under Reports. The most recently uploaded one
@@ -582,6 +615,7 @@ model BankReconciliation {
   createdAt     DateTime     @default(now())
 
   @@index([orgId, createdAt])
+  @@map("bankreconciliation")
 }
 
 /**
@@ -626,6 +660,7 @@ model Poll {
   votes         PollVote[]
 
   @@index([orgId, status])
+  @@map("poll")
 }
 
 model PollOption {
@@ -637,6 +672,7 @@ model PollOption {
   votes     PollVote[]
 
   @@index([pollId])
+  @@map("polloption")
 }
 
 model PollVote {
@@ -651,6 +687,7 @@ model PollVote {
 
   @@unique([optionId, memberId])
   @@index([pollId, memberId])
+  @@map("pollvote")
 }
 
 /**
@@ -680,6 +717,7 @@ model ForumThread {
   likes      ForumLike[]
 
   @@index([orgId, lastPostAt])
+  @@map("forumthread")
 }
 
 model ForumReply {
@@ -695,6 +733,7 @@ model ForumReply {
   createdAt   DateTime    @default(now())
 
   @@index([threadId, createdAt])
+  @@map("forumreply")
 }
 
 model ForumImage {
@@ -705,6 +744,7 @@ model ForumImage {
   sortOrder Int         @default(0)
 
   @@index([threadId])
+  @@map("forumimage")
 }
 
 model ForumLike {
@@ -716,4 +756,5 @@ model ForumLike {
   createdAt DateTime    @default(now())
 
   @@unique([threadId, memberId])
+  @@map("forumlike")
 }
