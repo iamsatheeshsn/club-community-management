@@ -4,19 +4,19 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
-import { errMsg, fieldErrors, formObject, zReq, type ActionResult } from "@/lib/action";
+import { errMsg, fieldErrors, formObject, type ActionResult } from "@/lib/action";
 import { requireMember } from "@/lib/auth/session";
 import { BLOOD_GROUPS, GENDERS, MARITAL, QUALIFICATIONS } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { flash } from "@/lib/flash";
 import { dateInput, parseDateInput } from "@/lib/format";
-import { cleanNumber, PERSONAL_LABELS, personalFields } from "@/lib/member-fields";
+import { cleanNumber, ownProfileFields, PERSONAL_LABELS } from "@/lib/member-fields";
 import { logActivity } from "@/lib/org";
 import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
 
-// Only these fields are read from the form. Membership ID, mobile (the login), category, status, validity, fees,
+// Only these fields are read from the form. Name, membership ID, mobile (the login), category, status, validity, fees,
 // committee roles and the admin's notes are not in it, so a member cannot change them whatever they send.
-const schema = z.object({ name: zReq("Full name", 120), ...personalFields });
+const schema = z.object(ownProfileFields);
 type Key = keyof z.infer<typeof schema>;
 
 const CHOICES: Partial<Record<Key, readonly string[]>> = { gender: GENDERS, bloodGroup: BLOOD_GROUPS, maritalStatus: MARITAL, qualification: QUALIFICATIONS };

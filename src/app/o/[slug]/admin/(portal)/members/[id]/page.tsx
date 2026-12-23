@@ -1,16 +1,20 @@
 import { notFound } from "next/navigation";
 import { Pagination, paginate } from "@/components/list-tools";
-import { CalendarCheck, KeyRound, Pencil } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/form";
+import { Ban, CalendarCheck, HandCoins, KeyRound, Pencil, Undo2 } from "lucide-react";
+import { DeactivatedTag, ReactivateButton } from "@/components/deactivated";
+import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
 import { Modal } from "@/components/client-bits";
-import { Avatar, Card, CardHeader, DL, Field, Input, LinkButton, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
+import { Avatar, Card, CardHeader, DL, Field, Input, LinkButton, PageHeader, Pill, StatusPill, Table, Td, Th, buttonClass } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { modeChoices, payModes } from "@/lib/pay-modes";
 import { ACTIVE } from "@/lib/deactivate";
-import { ageFrom, fmtDate, fmtDateTime, inr } from "@/lib/format";
+import { ageFrom, dateInput, fmtDate, fmtDateTime, inr, todayUTC } from "@/lib/format";
 import { payModeLabel } from "@/lib/constants";
 import { fileUrl } from "@/lib/storage";
+import { recordFeePayment, removeMemberFee, undoFeePayment } from "@/server/fees";
 import { resetMemberPin } from "@/server/members";
+import { PayForm } from "../fee-forms";
 
 export default async function MemberDetailPage({ params, searchParams }: PageProps<"/o/[slug]/admin/members/[id]">) {
   const { slug, id } = await params;
@@ -21,7 +25,8 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
     include: {
       category: true,
       // nested reads are not filtered automatically: leave out deactivated records (and those of deactivated events / committees)
-      fees: { where: ACTIVE, include: { feePlan: true }, orderBy: { feePlan: { periodStart: "desc" } } },
+      // (whoever may reactivate a fee also sees the deactivated ones)
+      fees: { where: can("fees:delete") ? {} : ACTIVE, include: { feePlan: true }, orderBy: { feePlan: { periodStart: "desc" } } },
       contributions: { where: ACTIVE, orderBy: { date: "desc" } },
       committeeRoles: { where: { committee: ACTIVE }, include: { committee: true } },
       registrations: { where: { ...ACTIVE, event: ACTIVE }, include: { event: true }, orderBy: { registeredAt: "desc" } },
@@ -30,14 +35,44 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
   if (!m) notFound();
   const base = `/o/${slug}/admin/members`;
 
+  const [modes, choices] = await Promise.all([payModes(org.id), modeChoices(org.id)]);
+  const feeActions = can("fees:edit") || can("fees:delete");
   const payRows = [
                   ...m.fees.map((f) => (
                     <tr key={`f${f.id}`}>
                       <Td>Membership</Td>
                       <Td>{f.feePlan.name}</Td>
                       <Td className="text-right">{inr(f.amount)}</Td>
-                      <Td><StatusPill status={f.status} /></Td>
-                      <Td className="text-muted">{f.paidOn ? `${fmtDate(f.paidOn)} · ${payModeLabel(f.mode)}` : "—"}</Td>
+                      <Td>{f.deactivatedAt ? <DeactivatedTag at={f.deactivatedAt} /> : <StatusPill status={f.status} />}</Td>
+                      <Td className="text-muted">{f.paidOn ? `${fmtDate(f.paidOn)} · ${payModeLabel(f.mode, modes)}${f.reference ? ` · ${f.reference}` : ""}` : "—"}</Td>
+                      {feeActions && (
+                        <Td>
+                          <div className="flex justify-end gap-1">
+                            {f.deactivatedAt ? (
+                              <ReactivateButton slug={slug} kind="fee" id={f.id} compact />
+                            ) : f.status === "PAID" ? (
+                              can("fees:edit") && (
+                                <InlineAction action={undoFeePayment.bind(null, slug)} hidden={{ id: f.id }} confirm="Undo this payment? The linked ledger income entry will be removed." btn={buttonClass("ghost", "sm")}>
+                                  <Undo2 className="h-4 w-4" /> Undo
+                                </InlineAction>
+                              )
+                            ) : (
+                              <>
+                                {can("fees:edit") && (
+                                  <Modal title={`Record Payment · ${m.name}`} size="sm" trigger={<><HandCoins className="h-4 w-4" /> Record</>}>
+                                    <PayForm action={recordFeePayment.bind(null, slug, f.id)} today={dateInput(todayUTC())} amount={inr(f.amount)} modes={choices} />
+                                  </Modal>
+                                )}
+                                {can("fees:delete") && (
+                                  <InlineAction action={removeMemberFee.bind(null, slug)} hidden={{ id: f.id }} confirm={`Deactivate this fee for ${m.name}? It leaves the totals but is kept, and you can reactivate it here later.`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" title="Deactivate">
+                                    <Ban className="h-4 w-4" />
+                                  </InlineAction>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </Td>
+                      )}
                     </tr>
                   )),
                   ...m.registrations.map((r) => (
@@ -46,7 +81,8 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
                       <Td>{r.event.name}</Td>
                       <Td className="text-right">{inr(r.event.amount)}</Td>
                       <Td><StatusPill status={r.paymentStatus} /></Td>
-                      <Td className="text-muted">{r.paidAt ? `${fmtDateTime(r.paidAt)} · ${payModeLabel(r.mode)}` : r.referenceNo ? `Ref ${r.referenceNo}` : "—"}</Td>
+                      <Td className="text-muted">{r.paidAt ? `${fmtDateTime(r.paidAt)} · ${payModeLabel(r.mode, modes)}` : r.referenceNo ? `Ref ${r.referenceNo}` : "—"}</Td>
+                      {feeActions && <Td />}
                     </tr>
                   )),
                   ...m.contributions.map((c) => (
@@ -55,7 +91,8 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
                       <Td>{c.title}{c.purpose ? ` – ${c.purpose}` : ""}</Td>
                       <Td className="text-right">{inr(c.amount)}</Td>
                       <Td><StatusPill status={c.status} /></Td>
-                      <Td className="text-muted">{fmtDate(c.date)} · {payModeLabel(c.mode)}</Td>
+                      <Td className="text-muted">{fmtDate(c.date)} · {payModeLabel(c.mode, modes)}</Td>
+                      {feeActions && <Td />}
                     </tr>
                   )),
   ];
@@ -163,13 +200,14 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
                     <Th className="text-right">Amount</Th>
                     <Th>Status</Th>
                     <Th>Paid On / Mode</Th>
+                    {feeActions && <Th className="text-right">Actions</Th>}
                   </tr>
                 </thead>
                 <tbody>
                   {pgP.items}
                   {m.fees.length + m.registrations.length + m.contributions.length === 0 && (
                     <tr>
-                      <Td colSpan={5} className="text-center text-muted">No payment records yet.</Td>
+                      <Td colSpan={feeActions ? 6 : 5} className="text-center text-muted">No payment records yet.</Td>
                     </tr>
                   )}
                 </tbody>

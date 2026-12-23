@@ -22,9 +22,8 @@ export default async function EditProfile({ params }: PageProps<"/o/[slug]/app/p
         version={m.updatedAt.toISOString()}
         photo={fileUrl(m.photoFileId)}
         today={dateInput(todayUTC())}
-        readOnly={{ code: m.membershipCode, mobile: m.mobile, category: category?.name ?? null }}
+        readOnly={{ name: m.name, code: m.membershipCode, mobile: m.mobile, category: category?.name ?? null }}
         values={{
-          name: m.name,
           nickname: s(m.nickname),
           dob: dateInput(m.dob),
           gender: s(m.gender),

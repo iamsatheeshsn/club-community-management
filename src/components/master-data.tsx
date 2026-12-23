@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Loader2, Plus, Search, X } from "lucide-react";
-import { buttonClass } from "./ui";
+import { Avatar, buttonClass } from "./ui";
 import { cn } from "@/lib/format";
 import { quickAddMasterData } from "@/server/settings";
 
@@ -131,13 +131,23 @@ export function MemberPicker({
   onChange,
   taken,
   placeholder = "Search member by name…",
+  label = "Member",
+  required,
+  photos,
 }: {
   name: string;
-  members: { id: number; label: string }[];
+  /** `label` is what is shown and searched; `name` and `photo` are used with `photos`. */
+  members: { id: number; label: string; name?: string; photo?: string | null }[];
   value: string;
   onChange: (v: string) => void;
   taken?: Set<string>;
   placeholder?: string;
+  /** What messages call this field. */
+  label?: string;
+  /** The form cannot be saved without a choice. */
+  required?: boolean;
+  /** Shows a small profile photo (or initials) beside each member. */
+  photos?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -145,6 +155,8 @@ export function MemberPicker({
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const id = useId();
   const selected = members.find((m) => String(m.id) === value);
 
@@ -167,15 +179,23 @@ export function MemberPicker({
   const pick = (m: { id: number }) => {
     if (taken?.has(String(m.id)) && String(m.id) !== value) return;
     onChange(String(m.id));
+    field.current?.dispatchEvent(new Event("change")); // clears a "Member is required" message
     setOpen(false);
     setQ("");
   };
 
   return (
     <div ref={box} className="relative min-w-0">
-      <input type="hidden" name={name} value={value} />
+      {required ? (
+        // a real (invisible) field, so the form's own "required" check and messages work for it too
+        <input ref={field} name={name} value={value} onChange={() => {}} onFocus={() => button.current?.focus()} required aria-label={label} tabIndex={-1} autoComplete="off" className="pointer-events-none absolute inset-x-0 bottom-0 h-px w-full opacity-0" />
+      ) : (
+        <input type="hidden" name={name} value={value} />
+      )}
       <button
+        ref={button}
         type="button"
+        aria-label={selected ? `${label}: ${selected.label}` : `Select ${label.toLowerCase()}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={`${id}-list`}
@@ -185,6 +205,7 @@ export function MemberPicker({
         }}
         className={cn("flex h-9 w-full items-center gap-2 rounded-xl border border-line bg-white px-3 text-left text-sm transition hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15", !selected && "text-muted")}
       >
+        {photos && selected && <Avatar src={selected.photo} name={selected.name ?? selected.label} size={22} />}
         <span className="min-w-0 flex-1 truncate">{selected?.label ?? "Select member"}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-muted" />
       </button>
@@ -239,6 +260,7 @@ export function MemberPicker({
                   }}
                   className={cn("flex cursor-pointer items-center gap-2 px-3 py-2 text-sm", i === hi && "bg-brand-50", isTaken && "cursor-not-allowed opacity-40", isSel && "font-semibold text-brand-700")}
                 >
+                  {photos && <Avatar src={m.photo} name={m.name ?? m.label} size={28} />}
                   <span className="min-w-0 flex-1 truncate">{m.label}</span>
                   {isTaken && <span className="text-[11px] text-muted">already added</span>}
                   {isSel && <Check className="h-4 w-4" />}

@@ -1,15 +1,113 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Save } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { ImageDrop } from "@/components/client-bits";
 import { QuickAddButton } from "@/components/master-data";
 import { Card, Field, Input, LinkButton, Notice, SectionTitle, Select, Textarea } from "@/components/ui";
 import { BLOOD_GROUPS, GENDERS, MARITAL, QUALIFICATIONS } from "@/lib/constants";
+import type { PayModeOption } from "@/lib/constants";
 import type { ActionResult } from "@/lib/action";
 
 export type MemberValues = { [key: string]: string | null | undefined; photo?: string | null };
+
+/** The membership fee shown in the form. The amount comes from Settings and is never sent back. */
+export type MemberFeeBox = {
+  planId: number;
+  name: string;
+  amount: string;
+  /** "" = nothing recorded for this member yet (Edit Member only). */
+  status: "PAID" | "UNPAID" | "";
+  paidOn: string;
+  mode: string;
+  modes: PayModeOption[];
+  reference: string;
+  /** What was recorded when the form opened, so a change made elsewhere meanwhile is noticed. */
+  was: string;
+  /** False: shown, but this admin user may not record payments. */
+  canRecord: boolean;
+  deactivated?: boolean;
+};
+
+function FeeSection({ fee, isNew, settingsHref, errors, today }: { fee: MemberFeeBox | null; isNew: boolean; settingsHref: string | null; errors: Record<string, string>; today: string }) {
+  const [status, setStatus] = useState<string>(fee?.status ?? "");
+  if (!fee)
+    return (
+      <section>
+        <SectionTitle>Membership Fee</SectionTitle>
+        <Notice tone="amber">
+          The membership fee for this year is not set, so no fee is recorded.{" "}
+          {settingsHref ? (
+            <Link href={settingsHref} className="font-semibold underline underline-offset-2">
+              Set it in Settings › Membership Fee
+            </Link>
+          ) : (
+            "An administrator can set it in Settings › Membership Fee."
+          )}
+        </Notice>
+      </section>
+    );
+  const locked = !fee.canRecord || !!fee.deactivated;
+  const paid = status === "PAID";
+  return (
+    <section>
+      <SectionTitle>Membership Fee</SectionTitle>
+      {!locked && (
+        <>
+          <input type="hidden" name="feePlanId" value={fee.planId} />
+          <input type="hidden" name="feeWas" value={fee.was} />
+        </>
+      )}
+      {isNew && !fee.canRecord && (
+        <>
+          <input type="hidden" name="feePlanId" value={fee.planId} />
+          <input type="hidden" name="feeStatus" value="UNPAID" />
+        </>
+      )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Amount (₹)" hint={`${fee.name} · set in Settings`}>
+          <Input value={fee.amount} readOnly tabIndex={-1} className="cursor-not-allowed !bg-slate-100 font-semibold" />
+        </Field>
+        <Field
+          label="Fee Status"
+          required={!locked && fee.status !== ""}
+          error={errors.feeStatus}
+          hint={fee.deactivated ? "This fee is deactivated. Reactivate it from the member's page." : !fee.canRecord ? "You do not have permission to record fee payments." : undefined}
+        >
+          <Select name={locked ? undefined : "feeStatus"} value={status} onChange={(e) => setStatus(e.target.value)} disabled={locked}>
+            {fee.status === "" && <option value="">Not recorded</option>}
+            <option value="UNPAID">Unpaid</option>
+            <option value="PAID">Paid</option>
+          </Select>
+        </Field>
+        {paid && (
+          <>
+            <Field label="Payment Date" required={!locked} error={errors.feePaidOn}>
+              <Input type="date" name={locked ? undefined : "feePaidOn"} defaultValue={fee.paidOn || today} required disabled={locked} />
+            </Field>
+            <Field label="Payment Mode" required={!locked} error={errors.feeMode}>
+              <Select name={locked ? undefined : "feeMode"} defaultValue={fee.mode} required disabled={locked}>
+                <option value="">Select mode</option>
+                {fee.modes.map((m) => (
+                  <option key={m.code} value={m.code}>
+                    {m.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Reference / Transaction No." optional className="sm:col-span-2" error={errors.feeReference}>
+              <Input name={locked ? undefined : "feeReference"} defaultValue={fee.reference} maxLength={100} placeholder="UPI ref, cheque no…" disabled={locked} />
+            </Field>
+          </>
+        )}
+      </div>
+      {!locked && paid && fee.status !== "PAID" && <p className="mt-2 text-xs text-muted">An income entry is added to Finance automatically.</p>}
+      {!locked && !paid && fee.status === "PAID" && <p className="mt-2 text-xs font-medium text-amber-700">Saving removes this payment and its income entry from Finance.</p>}
+    </section>
+  );
+}
 
 function age(dob: string) {
   if (!dob) return "";
@@ -28,6 +126,9 @@ export function MemberForm({
   canAddCategory,
   isNew,
   cancelHref,
+  fee,
+  feeSettingsHref,
+  today,
 }: {
   action: (p: ActionResult, fd: FormData) => Promise<ActionResult>;
   values?: MemberValues;
@@ -37,6 +138,10 @@ export function MemberForm({
   canAddCategory: boolean;
   isNew: boolean;
   cancelHref: string;
+  /** null = no fee is set for this year */
+  fee: MemberFeeBox | null;
+  feeSettingsHref: string | null;
+  today: string;
 }) {
   const [categories, setCategories] = useState(initialCategories);
   const [categoryId, setCategoryId] = useState(values.categoryId ?? "");
@@ -63,7 +168,7 @@ export function MemberForm({
             {isNew && (
               <div className="mb-6">
                 <Notice>
-                  Only the <b>Membership ID, Name and Mobile Number</b> are required. The member can complete the rest from <b>My Profile</b> in the app.
+                  Only the <b>Membership ID, Name and Mobile Number</b> are required{fee ? <>, plus whether the <b>Membership Fee</b> is paid</> : null}. The member can complete the rest from <b>My Profile</b> in the app.
                 </Notice>
               </div>
             )}
@@ -89,6 +194,7 @@ export function MemberForm({
                     </Field>
                   </div>
                 </section>
+                <FeeSection fee={fee} isNew={isNew} settingsHref={feeSettingsHref} errors={fe} today={today} />
                 <section>
                   <SectionTitle>Personal Information</SectionTitle>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

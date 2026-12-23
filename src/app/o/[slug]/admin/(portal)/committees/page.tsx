@@ -122,7 +122,7 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                   const next = nextMeeting.get(c.id);
                   return (
                     <tr key={c.id} className="group">
-                      <Td className="text-xs font-semibold text-muted">{(pg.page - 1) * pg.size + i + 1}</Td>
+                      <Td className="font-semibold text-muted">{(pg.page - 1) * pg.size + i + 1}</Td>
 
                       <Td className="min-w-[210px] py-3">
                         <div className="flex items-center gap-3">
@@ -135,7 +135,7 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                                 {c.name}
                               </Link>
                             )}
-                            <div className="line-clamp-1 max-w-[220px] text-xs text-muted" title={c.description ?? undefined}>
+                            <div className="line-clamp-1 max-w-[210px] text-xs text-muted" title={c.description ?? undefined}>
                               {c.description || "No description"}
                             </div>
                           </div>
@@ -143,10 +143,10 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                       </Td>
 
                       <Td className="whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-ink">
+                        <div className="flex items-center gap-1.5 font-medium text-ink">
                           <CalendarDays className="h-3.5 w-3.5 text-muted" /> {fmtDate(c.fromDate)}
                         </div>
-                        <div className="pl-5 text-xs text-muted">to {fmtDate(c.toDate)}</div>
+                        <div className="pl-5 text-muted">to {fmtDate(c.toDate)}</div>
                       </Td>
 
                       <Td className="text-center">
@@ -165,7 +165,7 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                       </Td>
 
                       <Td className="text-center">
-                        <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-slate-100 px-2 text-xs font-bold text-ink">{c._count.meetings}</span>
+                        <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-slate-100 px-2 font-bold text-ink">{c._count.meetings}</span>
                       </Td>
 
                       <Td className="min-w-[140px]">
@@ -178,7 +178,7 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
                             </span>
                           </Link>
                         ) : (
-                          <span className="text-xs text-muted">Not scheduled</span>
+                          <span className="text-muted">Not scheduled</span>
                         )}
                       </Td>
 

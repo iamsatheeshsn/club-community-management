@@ -1,6 +1,6 @@
 // Validation and labels of the member details that both the admin form and the member's own Edit Profile use.
 import { z } from "zod";
-import { zOpt } from "@/lib/action";
+import { zOpt, zReq } from "@/lib/action";
 import { dateInput, todayUTC } from "@/lib/format";
 
 /** Digits only (numbers are typed with spaces). */
@@ -10,7 +10,8 @@ export const cleanNumber = (m: string) => m.replace(/\s+/g, "");
 export const PASSWORD_MIN = 6;
 export const zMemberPassword = z.string({ error: "Enter a password" }).min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`).max(64, "Password must be at most 64 characters");
 
-/** Everything a member may fill in or correct themselves. All optional; membership details are not here on purpose. */
+/** Everything a member may fill in or correct themselves. All optional in the admin form;
+ *  ownProfileFields has the stricter rules of the member app. The name and membership details are not here on purpose: only an admin changes them. */
 export const personalFields = {
   nickname: zOpt(80),
   dob: z
@@ -38,8 +39,14 @@ export const personalFields = {
   medication: zOpt(2000),
 };
 
-export const PERSONAL_LABELS: Record<"name" | keyof typeof personalFields, string> = {
-  name: "Full name",
+/** The member's own Edit Profile: same as above, but an emergency contact must be given. */
+export const ownProfileFields = {
+  ...personalFields,
+  emergencyContactName: zReq("Contact person", 120),
+  emergencyContactNumber: z.string({ error: "Contact number is required" }).regex(/^\+?[0-9 ]{6,15}$/, "Enter a valid phone number"),
+};
+
+export const PERSONAL_LABELS: Record<keyof typeof personalFields, string> = {
   nickname: "Nickname",
   dob: "Date of birth",
   gender: "Gender",
@@ -62,7 +69,7 @@ export const PERSONAL_LABELS: Record<"name" | keyof typeof personalFields, strin
   medication: "Medication",
 };
 
-/** What counts towards "profile complete" in the member app. Address, locality and emergency contact are left out:
+/** What counts towards "profile complete" in the member app. Address and locality are left out:
  *  not every member gives them, so the app must not keep asking. */
 const COMPLETE = [
   ["photoFileId", "photo"],
@@ -71,6 +78,8 @@ const COMPLETE = [
   ["bloodGroup", "blood group"],
   ["email", "email"],
   ["occupation", "occupation"],
+  ["emergencyContactName", "emergency contact person"],
+  ["emergencyContactNumber", "emergency contact number"],
 ] as const;
 
 export function profileProgress(m: Record<(typeof COMPLETE)[number][0], unknown>) {

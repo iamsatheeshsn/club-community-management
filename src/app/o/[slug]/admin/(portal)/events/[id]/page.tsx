@@ -8,6 +8,7 @@ import { Avatar, Card, DL, LinkButton, MiniStat, PageHeader, Pill, StatusPill, T
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { payModeLabel } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { modeChoices, payModes } from "@/lib/pay-modes";
 import { ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { eventPhase } from "@/lib/domain";
 import { dateInput, fmtDate, fmtDateTime, inr, toNum, todayUTC } from "@/lib/format";
@@ -52,6 +53,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
   const g = (s: string) => groups.find((x) => x.paymentStatus === s)?._count ?? 0;
   const regTotal = g("PAID") + g("UNPAID");
   const toCheck = free ? 0 : await db.eventRegistration.count({ where: { eventId: e.id, paymentStatus: "UNPAID", referenceNo: { not: null } } });
+  const [modes, choices] = await Promise.all([payModes(org.id), modeChoices(org.id)]);
   const phase = eventPhase(e, today);
   const regAdd = can("registrations:create");
   const regEdit = can("registrations:edit");
@@ -84,7 +86,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
             )}
             {regAdd && (
               <Modal title="Register Member" trigger={<><UserPlus className="h-4 w-4" /> Register Member</>}>
-                <RegisterMemberForm action={adminRegister.bind(null, slug, e.id)} members={members.map((m) => ({ id: m.id, label: `${m.name} (${m.membershipCode})` }))} free={free} />
+                <RegisterMemberForm action={adminRegister.bind(null, slug, e.id)} members={members.map((m) => ({ id: m.id, label: `${m.name} (${m.membershipCode})` }))} free={free} modes={choices} />
               </Modal>
             )}
           </div>
@@ -175,7 +177,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                     </div>
                   </Td>
                   <Td>{r.member.mobile}</Td>
-                  <Td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(r.registeredAt)}</Td>
+                  <Td className="whitespace-nowrap text-muted">{fmtDateTime(r.registeredAt)}</Td>
                   {!free && (
                     <Td>
                       <StatusPill status={r.paymentStatus} />
@@ -183,8 +185,8 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                     </Td>
                   )}
                   {!free && (
-                    <Td className="text-xs">
-                      {r.mode ? <span className="font-semibold">{payModeLabel(r.mode)}</span> : "–"}
+                    <Td>
+                      {r.mode ? <span className="font-semibold">{payModeLabel(r.mode, modes)}</span> : "–"}
                       {r.referenceNo && <span className="block text-muted">Ref: {r.referenceNo}</span>}
                       {r.proofFileId && (
                         <a href={fileUrl(r.proofFileId)!} target="_blank" rel="noopener" className="mt-0.5 inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline">
@@ -215,7 +217,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
                         )}
                         {regEdit && !free && r.paymentStatus === "UNPAID" && !r.referenceNo && (
                           <Modal title={`Record Payment · ${r.member.name}`} size="sm" trigger={<><HandCoins className="h-4 w-4" /> Record</>}>
-                            <EventPayForm action={recordEventPayment.bind(null, slug, r.id)} amount={inr(e.amount)} today={dateInput(today)} />
+                            <EventPayForm action={recordEventPayment.bind(null, slug, r.id)} amount={inr(e.amount)} today={dateInput(today)} modes={choices} />
                           </Modal>
                         )}
                         {regEdit && !free && r.paymentStatus === "PAID" && r.transactionId && (

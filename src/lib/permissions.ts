@@ -20,7 +20,7 @@ export const MODULES = [
     label: "People",
     features: [
       { key: "members", label: "Members", hint: "Member records, photos, PINs and invites", actions: ALL },
-      { key: "fees", label: "Membership Fees", hint: "Fee plans, dues and contributions", actions: ALL },
+      { key: "fees", label: "Membership Fees", hint: "Fee amount (in Settings), fee payments and contributions (in Members)", actions: ALL },
       { key: "committees", label: "Committees", hint: "Committees and their members", actions: ALL },
     ],
   },
@@ -40,7 +40,7 @@ export const MODULES = [
     key: "money",
     label: "Money",
     features: [
-      { key: "finance", label: "Income & Expense", hint: "Transactions and the ledger", actions: ALL },
+      { key: "finance", label: "Income & Expense", hint: "Income, expense and the ledger. Editing or deactivating income also updates the fee, contribution or event payment it came from", actions: ALL },
       { key: "bank", label: "Bank Reconciliation", hint: "Bank statements", actions: ALL },
       { key: "reports", label: "Reports", hint: "Reports and PDF downloads", actions: ["view"] as Action[] },
     ],
@@ -49,7 +49,7 @@ export const MODULES = [
     key: "admin",
     label: "Admin",
     features: [
-      { key: "masterdata", label: "Master Data", hint: "Member, finance categories and committee designations", actions: ALL },
+      { key: "masterdata", label: "Master Data", hint: "Member, income and expense categories, sub categories, committee designations and payment modes", actions: ALL },
       { key: "settings", label: "Organization Settings", hint: "Profile, payment details and opening balances", actions: ["view", "edit"] as Action[] },
       { key: "users", label: "Admin Users", hint: "Admin users and their permissions", actions: ALL },
       { key: "activity", label: "Activity Log", hint: "Who did what and when, across every feature", actions: ["view"] as Action[] },

@@ -3,7 +3,7 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { makeAdapter } from "../src/lib/db-adapter";
-import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, designationRows } from "../src/lib/constants";
+import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, designationRows, payModeRows } from "../src/lib/constants";
 import { assignDemoPhotos } from "./demo-photos";
 import { DEMO_ENGAGE, seedEngagement } from "./seed-engage";
 import { GULMOHAR_LOGIN, GULMOHAR_SLUG, seedGulmohar } from "./seed-gulmohar";
@@ -391,6 +391,7 @@ async function main() {
   // committee designations (Settings › Master Data): the defaults plus whatever the seeded committees use
   for (const { id } of await db.organization.findMany({ select: { id: true } })) {
     const used = await db.committeeMember.findMany({ where: { committee: { orgId: id } }, select: { designation: true }, distinct: ["designation"] });
+    await db.paymentMode.createMany({ data: payModeRows(id) });
     await db.committeeDesignation.createMany({ data: designationRows(id, used.map((u) => u.designation)) });
   }
   console.log("Seed complete.");

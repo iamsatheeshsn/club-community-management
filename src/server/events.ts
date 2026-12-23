@@ -5,9 +5,10 @@ import { flash } from "@/lib/flash";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { isModeAllowed, onlineMode } from "@/lib/pay-modes";
 import { db } from "@/lib/db";
 import { INCLUDE_DEACTIVATED } from "@/lib/deactivate";
-import { registerAgain } from "@/lib/registrations";
+import { registerAgain, unpayRegistration } from "@/lib/registrations";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zOpt, zOptDate, zReq, type ActionResult } from "@/lib/action";
 import { fmtDate, inr, parseDateInput, todayUTC } from "@/lib/format";
@@ -15,7 +16,7 @@ import { logActivity, postAutoIncome, removeTransaction } from "@/lib/org";
 import { activeMemberIds, queuePush } from "@/lib/push";
 import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
 
-const MODES = ["CASH", "UPI", "GPAY", "BANK", "CHEQUE"] as const;
+const noMode: ActionResult = { error: "Select the payment mode.", fieldErrors: { mode: "Select a mode" } };
 
 const schema = z.object({
   name: zReq("Event name", 160),
@@ -127,7 +128,7 @@ export async function deleteEvent(slug: string, fd: FormData) {
 /* ---------------- Registrations (admin side) ---------------- */
 
 
-async function postEventIncome(orgId: number, regId: number, mode: (typeof MODES)[number], ref: string | null, by: string, date: Date) {
+async function postEventIncome(orgId: number, regId: number, mode: string, ref: string | null, by: string, date: Date) {
   const r = await db.eventRegistration.findFirst({ where: { id: regId, orgId }, include: { event: true, member: true } });
   if (!r) throw new Error("Registration not found.");
   const txnId = await postAutoIncome({
@@ -135,6 +136,7 @@ async function postEventIncome(orgId: number, regId: number, mode: (typeof MODES
     date,
     categoryName: "Event Collection",
     party: `${r.member.name} (${r.member.membershipCode})`,
+    memberId: r.memberId,
     amount: Number(r.event.amount),
     mode,
     description: `${r.event.name} registration${ref ? ` · Ref ${ref}` : ""}`,
@@ -149,7 +151,7 @@ async function postEventIncome(orgId: number, regId: number, mode: (typeof MODES
 const regSchema = z.object({
   memberId: z.coerce.number({ error: "Select a member" }).int().positive("Select a member"),
   paid: z.string().optional(),
-  mode: z.enum(MODES).optional().or(z.literal("").transform(() => undefined)),
+  mode: zOpt(20),
   reference: zOpt(100),
 });
 
@@ -165,6 +167,7 @@ export async function adminRegister(slug: string, eventId: number, _: ActionResu
   if (prior && !prior.deactivatedAt) return { error: `${member.name} is already registered.` };
   const free = Number(e.amount) === 0;
   if (!free && p.data.paid === "on" && !p.data.mode) return { error: "Select the payment mode.", fieldErrors: { mode: "Required" } };
+  if (!free && p.data.paid === "on" && !(await isModeAllowed(org.id, p.data.mode!))) return noMode;
   try {
     const r = await registerAgain(org.id, eventId, member.id, free);
     await logActivity(org.id, "event", `${member.name} registered for ${e.name}`, user.name);
@@ -176,12 +179,13 @@ export async function adminRegister(slug: string, eventId: number, _: ActionResu
   return { ok: true, message: `${member.name} registered.` };
 }
 
-const paySchema = z.object({ mode: z.enum(MODES, { error: "Select a mode" }), reference: zOpt(100), paidOn: zDate("Payment date") });
+const paySchema = z.object({ mode: zReq("Mode", 20), reference: zOpt(100), paidOn: zDate("Payment date") });
 
 export async function recordEventPayment(slug: string, regId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const { org, user } = await requireOrgAdmin(slug, "registrations:edit");
   const p = paySchema.safeParse(formObject(fd));
   if (!p.success) return fieldErrors(p.error);
+  if (!(await isModeAllowed(org.id, p.data.mode))) return noMode;
   const r = await db.eventRegistration.findFirst({ where: { id: regId, orgId: org.id } });
   if (!r || r.paymentStatus === "PAID") return { error: "Registration not found or already paid." };
   try {
@@ -209,7 +213,7 @@ export async function verifyEventPayment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "registrations:edit");
   const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "UNPAID", referenceNo: { not: null } } });
   if (!r) return gone(slug, "registration");
-  await postEventIncome(org.id, r.id, r.mode ?? "GPAY", r.referenceNo, user.name, todayUTC());
+  await postEventIncome(org.id, r.id, r.mode ?? (await onlineMode(org.id)), r.referenceNo, user.name, todayUTC());
   await pushEventPaid(slug, org.id, r.memberId, r.eventId);
   refresh(slug);
   revalidatePath(`/o/${slug}/admin`, "layout");
@@ -236,12 +240,7 @@ export async function rejectEventPayment(slug: string, fd: FormData) {
 
 export async function undoEventPayment(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "registrations:edit");
-  const r = await db.eventRegistration.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id, paymentStatus: "PAID" }, include: { event: { select: { name: true, amount: true } }, member: { select: { name: true } } } });
-  if (!r || !r.transactionId) return gone(slug, "registration");
-  await removeTransaction(org.id, r.transactionId);
-  await db.eventRegistration.update({ where: { id: r.id }, data: { paymentStatus: "UNPAID", mode: null, referenceNo: null, paidAt: null, verifiedBy: null, transactionId: null, proofFileId: null } });
-  await logActivity(org.id, "payment", `Event payment undone: ${r.member.name} – ${r.event.name} (${inr(r.event.amount)})`, user.name);
-  await deleteUpload(r.proofFileId);
+  if (!(await unpayRegistration(org.id, Number(fd.get("id")), user.name))) return gone(slug, "registration");
   refresh(slug);
   await flash("Payment undone.");
 }

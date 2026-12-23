@@ -10,11 +10,13 @@ const OWN = new Set([
   "notice",
   "noticeAttachment",
   "financeCategory",
+  "financeSubCategory",
   "transaction",
   "memberFee",
   "contribution",
   "committee",
   "committeeDesignation",
+  "paymentMode",
   "meeting",
   "meetingAttachment",
   "event",
@@ -27,6 +29,7 @@ const OWN = new Set([
 
 /** Child rows that disappear with their deactivated parent: model → relation field to that parent. */
 const PARENT: Record<string, string> = {
+  financeSubCategory: "category",
   noticeAttachment: "notice",
   meetingAttachment: "meeting",
   eventRegistration: "event",

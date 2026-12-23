@@ -5,7 +5,9 @@ import { Paperclip } from "lucide-react";
 import { FilesDrop, ImageDrop } from "@/components/client-bits";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { Card, Field, Input, LinkButton, Select, Textarea } from "@/components/ui";
+import { ModeSelect } from "@/components/mode-select";
 import type { ActionResult } from "@/lib/action";
+import type { PayModeOption } from "@/lib/constants";
 
 type Act = (p: ActionResult, fd: FormData) => Promise<ActionResult>;
 
@@ -105,15 +107,7 @@ export function EventForm({ action, values, bannerUrl, attachmentUrl, cancelHref
   );
 }
 
-const MODES = [
-  ["CASH", "Cash"],
-  ["GPAY", "GPay"],
-  ["UPI", "UPI"],
-  ["BANK", "Bank Transfer"],
-  ["CHEQUE", "Cheque"],
-];
-
-export function RegisterMemberForm({ action, members, free }: { action: Act; members: { id: number; label: string }[]; free: boolean }) {
+export function RegisterMemberForm({ action, members, free, modes }: { action: Act; members: { id: number; label: string }[]; free: boolean; modes: PayModeOption[] }) {
   const [paid, setPaid] = useState(true);
   return (
     <ActionForm action={action} closeOnSuccess>
@@ -137,13 +131,7 @@ export function RegisterMemberForm({ action, members, free }: { action: Act; mem
               {paid && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Mode" required error={s?.fieldErrors?.mode}>
-                    <Select name="mode" defaultValue="CASH">
-                      {MODES.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </Select>
+                    <ModeSelect modes={modes} preferred="CASH" />
                   </Field>
                   <Field label="Reference No.">
                     <Input name="reference" />
@@ -161,7 +149,7 @@ export function RegisterMemberForm({ action, members, free }: { action: Act; mem
   );
 }
 
-export function EventPayForm({ action, amount, today }: { action: Act; amount: string; today: string }) {
+export function EventPayForm({ action, amount, today, modes }: { action: Act; amount: string; today: string; modes: PayModeOption[] }) {
   return (
     <ActionForm action={action} closeOnSuccess>
       {(s) => (
@@ -171,13 +159,7 @@ export function EventPayForm({ action, amount, today }: { action: Act; amount: s
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Mode" required error={s?.fieldErrors?.mode}>
-              <Select name="mode" defaultValue="CASH">
-                {MODES.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </Select>
+              <ModeSelect modes={modes} preferred="CASH" />
             </Field>
             <Field label="Payment Date" required error={s?.fieldErrors?.paidOn}>
               <Input type="date" name="paidOn" defaultValue={today} required />

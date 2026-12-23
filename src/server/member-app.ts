@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { onlineMode } from "@/lib/pay-modes";
 import { requireMember } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/action";
 import { eventPhase } from "@/lib/domain";
@@ -67,7 +68,7 @@ export async function submitEventPayment(slug: string, eventId: number, _: Actio
       throw e;
     }
   }
-  await db.eventRegistration.update({ where: { id: reg.id }, data: { mode: "GPAY", referenceNo: ref, proofFileId } });
+  await db.eventRegistration.update({ where: { id: reg.id }, data: { mode: await onlineMode(org.id), referenceNo: ref, proofFileId } });
   if (reg.proofFileId && reg.proofFileId !== proofFileId) await deleteUpload(reg.proofFileId);
   await logActivity(org.id, "payment", `${member.name} sent GPay reference ${ref} (payment screenshot to check)`, member.name, "member");
   revalidatePath(`/o/${slug}/app`, "layout");

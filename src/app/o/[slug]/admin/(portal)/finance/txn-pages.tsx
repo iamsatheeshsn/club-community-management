@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Ban, Banknote, Download, Landmark, Paperclip, Pencil, Plus, Receipt, TrendingDown, TrendingUp } from "lucide-react";
 import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
@@ -7,7 +8,8 @@ import { Card, EmptyState, LinkButton, MiniStat, Notice, PageHeader, Pill, Table
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { payModeLabel } from "@/lib/constants";
 import { db } from "@/lib/db";
-import { ONLY_DEACTIVATED } from "@/lib/deactivate";
+import { modeChoices, payModes } from "@/lib/pay-modes";
+import { INCLUDE_DEACTIVATED, ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { dateInput, fmtDate, inr, num, toNum, todayUTC } from "@/lib/format";
 import { fyOptions, periodFrom } from "@/lib/finance-data";
 import { PeriodFields } from "@/components/period-fields";
@@ -15,11 +17,23 @@ import { nextRefNo } from "@/lib/org";
 import { fileUrl } from "@/lib/storage";
 import { deleteTransaction, saveTransaction } from "@/server/finance";
 import type { Prisma } from "@/generated/prisma/client";
-import { TxnForm } from "./txn-form";
+import { TxnForm, type TxnMember } from "./txn-form";
+import { TxnView } from "./txn-view";
 
 type T = "INCOME" | "EXPENSE";
 const seg = (t: T) => (t === "INCOME" ? "income" : "expense");
-const SOURCE_LABEL: Record<string, string> = { MEMBERSHIP_FEE: "Membership fee", EVENT: "Event", CONTRIBUTION: "Contribution" };
+const memberPick = { select: { id: true, name: true, membershipCode: true, photoFileId: true } } as const;
+/** What else changes when an entry that came from a payment is deactivated. */
+const SOURCE_UNDONE: Record<string, string> = {
+  MEMBERSHIP_FEE: "The member’s membership fee goes back to Not Paid.",
+  CONTRIBUTION: "The member’s contribution goes back to Not Paid.",
+  EVENT: "The member’s event registration goes back to Not Paid.",
+};
+const SOURCE_FIXED: Record<string, string> = {
+  MEMBERSHIP_FEE: "This income is a member’s membership fee. You can correct the receipt number, date, mode, receiver and description; the fee is updated too. If the member or the amount is wrong, deactivate this entry and add it again.",
+  CONTRIBUTION: "This income is a member’s contribution. You can correct the receipt number, date, mode, receiver and description; the contribution is updated too. If the member or the amount is wrong, deactivate this entry and record it again.",
+  EVENT: "This income is a member’s event payment. You can correct the receipt number, date, mode, receiver and description; the registration is updated too. If the member or the amount is wrong, deactivate this entry and record it again.",
+};
 
 export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q: SP }) {
   const { org, can } = await requireOrgAdmin(slug, "finance");
@@ -36,8 +50,8 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
     type,
     date: { gte: period.start, lte: period.end },
     categoryId: cat,
-    mode: mode ? (mode as "CASH") : undefined,
-    ...(search ? { OR: [{ party: { contains: search } }, { refNo: { contains: search } }, { description: { contains: search } }] } : {}),
+    mode: mode || undefined,
+    ...(search ? { OR: [{ party: { contains: search } }, { refNo: { contains: search } }, { description: { contains: search } }, { receivedBy: { contains: search } }] } : {}),
   };
   // the list shows deactivated entries when switched; the totals above it are always the active ones
   const listWhere: Prisma.TransactionWhereInput = { ...where, ...(off ? ONLY_DEACTIVATED : {}) };
@@ -46,10 +60,11 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
     fyOptions(org),
     db.financeCategory.findMany({ where: { orgId: org.id, type }, orderBy: { name: "asc" } }),
     db.transaction.count({ where: listWhere }),
-    db.transaction.findMany({ where: listWhere, include: { category: true }, orderBy: [{ date: "desc" }, { id: "desc" }], skip, take }),
+    db.transaction.findMany({ where: listWhere, include: { category: true, subCategory: true, member: memberPick }, orderBy: [{ date: "desc" }, { id: "desc" }], skip, take }),
     db.transaction.groupBy({ by: ["account"], where, _sum: { amount: true }, _count: true }),
     db.transaction.count({ where: { orgId: org.id, type, ...ONLY_DEACTIVATED } }),
   ]);
+  const modes = await payModes(org.id);
   const sum = (a?: string) => sums.filter((s) => !a || s.account === a).reduce((x, s) => x + toNum(s._sum.amount), 0);
   const count = sums.reduce((x, s) => x + s._count, 0);
 
@@ -90,7 +105,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
             name="mode"
             label="Mode"
             value={mode}
-            options={[{ value: "", label: "All Modes" }, ...["CASH", "UPI", "GPAY", "BANK", "CHEQUE"].map((m) => ({ value: m, label: payModeLabel(m) }))]}
+            options={[{ value: "", label: "All Modes" }, ...modes.map((m) => ({ value: m.code, label: m.name }))]}
           />
         </FilterBar>
         {off && <DeactivatedBanner what={inc ? "income entries" : "expense entries"} base={base} />}
@@ -115,17 +130,24 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50/60">
-                    <Td className="whitespace-nowrap font-semibold text-brand-700">{r.refNo}</Td>
+                    <Td className="whitespace-nowrap font-semibold text-brand-700">
+                      {r.refNo}
+                      {off && <span className="mt-1 block"><DeactivatedTag at={r.deactivatedAt} /></span>}
+                    </Td>
                     <Td className="whitespace-nowrap">{fmtDate(r.date)}</Td>
                     <Td>
                       {r.category.name}
-                      {r.source !== "MANUAL" && <Pill tone="violet" className="ml-2">{SOURCE_LABEL[r.source]}</Pill>}
-                      {off && <span className="ml-2"><DeactivatedTag at={r.deactivatedAt} /></span>}
+                      {r.subCategory && <span className="block text-xs text-muted">{r.subCategory.name}</span>}
                     </Td>
                     <Td className="font-medium">{r.party}</Td>
-                    <Td className="max-w-[260px] truncate text-muted">{r.description}</Td>
+                    <Td className="text-muted">
+                      <div className="line-clamp-2 min-w-[150px] max-w-[260px]" title={r.description ?? undefined}>
+                        {r.description}
+                      </div>
+                    </Td>
                     <Td>
-                      <Pill tone={r.account === "CASH" ? "amber" : "blue"}>{payModeLabel(r.mode)}</Pill>
+                      <Pill tone={r.account === "CASH" ? "amber" : "blue"} className="whitespace-nowrap">{payModeLabel(r.mode, modes)}</Pill>
+                      {r.receivedBy && <span className="mt-1 block max-w-[170px] text-xs text-muted">Received by {r.receivedBy}</span>}
                     </Td>
                     <Td className={`text-right font-bold ${inc ? "text-emerald-700" : "text-rose-600"}`}>{num(r.amount)}</Td>
                     <Td>
@@ -135,22 +157,23 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
                             <Paperclip className="h-4 w-4" />
                           </a>
                         )}
+                        <TxnView r={r} mode={payModeLabel(r.mode, modes)} memberHref={r.member && can("members:view") ? `/o/${slug}/admin/members/${r.member.id}` : undefined} />
                         {off ? (
                           can("finance:delete") &&
                           (r.source === "MANUAL" ? (
                             <ReactivateButton slug={slug} kind="transaction" id={r.id} compact />
                           ) : (
-                            <span className="whitespace-nowrap text-xs text-muted" title="Automatic entries come back when their contribution, registration or event is reactivated, or when the payment is recorded again.">Automatic entry</span>
+                            <span className="whitespace-nowrap text-xs text-muted" title="This income came from a member’s payment. Record that payment again to bring the money back, or reactivate its contribution, registration or event.">Automatic entry</span>
                           ))
-                        ) : r.source === "MANUAL" && (
+                        ) : (
                           <>
                             {can("finance:edit") && (
-                              <LinkButton href={`${base}/${r.id}/edit`} variant="ghost" size="sm" title="Edit">
+                              <Link href={`${base}/${r.id}/edit`} className="rounded-lg p-1.5 text-muted hover:bg-slate-100 hover:text-ink" title="Edit" aria-label="Edit">
                                 <Pencil className="h-4 w-4" />
-                              </LinkButton>
+                              </Link>
                             )}
                             {can("finance:delete") && (
-                              <InlineAction action={deleteTransaction.bind(null, slug)} hidden={{ id: r.id }} confirm={`Deactivate ${r.refNo}? It leaves the totals and reports but is kept, and you can reactivate it later.`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" title="Deactivate">
+                              <InlineAction action={deleteTransaction.bind(null, slug)} hidden={{ id: r.id }} confirm={r.source === "MANUAL" ? `Deactivate ${r.refNo}? It leaves the totals and reports but is kept, and you can reactivate it later.` : `Deactivate ${r.refNo}? It leaves the totals and reports. ${SOURCE_UNDONE[r.source]}`} btn="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" title="Deactivate">
                                 <Ban className="h-4 w-4" />
                               </InlineAction>
                             )}
@@ -174,21 +197,63 @@ export async function TxnEditPage({ slug, type, id }: { slug: string; type: T; i
   const { org } = await requireOrgAdmin(slug, id ? "finance:edit" : "finance:create", "page");
   const inc = type === "INCOME";
   const base = `/o/${slug}/admin/finance/${seg(type)}`;
-  const categories = await db.financeCategory.findMany({ where: { orgId: org.id, type }, orderBy: { name: "asc" }, select: { id: true, name: true } });
-  let values;
-  let attachment: number | null = null;
-  if (id) {
-    const t = await db.transaction.findFirst({ where: { id, orgId: org.id, type, source: "MANUAL" } });
-    if (!t) notFound();
-    attachment = t.attachmentFileId;
-    values = { refNo: t.refNo, date: dateInput(t.date), categoryId: String(t.categoryId), party: t.party, amount: String(toNum(t.amount)), mode: t.mode, description: t.description ?? "" };
-  } else {
-    values = { refNo: await nextRefNo(org.id, type), date: dateInput(todayUTC()) };
-  }
+  const t = id ? await db.transaction.findFirst({ where: { id, orgId: org.id, type } }) : null;
+  if (id && !t) notFound();
+  const linked = !!t && t.source !== "MANUAL";
+  // what the entry already has stays on offer, even if it was deactivated in Settings since then
+  const orCurrent = (current: number | null | undefined) => ({ OR: [{ deactivatedAt: null }, ...(current ? [{ id: current }] : [])] });
+  const [categories, members, plans, modes] = await Promise.all([
+    db.financeCategory.findMany({
+      where: { orgId: org.id, type, ...INCLUDE_DEACTIVATED, ...orCurrent(t?.categoryId) },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, subCategories: { where: orCurrent(t?.subCategoryId), orderBy: { name: "asc" }, select: { id: true, name: true } } },
+    }),
+    inc && !linked
+      ? db.member.findMany({
+          where: { orgId: org.id },
+          orderBy: { membershipCode: "asc" },
+          select: { id: true, name: true, membershipCode: true, photoFileId: true, fees: { select: { feePlanId: true, status: true, amount: true, deactivatedAt: true } } },
+        })
+      : [],
+    inc && !linked ? db.feePlan.findMany({ where: { orgId: org.id }, orderBy: { periodStart: "desc" } }) : [],
+    modeChoices(org.id, t?.mode),
+  ]);
+  const people: TxnMember[] = members.map((m) => ({
+    id: m.id,
+    label: `${m.membershipCode} – ${m.name}`,
+    name: m.name,
+    photo: fileUrl(m.photoFileId),
+    fees: Object.fromEntries(m.fees.map((f) => [f.feePlanId, { status: f.deactivatedAt ? ("OFF" as const) : f.status, amount: toNum(f.amount) }])),
+  }));
+  const values = t
+    ? {
+        refNo: t.refNo,
+        date: dateInput(t.date),
+        categoryId: String(t.categoryId),
+        subCategoryId: t.subCategoryId ? String(t.subCategoryId) : "",
+        memberId: t.memberId ? String(t.memberId) : "",
+        party: t.party,
+        amount: String(toNum(t.amount)),
+        mode: t.mode,
+        receivedBy: t.receivedBy ?? "",
+        description: t.description ?? "",
+      }
+    : { refNo: await nextRefNo(org.id, type), date: dateInput(todayUTC()) };
   return (
     <>
       <PageHeader title={`${id ? "Edit" : "Add"} ${inc ? "Income" : "Expense"}`} subtitle={inc ? "Record money received by the organization." : "Record money spent by the organization."} back={{ href: base, label: inc ? "Income" : "Expenses" }} />
-      <TxnForm type={type} action={saveTransaction.bind(null, slug, type, id ?? null)} values={values} categories={categories} attachmentUrl={fileUrl(attachment)} cancelHref={base} />
+      <TxnForm
+        type={type}
+        action={saveTransaction.bind(null, slug, type, id ?? null)}
+        values={values}
+        categories={categories.map((c) => ({ id: c.id, name: c.name, subs: c.subCategories }))}
+        members={people}
+        plans={plans.map((p) => ({ id: p.id, name: p.name, start: dateInput(p.periodStart), end: dateInput(p.periodEnd), amount: toNum(p.amount) }))}
+        modes={modes}
+        linked={linked ? SOURCE_FIXED[t!.source] : undefined}
+        attachmentUrl={fileUrl(t?.attachmentFileId)}
+        cancelHref={base}
+      />
     </>
   );
 }

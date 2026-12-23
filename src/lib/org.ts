@@ -2,9 +2,10 @@ import "server-only";
 import type { ActivityKind } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { INCLUDE_DEACTIVATED } from "@/lib/deactivate";
-import { accountForMode, fyRange } from "@/lib/domain";
+import { fyRange } from "@/lib/domain";
 import { todayUTC } from "@/lib/format";
-import type { PayMode, TxnSource, TxnType } from "@/generated/prisma/client";
+import { modeAccount } from "@/lib/pay-modes";
+import type { TxnSource, TxnType } from "@/generated/prisma/client";
 
 /** Adds an entry to the club's Activity Log. `by` is the name of the admin user (or member, with role "member") who did it. */
 export async function logActivity(orgId: number, kind: ActivityKind, message: string, by: string, role: "admin" | "member" = "admin") {
@@ -39,8 +40,9 @@ export async function postAutoIncome(p: {
   date: Date;
   categoryName: string;
   party: string;
+  memberId: number;
   amount: number;
-  mode: PayMode;
+  mode: string;
   description: string;
   source: TxnSource;
   sourceId: number;
@@ -56,9 +58,10 @@ export async function postAutoIncome(p: {
           refNo: await nextRefNo(p.orgId, "INCOME"),
           categoryId: await categoryId(p.orgId, "INCOME", p.categoryName),
           party: p.party,
+          memberId: p.memberId,
           amount: p.amount,
           mode: p.mode,
-          account: accountForMode(p.mode),
+          account: await modeAccount(p.orgId, p.mode),
           description: p.description,
           source: p.source,
           sourceId: p.sourceId,

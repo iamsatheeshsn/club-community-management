@@ -29,7 +29,9 @@ const KINDS = {
   user: "users:delete",
   memberCategory: "masterdata:delete",
   financeCategory: "masterdata:delete",
+  financeSubCategory: "masterdata:delete",
   designation: "masterdata:delete",
+  paymentMode: "masterdata:delete",
 } as const satisfies Record<string, Capability>;
 
 export type ReactivateKind = keyof typeof KINDS;
@@ -54,7 +56,9 @@ const KIND_ACTIVITY: Record<ReactivateKind, ActivityKind> = {
   user: "settings",
   memberCategory: "settings",
   financeCategory: "settings",
+  financeSubCategory: "settings",
   designation: "settings",
+  paymentMode: "settings",
 };
 
 /** How the Activity Log names a record that was just reactivated. */
@@ -104,8 +108,12 @@ async function recordName(kind: ReactivateKind, id: number, orgId: number): Prom
       return (await db.memberCategory.findFirst({ where }))?.name;
     case "financeCategory":
       return (await db.financeCategory.findFirst({ where }))?.name;
+    case "financeSubCategory":
+      return (await db.financeSubCategory.findFirst({ where }))?.name;
     case "designation":
       return (await db.committeeDesignation.findFirst({ where }))?.name;
+    case "paymentMode":
+      return (await db.paymentMode.findFirst({ where }))?.name;
   }
 }
 
@@ -207,9 +215,17 @@ export async function reactivateRecord(slug: string, fd: FormData) {
       label = "Category";
       await db.financeCategory.updateMany({ where: mine, data: on });
       break;
+    case "financeSubCategory":
+      label = "Sub category";
+      await db.financeSubCategory.updateMany({ where: mine, data: on });
+      break;
     case "designation":
       label = "Designation";
       await db.committeeDesignation.updateMany({ where: mine, data: on });
+      break;
+    case "paymentMode":
+      label = "Payment mode";
+      await db.paymentMode.updateMany({ where: mine, data: on });
       break;
   }
 

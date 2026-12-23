@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { accountForMode, billingMonths, computeLedger, eventPhase, fyFromKey, fyRange, orgAccessAllowed, orgStatus, subscriptionMonthStatus, upiLink } from "@/lib/domain";
+import { billingMonths, computeLedger, eventPhase, fyFromKey, fyRange, orgAccessAllowed, orgStatus, subscriptionMonthStatus, upiLink } from "@/lib/domain";
+import { payModeLabel, payModeRows } from "@/lib/constants";
 import { can, normalizePermissions, permissionSummary } from "@/lib/permissions";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -59,10 +60,13 @@ describe("ledger", () => {
     expect(l.rows.map((r) => r.balance)).toEqual([6500.5, 6300.5, 6600.5]);
     expect(l.totals).toEqual({ income: 1300.5, expense: 200, bank: 6000.5, cash: 600, balance: 6600.5, opening: 5500 });
   });
-  it("routes cash to hand and everything else to bank", () => {
-    expect(accountForMode("CASH")).toBe("CASH");
-    expect(accountForMode("GPAY")).toBe("BANK");
-    expect(accountForMode("CHEQUE")).toBe("BANK");
+  it("starts a club with payment modes that keep cash in hand and everything else in the bank", () => {
+    expect(payModeRows(1).filter((m) => m.account === "CASH").map((m) => m.code)).toEqual(["CASH"]);
+    expect(payModeRows(1).map((m) => m.name)).toEqual(["Cash", "UPI", "GPay", "Bank Transfer", "Cheque"]);
+  });
+  it("shows the club's own name of a payment mode", () => {
+    expect(payModeLabel("GPAY", [{ code: "GPAY", name: "Google Pay" }])).toBe("Google Pay");
+    expect(payModeLabel(null, [])).toBe("—");
   });
 });
 

@@ -8,9 +8,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { isModeAllowed } from "@/lib/pay-modes";
 import { requireOrgAdmin } from "@/lib/auth/session";
-import { errMsg, fieldErrors, formObject, isUniqueError, zMobile, zOpt, zReq, type ActionResult } from "@/lib/action";
-import { parseDateInput } from "@/lib/format";
+import { errMsg, fieldErrors, formObject, isUniqueError, zDate, zMobile, zOpt, zReq, type ActionResult } from "@/lib/action";
+import { INCLUDE_DEACTIVATED } from "@/lib/deactivate";
+import { correctFee, feeState, payFee, unpayFee, type FeePayment } from "@/lib/fees";
+import { inr, parseDateInput } from "@/lib/format";
 import { cleanNumber, personalFields, zMemberPassword } from "@/lib/member-fields";
 import { temporaryPassword } from "@/lib/member-password";
 import { logActivity } from "@/lib/org";
@@ -29,10 +32,55 @@ const memberSchema = z.object({
   password: zMemberPassword.optional(),
 });
 
+// The fee part of the form. The amount is never read from the form: it comes from Settings › Membership Fee.
+const feeSchema = z.discriminatedUnion("feeStatus", [
+  z.object({ feeStatus: z.literal("UNPAID") }),
+  z.object({
+    feeStatus: z.literal("PAID"),
+    feePaidOn: zDate("Payment date"),
+    feeMode: zReq("Payment mode", 20),
+    feeReference: zOpt(100),
+  }),
+]);
+
+type FeeChange = { plan: { id: number; name: string; amount: unknown }; feeId: number | null; was: "PAID" | "UNPAID" | null; pay: FeePayment | null };
+
+/** Reads the fee part of the form: what to change, null when nothing changes, or the error to show. */
+async function readFee(orgId: number, memberId: number | null, form: Record<string, string | undefined>, mayRecord: boolean): Promise<FeeChange | null | { error: ActionResult }> {
+  if (!form.feePlanId || !form.feeStatus) return null;
+  const p = feeSchema.safeParse(form);
+  if (!p.success) return { error: fieldErrors(p.error) };
+  const plan = await db.feePlan.findFirst({ where: { id: Number(form.feePlanId) || 0, orgId } });
+  if (!plan) return { error: { error: "The membership fee was changed in Settings. Open this form again to see it." } };
+  const pay = p.data.feeStatus === "PAID" ? { paidOn: parseDateInput(p.data.feePaidOn)!, mode: p.data.feeMode, reference: p.data.feeReference ?? null } : null;
+  const want = feeState({ status: p.data.feeStatus, paidOn: pay?.paidOn ?? null, mode: pay?.mode ?? null, reference: pay?.reference ?? null });
+  if (memberId && want === form.feeWas) return null; // left as it was
+  // a new member starts with an unpaid fee whoever adds them; anything else needs the fee permission
+  if (!mayRecord && (memberId || pay)) return { error: { error: "You do not have permission to record fee payments.", fieldErrors: { feeStatus: "Not allowed" } } };
+  const now = memberId ? await db.memberFee.findFirst({ where: { orgId, memberId, feePlanId: plan.id, ...INCLUDE_DEACTIVATED } }) : null;
+  if (memberId && (feeState(now) !== form.feeWas || now?.deactivatedAt))
+    return { error: { error: "This member's fee was changed while the form was open. Open Edit Member again to see the latest status.", fieldErrors: { feeStatus: "Changed meanwhile" } } };
+  if (pay && !(await isModeAllowed(orgId, pay.mode, now?.mode))) return { error: { error: "Select the payment mode.", fieldErrors: { feeMode: "Select a mode" } } };
+  return { plan: { ...plan, amount: now?.amount ?? plan.amount }, feeId: now?.id ?? null, was: now?.status ?? null, pay };
+}
+
+async function applyFee(org: { id: number; slug: string }, memberId: number, c: FeeChange, by: string) {
+  const feeId = c.feeId ?? (await db.memberFee.create({ data: { orgId: org.id, memberId, feePlanId: c.plan.id, amount: Number(c.plan.amount) } })).id;
+  if (!c.pay) return c.was === "PAID" ? unpayFee(org, feeId, by) : true;
+  return c.was === "PAID" ? correctFee(org, feeId, c.pay, by) : payFee(org, feeId, c.pay, by);
+}
+
 export async function saveMember(slug: string, id: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, id ? "members:edit" : "members:create");
-  const p = memberSchema.safeParse(formObject(fd));
-  if (!p.success) return fieldErrors(p.error);
+  const { org, user, can } = await requireOrgAdmin(slug, id ? "members:edit" : "members:create");
+  const form = formObject(fd);
+  const p = memberSchema.safeParse(form);
+  const fee = await readFee(org.id, id, form, can("fees:edit"));
+  const feeError = fee && "error" in fee ? fee.error : undefined;
+  if (!p.success) {
+    const e = fieldErrors(p.error)!;
+    return { ...e, fieldErrors: { ...e.fieldErrors, ...feeError?.fieldErrors } }; // everything to correct, at once
+  }
+  if (fee && "error" in fee) return fee.error;
   const v = p.data;
   if (v.categoryId) {
     const ok = await db.memberCategory.count({ where: { id: v.categoryId, orgId: org.id } });
@@ -108,8 +156,19 @@ export async function saveMember(slug: string, id: number | null, _: ActionResul
     }
     return { error: errMsg(e) };
   }
-  revalidatePath(`/o/${slug}/admin/members`);
-  await flash(id ? "Member details updated." : `Member added. ${v.password ? "Give them their mobile number and password, or use Copy invite in the members list." : "Use Copy invite in the members list to send their sign-in details."}`);
+  // the member is saved by now: a problem with the fee must not look as if nothing was saved
+  let feeNote = "";
+  if (fee) {
+    const ok = await applyFee(org, memberId!, fee, user.name).catch((e) => (console.error(e), false));
+    if (!ok) {
+      revalidatePath(`/o/${slug}/admin`, "layout");
+      await flash(`${v.name} is saved, but the membership fee could not be recorded. Check the fee below and record it again.`, "error");
+      redirect(`/o/${slug}/admin/members/${memberId}`);
+    }
+    feeNote = ` Membership fee ${inr(Number(fee.plan.amount))}: ${fee.pay ? "paid" : "not paid"}.`;
+  }
+  revalidatePath(`/o/${slug}/admin`, "layout");
+  await flash(id ? `Member details updated.${feeNote}` : `Member added.${feeNote} ${v.password ? "Give them their mobile number and password, or use Copy invite in the members list." : "Use Copy invite in the members list to send their sign-in details."}`);
   redirect(`/o/${slug}/admin/members/${memberId}`);
 }
 

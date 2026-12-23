@@ -135,6 +135,7 @@ export function ActionForm({
   onSuccess,
   closeOnSuccess,
   keepOnError,
+  inlineErrors,
 }: {
   action: (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
   children: ReactNode | ((state: ActionResult) => ReactNode);
@@ -144,6 +145,8 @@ export function ActionForm({
   closeOnSuccess?: boolean;
   /** Keep what was typed when the server returns an error (React clears a form after every submit). For long forms. */
   keepOnError?: boolean;
+  /** Leave out the message box when the error is already shown under its field. For one-line forms in small cards. */
+  inlineErrors?: boolean;
 }) {
   const failed = useRef(false);
   // Toast straight from the submit handler: the form (e.g. a "Record" pop-up) is often removed by the refresh
@@ -195,7 +198,7 @@ export function ActionForm({
         if (n) e.preventDefault();
       }}
     >
-      {clientErrors > 0 ? (
+      {inlineErrors && (clientErrors > 0 || state?.fieldErrors) ? null : clientErrors > 0 ? (
         <FormMessage
           title={clientErrors === 1 ? "1 field needs attention" : `${clientErrors} fields need attention`}
           state={{ error: "Please complete the highlighted fields below and try again." }}

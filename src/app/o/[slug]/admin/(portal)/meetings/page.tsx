@@ -123,7 +123,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
                       </Td>
                       <Td>{m.committee?.name ?? <span className="text-muted">General Body</span>}</Td>
                       <Td className="max-w-[180px] truncate">{m.venue}</Td>
-                      <Td className="whitespace-nowrap text-xs">
+                      <Td className="whitespace-nowrap">
                         {m.responseMode === "NONE" ? (
                           <span className="text-muted">{m.invitees.length} invited · not required</span>
                         ) : (

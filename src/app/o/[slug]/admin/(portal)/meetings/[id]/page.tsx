@@ -158,9 +158,9 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
                         </div>
                       </Td>
                       <Td>{i.designation ?? "Member"}</Td>
-                      <Td>{i.response ? <StatusPill status={i.response} /> : <span className="text-xs text-muted">{m.responseMode === "NONE" ? "–" : "No response"}</span>}</Td>
+                      <Td>{i.response ? <StatusPill status={i.response} /> : <span className="text-muted">{m.responseMode === "NONE" ? "–" : "No response"}</span>}</Td>
                       <Td className="max-w-[220px] truncate text-muted">{i.reason}</Td>
-                      <Td className="whitespace-nowrap text-xs text-muted">{i.viewedAt ? fmtDateTime(i.viewedAt) : "–"}</Td>
+                      <Td className="whitespace-nowrap text-muted">{i.viewedAt ? fmtDateTime(i.viewedAt) : "–"}</Td>
                       <Td>{i.attended ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <span className="text-muted">–</span>}</Td>
                     </tr>
                   ))}

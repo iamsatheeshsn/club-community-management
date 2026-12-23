@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireSuper } from "@/lib/auth/session";
-import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "@/lib/constants";
+import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_PAY_MODES } from "@/lib/constants";
 import { errMsg, fieldErrors, formObject, isUniqueError, zDate, zMoney, zOpt, zReq, type ActionResult } from "@/lib/action";
 import { fyRange } from "@/lib/domain";
 import { parseDateInput, todayUTC } from "@/lib/format";
@@ -65,6 +65,7 @@ export async function saveOrganization(id: number | null, _: ActionResult, fd: F
               ...DEFAULT_EXPENSE_CATEGORIES.map((name) => ({ type: "EXPENSE" as const, name })),
             ],
           },
+          paymentModes: { create: DEFAULT_PAY_MODES.map((m, i) => ({ ...m, sortOrder: (i + 1) * 10 })) },
           openingBalances: { create: { fyStart: fyRange(todayUTC()).start, bank: 0, cash: 0 } },
         },
       });

@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { payModes } from "@/lib/pay-modes";
 import { payModeLabel } from "@/lib/constants";
 import { fyOptions, ledgerFor, periodFrom, type Period } from "@/lib/finance-data";
 import { fmtDate, fmtDateTime, inr, num, toNum } from "@/lib/format";
@@ -251,7 +252,8 @@ async function transactions(org: Org, get: Get, type: "INCOME" | "EXPENSE"): Pro
   const p = periodFrom(org, get);
   const cats = await db.financeCategory.findMany({ where: { orgId: org.id, type }, orderBy: { name: "asc" } });
   const cat = cats.find((c) => c.id === Number(get("category")));
-  const mode = ["CASH", "UPI", "GPAY", "BANK", "CHEQUE"].includes(get("mode") ?? "") ? (get("mode") as "CASH") : undefined;
+  const modes = await payModes(org.id);
+  const mode = modes.find((m) => m.code === get("mode"))?.code;
   const search = get("q")?.trim() ?? "";
   const rows = await db.transaction.findMany({
     where: {
@@ -260,9 +262,9 @@ async function transactions(org: Org, get: Get, type: "INCOME" | "EXPENSE"): Pro
       date: { gte: p.start, lte: p.end },
       categoryId: cat?.id,
       mode,
-      ...(search ? { OR: [{ party: { contains: search } }, { refNo: { contains: search } }, { description: { contains: search } }] } : {}),
+      ...(search ? { OR: [{ party: { contains: search } }, { refNo: { contains: search } }, { description: { contains: search } }, { receivedBy: { contains: search } }] } : {}),
     },
-    include: { category: true },
+    include: { category: true, subCategory: true },
     orderBy: [{ date: "asc" }, { id: "asc" }],
   });
   const sum = (a?: string) => rows.filter((r) => !a || r.account === a).reduce((x, r) => x + toNum(r.amount), 0);
@@ -272,7 +274,7 @@ async function transactions(org: Org, get: Get, type: "INCOME" | "EXPENSE"): Pro
     title: inc ? "Income Register" : "Expense Register",
     scope: p.label,
     error: p.error,
-    filters: [cat && `Category: ${cat.name}`, mode && `Mode: ${payModeLabel(mode)}`, search && `Search: "${search}"`].filter((x): x is string => !!x),
+    filters: [cat && `Category: ${cat.name}`, mode && `Mode: ${payModeLabel(mode, modes)}`, search && `Search: "${search}"`].filter((x): x is string => !!x),
     controls: [await periodControl(org, p)],
     tiles: [
       { label: inc ? "Total income" : "Total expense", value: money(sum()), tone },
@@ -288,10 +290,10 @@ async function transactions(org: Org, get: Get, type: "INCOME" | "EXPENSE"): Pro
           { title: inc ? "Receipt No." : "Voucher No.", w: 1.4 },
           { title: "Category", w: 1.8 },
           { title: inc ? "Received from / Description" : "Paid to / Description", w: 3.6 },
-          { title: "Mode", w: 1.3 },
+          { title: "Mode", w: 1.8 },
           { title: "Amount", w: 1.4, align: "right" },
         ],
-        rows: rows.map((r, i) => [i + 1, fmtDate(r.date), r.refNo, r.category.name, { text: r.party || r.description || "–", sub: r.party && r.description ? r.description : undefined }, payModeLabel(r.mode), { text: num(r.amount), tone, bold: true }]),
+        rows: rows.map((r, i) => [i + 1, fmtDate(r.date), r.refNo, { text: r.category.name, sub: r.subCategory?.name }, { text: r.party || r.description || "–", sub: r.party && r.description ? r.description : undefined }, { text: payModeLabel(r.mode, modes), sub: r.receivedBy ? `Received by ${r.receivedBy}` : undefined }, { text: num(r.amount), tone, bold: true }]),
         total: ["", "", "", "", { text: "Total", bold: true }, "", { text: money(sum()), tone }],
         empty: `No ${inc ? "income" : "expense"} entries match these filters.`,
       },
@@ -347,6 +349,7 @@ async function fees(org: Org, get: Get): Promise<Report> {
     },
   ];
   if (plan) {
+    const modes = await payModes(org.id);
     const dues = await db.memberFee.findMany({
       where: { orgId: org.id, feePlanId: plan.id, status, ...(search ? { member: { OR: [{ name: { contains: search } }, { membershipCode: { contains: search } }, { mobile: { contains: search } }] } } : {}) },
       include: { member: { select: { name: true, membershipCode: true, mobile: true } } },
@@ -370,7 +373,7 @@ async function fees(org: Org, get: Get): Promise<Report> {
         money(toNum(d.amount)),
         { text: d.status === "PAID" ? "Paid" : "Not Paid", pill: d.status === "PAID" ? "green" : "red" },
         d.paidOn ? fmtDate(d.paidOn) : "–",
-        d.mode ? { text: payModeLabel(d.mode), sub: d.reference ?? undefined } : "–",
+        d.mode ? { text: payModeLabel(d.mode, modes), sub: d.reference ?? undefined } : "–",
       ]),
       total: ["", { text: `${dues.length} member${dues.length === 1 ? "" : "s"}`, bold: true }, "", money(dues.reduce((a, d) => a + toNum(d.amount), 0)), "", "", ""],
       empty: "No member dues match these filters.",
@@ -400,7 +403,7 @@ async function fees(org: Org, get: Get): Promise<Report> {
     headline: { value: money(paidAmt), label: "collected" },
     orientation: "portrait",
     filename: `membership-fees-${plan ? plan.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "all-plans"}`,
-    links: [{ href: `membership-fees${plan ? `?plan=${plan.id}` : ""}`, label: "Membership Fees" }],
+    links: [{ href: `members${plan ? `?plan=${plan.id}` : ""}`, label: "Members and fees" }],
   };
 }
 
@@ -436,6 +439,7 @@ async function events(org: Org, get: Get): Promise<Report> {
       ...(free ? [] : [{ kind: "select" as const, name: "status", label: "Payment Status", value: status, options: [{ value: "", label: "All" }, { value: "PAID", label: "Paid" }, { value: "UNPAID", label: "Not Paid" }, { value: "PROOF", label: "Not Paid · screenshot sent" }] }]),
       { kind: "search", name: "q", value: search, placeholder: "Member name, ID or mobile…" },
     );
+    const modes = await payModes(org.id);
     return {
       key: "events",
       title: "Event Collection",
@@ -474,7 +478,7 @@ async function events(org: Org, get: Get): Promise<Report> {
               ? []
               : [
                   { text: r.paymentStatus === "PAID" ? "Paid" : "Not Paid", pill: (r.paymentStatus === "PAID" ? "green" : "red") as Tone, sub: r.paymentStatus === "UNPAID" && r.referenceNo ? `${r.proofFileId ? "Screenshot sent" : "Payment details sent"} – check` : undefined },
-                  r.mode || r.referenceNo ? { text: r.mode ? payModeLabel(r.mode) : "UPI", sub: r.referenceNo ? `Ref ${r.referenceNo}` : undefined } : "–",
+                  r.mode || r.referenceNo ? { text: r.mode ? payModeLabel(r.mode, modes) : "UPI", sub: r.referenceNo ? `Ref ${r.referenceNo}` : undefined } : "–",
                   r.paidAt ? fmtDateTime(r.paidAt) : "–",
                 ]),
             fmtDateTime(r.registeredAt),

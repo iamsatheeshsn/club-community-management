@@ -2,6 +2,7 @@
 
 import { gone } from "@/lib/gone";
 import { flash } from "@/lib/flash";
+import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -11,7 +12,10 @@ import { db } from "@/lib/db";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, isUniqueError, zMoney, zOpt, zReq, type ActionResult } from "@/lib/action";
 import { deleteUpload, isFile, saveUpload } from "@/lib/storage";
+import { isAutoIncomeCategory } from "@/lib/constants";
+import { INCLUDE_DEACTIVATED } from "@/lib/deactivate";
 import { ensureDesignations } from "@/lib/designations";
+import { payModes } from "@/lib/pay-modes";
 import { fmtDate, inr } from "@/lib/format";
 import { logActivity } from "@/lib/org";
 import { can, normalizePermissions, type Action, type Feature, type PermissionSet } from "@/lib/permissions";
@@ -163,28 +167,53 @@ export async function deleteOrgUser(slug: string, fd: FormData) {
 }
 
 type MasterKind = "MEMBER" | "INCOME" | "EXPENSE" | "DESIGNATION";
+const isAccount = (v: unknown): v is "BANK" | "CASH" => v === "BANK" || v === "CASH";
+const isSub = (kind: string) => kind === "INCOME_SUB" || kind === "EXPENSE_SUB";
 
-async function createMasterData(orgId: number, kind: string, raw: string): Promise<{ id: number; name: string } | { error: string }> {
-  const name = raw.replace(/\s+/g, " ").trim().slice(0, kind === "DESIGNATION" ? 60 : 80);
-  if (!name) return { error: "Enter a name." };
-  const what = kind === "DESIGNATION" ? "designation" : "category";
+const cleanName = (kind: string, raw: string) => raw.replace(/\s+/g, " ").trim().slice(0, kind === "DESIGNATION" || kind === "PAYMODE" ? 60 : 80);
+const kindLabel = (kind: string) => (kind === "DESIGNATION" ? "designation" : kind === "PAYMODE" ? "payment mode" : isSub(kind) ? "sub category" : "category");
+
+/** Why a name can't be used: an active entry has it, or a deactivated one that can be reactivated. */
+async function duplicateMasterData(orgId: number, kind: string, name: string, parentId?: number) {
+  const where = { orgId, name, deactivatedAt: { not: null } };
+  const off =
+    kind === "MEMBER"
+      ? await db.memberCategory.findFirst({ where })
+      : kind === "DESIGNATION"
+        ? await db.committeeDesignation.findFirst({ where })
+        : kind === "PAYMODE"
+          ? await db.paymentMode.findFirst({ where })
+          : isSub(kind)
+            ? await db.financeSubCategory.findFirst({ where: { ...where, categoryId: parentId! } })
+            : await db.financeCategory.findFirst({ where: { ...where, type: kind as "INCOME" } });
+  const what = kindLabel(kind);
+  return off ? `A deactivated ${what} named “${name}” exists. Reactivate it from “Show deactivated”.` : `That ${what} already exists.`;
+}
+
+async function createMasterData(orgId: number, kind: string, raw: string, parentId?: number, account?: string): Promise<{ id: number; name: string } | { error: string; field?: string }> {
+  const name = cleanName(kind, raw);
+  if (!name) return { error: "Enter a name.", field: "name" };
+  if (isSub(kind)) {
+    const parent = await db.financeCategory.findFirst({ where: { id: parentId || 0, orgId, type: kind === "INCOME_SUB" ? "INCOME" : "EXPENSE" } });
+    if (!parent) return { error: "Select the category it belongs to.", field: "parentId" };
+  }
   try {
     if (kind === "MEMBER") return await db.memberCategory.create({ data: { orgId, name }, select: { id: true, name: true } });
     if (kind === "INCOME" || kind === "EXPENSE") return await db.financeCategory.create({ data: { orgId, type: kind, name }, select: { id: true, name: true } });
+    if (isSub(kind)) return await db.financeSubCategory.create({ data: { orgId, categoryId: parentId!, name }, select: { id: true, name: true } });
     if (kind === "DESIGNATION") {
       await ensureDesignations(orgId);
       return await db.committeeDesignation.create({ data: { orgId, name }, select: { id: true, name: true } });
     }
+    if (kind === "PAYMODE") {
+      if (!isAccount(account)) return { error: "Select where the money goes: Bank or Money in Hand.", field: "account" };
+      await payModes(orgId); // the defaults come first
+      return await db.paymentMode.create({ data: { orgId, code: `M${randomUUID().slice(0, 13)}`, name, account }, select: { id: true, name: true } });
+    }
     return { error: "Invalid category type." };
   } catch (e) {
     if (isUniqueError(e)) {
-      const off =
-        kind === "MEMBER"
-          ? await db.memberCategory.findFirst({ where: { orgId, name, deactivatedAt: { not: null } } })
-          : kind === "DESIGNATION"
-            ? await db.committeeDesignation.findFirst({ where: { orgId, name, deactivatedAt: { not: null } } })
-            : await db.financeCategory.findFirst({ where: { orgId, type: kind as "INCOME", name, deactivatedAt: { not: null } } });
-      return { error: off ? `A deactivated ${what} named “${name}” exists. Reactivate it from “Show deactivated”.` : `That ${what} already exists.` };
+      return { error: await duplicateMasterData(orgId, kind, name, parentId), field: "name" };
     }
     return { error: errMsg(e) };
   }
@@ -192,8 +221,8 @@ async function createMasterData(orgId: number, kind: string, raw: string): Promi
 
 export async function addCategory(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const { org, user } = await requireOrgAdmin(slug, "masterdata:create");
-  const r = await createMasterData(org.id, String(fd.get("kind")), String(fd.get("name") ?? ""));
-  if ("error" in r) return { error: r.error };
+  const r = await createMasterData(org.id, String(fd.get("kind")), String(fd.get("name") ?? ""), Number(fd.get("parentId")) || undefined, String(fd.get("account") ?? ""));
+  if ("error" in r) return { error: r.error, fieldErrors: r.field ? { [r.field]: r.error } : undefined };
   await logActivity(org.id, "settings", `Master data added: ${r.name}`, user.name);
   revalidatePath(`/o/${slug}/admin/settings`);
   return { ok: true, message: `Added “${r.name}”.` };
@@ -210,6 +239,77 @@ export async function quickAddMasterData(slug: string, kind: MasterKind, name: s
   return r;
 }
 
+/** Renames a category, sub category or designation; a sub category no entry uses can also move to another category. */
+export async function updateCategory(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  const { org, user } = await requireOrgAdmin(slug, "masterdata:edit");
+  const kind = String(fd.get("kind"));
+  const id = Number(fd.get("id")) || 0;
+  const name = cleanName(kind, String(fd.get("name") ?? ""));
+  const what = kindLabel(kind);
+  if (!["MEMBER", "INCOME", "EXPENSE", "INCOME_SUB", "EXPENSE_SUB", "DESIGNATION", "PAYMODE"].includes(kind)) return { error: "Invalid category type." };
+  if (!name) return { fieldErrors: { name: "Enter a name." }, error: "Enter a name." };
+  const missing = { error: `This ${what} is no longer available. Refresh the page.` };
+  const where = { id, orgId: org.id, deactivatedAt: null };
+  let old: string;
+  let parentId: number | undefined;
+  try {
+    if (kind === "MEMBER") {
+      const c = await db.memberCategory.findFirst({ where });
+      if (!c) return missing;
+      old = c.name;
+      await db.memberCategory.update({ where: { id }, data: { name } });
+    } else if (kind === "DESIGNATION") {
+      const d = await db.committeeDesignation.findFirst({ where });
+      if (!d) return missing;
+      old = d.name;
+      // committees and meeting invitations store the designation's name: rename it there too
+      await db.$transaction([
+        db.committeeDesignation.update({ where: { id }, data: { name } }),
+        db.committeeMember.updateMany({ where: { designation: d.name, committee: { orgId: org.id } }, data: { designation: name } }),
+        db.meetingInvitee.updateMany({ where: { designation: d.name, meeting: { orgId: org.id } }, data: { designation: name } }),
+      ]);
+    } else if (kind === "PAYMODE") {
+      const m = await db.paymentMode.findFirst({ where });
+      if (!m) return missing;
+      old = m.name;
+      const account = fd.get("account");
+      if (!isAccount(account)) return { error: "Select where the money goes: Bank or Money in Hand.", fieldErrors: { account: "Select one" } };
+      // recorded entries keep their place in the balances, so the account is fixed once the mode is used
+      if (account !== m.account && (await db.transaction.count({ where: { orgId: org.id, mode: m.code, ...INCLUDE_DEACTIVATED } })))
+        return { error: "Entries use this payment mode, so it can’t move between Bank and Money in Hand. You can still rename it, or add a new mode." };
+      await db.paymentMode.update({ where: { id }, data: { name, account } });
+    } else if (isSub(kind)) {
+      const type = kind === "INCOME_SUB" ? "INCOME" : "EXPENSE";
+      const s = await db.financeSubCategory.findFirst({ where: { ...where, category: { type } } });
+      if (!s) return missing;
+      old = s.name;
+      parentId = Number(fd.get("parentId")) || s.categoryId;
+      if (parentId !== s.categoryId) {
+        if (!(await db.financeCategory.findFirst({ where: { id: parentId, orgId: org.id, type } }))) return { fieldErrors: { parentId: "Select the category it belongs to." }, error: "Select the category it belongs to." };
+        // its entries keep their own category, which would no longer match
+        if (await db.transaction.count({ where: { subCategoryId: id, ...INCLUDE_DEACTIVATED } })) return { error: "Entries use this sub category, so it can’t move to another category. You can still rename it." };
+      }
+      await db.financeSubCategory.update({ where: { id }, data: { name, categoryId: parentId } });
+    } else {
+      const c = await db.financeCategory.findFirst({ where: { ...where, type: kind as "INCOME" } });
+      if (!c) return missing;
+      if (kind === "INCOME" && isAutoIncomeCategory(c.name)) return { error: `“${c.name}” is used by automatic income entries, so its name can’t be changed.` };
+      old = c.name;
+      await db.financeCategory.update({ where: { id }, data: { name } });
+    }
+  } catch (e) {
+    if (isUniqueError(e)) {
+      const error = await duplicateMasterData(org.id, kind, name, parentId);
+      return { fieldErrors: { name: error }, error };
+    }
+    return { error: errMsg(e) };
+  }
+  const label = what[0].toUpperCase() + what.slice(1);
+  await logActivity(org.id, "settings", old === name ? `${label} updated: ${name}` : `${label} renamed: ${old} → ${name}`, user.name);
+  revalidatePath(`/o/${slug}`, "layout");
+  return { ok: true, message: `${label} updated.` };
+}
+
 /** Deactivates a category or designation. It stays on the records that already use it; new forms no longer offer it. */
 export async function deleteCategory(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "masterdata:delete");
@@ -218,13 +318,17 @@ export async function deleteCategory(slug: string, fd: FormData) {
   const off = { deactivatedAt: new Date() };
   const where = { id, orgId: org.id, deactivatedAt: null };
   const pick = { where, select: { name: true } };
-  const item = kind === "MEMBER" ? await db.memberCategory.findFirst(pick) : kind === "DESIGNATION" ? await db.committeeDesignation.findFirst(pick) : await db.financeCategory.findFirst(pick);
+  const item = kind === "MEMBER" ? await db.memberCategory.findFirst(pick) : kind === "DESIGNATION" ? await db.committeeDesignation.findFirst(pick) : kind === "PAYMODE" ? await db.paymentMode.findFirst(pick) : isSub(kind) ? await db.financeSubCategory.findFirst(pick) : await db.financeCategory.findFirst(pick);
   if (!item) return gone(slug, "item");
+  if (kind === "PAYMODE" && (await db.paymentMode.count({ where: { orgId: org.id } })) < 2) return flash("At least one payment mode must stay active, or no payment could be recorded.", "error");
   if (kind === "MEMBER") await db.memberCategory.updateMany({ where, data: off });
   else if (kind === "DESIGNATION") await db.committeeDesignation.updateMany({ where, data: off });
+  else if (kind === "PAYMODE") await db.paymentMode.updateMany({ where, data: off });
+  else if (isSub(kind)) await db.financeSubCategory.updateMany({ where, data: off });
   else await db.financeCategory.updateMany({ where, data: off });
-  await logActivity(org.id, "settings", `${kind === "DESIGNATION" ? "Designation" : "Category"} deactivated: ${item.name}`, user.name);
-  await flash(`${kind === "DESIGNATION" ? "Designation" : "Category"} deactivated. You can reactivate it from “Show deactivated”.`);
+  const what = kind === "DESIGNATION" ? "Designation" : kind === "PAYMODE" ? "Payment mode" : isSub(kind) ? "Sub category" : "Category";
+  await logActivity(org.id, "settings", `${what} deactivated: ${item.name}`, user.name);
+  await flash(`${what} deactivated. You can reactivate it from “Show deactivated”.`);
   revalidatePath(`/o/${slug}/admin/settings`);
 }
 

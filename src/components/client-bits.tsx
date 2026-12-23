@@ -17,6 +17,7 @@ export function Modal({
   variant = "primary",
   size = "md",
   triggerClass,
+  triggerTitle,
   wide,
 }: {
   trigger: ReactNode;
@@ -25,6 +26,8 @@ export function Modal({
   variant?: BtnVariant;
   size?: "sm" | "md" | "lg";
   triggerClass?: string;
+  /** Name of an icon-only trigger (tooltip and screen readers). */
+  triggerTitle?: string;
   wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -37,7 +40,7 @@ export function Modal({
   }, [open]);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={triggerClass ?? buttonClass(variant, size)}>
+      <button type="button" onClick={() => setOpen(true)} title={triggerTitle} aria-label={triggerTitle} className={triggerClass ?? buttonClass(variant, size)}>
         {trigger}
       </button>
       {/* Portalled to <body>: an animated (transformed) ancestor such as <main> would otherwise make

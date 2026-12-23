@@ -42,7 +42,7 @@ export async function orgNotifications(org: { id: number; slug: string; endDate:
     const ev = evNames.find((e) => e.id === v.eventId);
     out.push({ id: `verify-${v.eventId}-${v._count}`, title: `${plural(v._count, "payment screenshot")} to check`, text: `Sent for ${ev?.name ?? "an event"}: mark them Paid once checked`, href: `${base}/events/${v.eventId}?status=PROOF`, icon: "payment", tone: "amber" });
   }
-  if (pendingFees) out.push({ id: `fees-${pendingFees}`, title: `${plural(pendingFees, "membership fee")} not paid`, text: "Record payments as members pay their dues", href: `${base}/membership-fees?status=UNPAID`, icon: "fees", tone: "rose" });
+  if (pendingFees) out.push({ id: `fees-${pendingFees}`, title: `${plural(pendingFees, "membership fee")} not paid`, text: "Record payments as members pay their dues", href: `${base}/members?fee=UNPAID`, icon: "fees", tone: "rose" });
   for (const m of meetings) out.push({ id: `meet-${m.id}`, title: m.title, text: `${m.committee?.name ?? "General Body"} meeting at ${m.venue}`, href: `${base}/meetings/${m.id}`, icon: "meeting", tone: "violet", when: fmtDate(m.date) });
   for (const e of events) out.push({ id: `event-${e.id}`, title: e.name, text: `Event starts ${e.venue ? `at ${e.venue}` : "soon"}`, href: `${base}/events/${e.id}`, icon: "event", tone: "green", when: fmtDate(e.fromDate) });
   if (expiring) out.push({ id: `expiring-${expiring}`, title: `${plural(expiring, "membership")} expiring`, text: "Valid-till date falls within the next 30 days", href: `${base}/members`, icon: "alert", tone: "amber" });
@@ -54,8 +54,9 @@ export async function orgNotifications(org: { id: number; slug: string; endDate:
 
 /** The bell of one admin user: alerts only for the modules they can open. */
 export async function orgUserNotifications(org: Parameters<typeof orgNotifications>[0], can: (c: Capability) => boolean) {
-  const AREA: Record<string, Feature> = { members: "members", "membership-fees": "fees", events: "registrations", meetings: "meetings", notices: "notices", finance: "finance" };
+  const AREA: Record<string, Feature> = { members: "members", events: "registrations", meetings: "meetings", notices: "notices", finance: "finance" };
   return (await orgNotifications(org)).filter((n) => {
+    if (n.icon === "fees") return can("fees:view"); // fees are part of the Members page but keep their own permission
     const area = n.href.split(`/o/${org.slug}/admin/`)[1]?.split(/[/?]/)[0];
     return !area || !AREA[area] || can(`${AREA[area]}:view`);
   });

@@ -87,10 +87,6 @@ export function computeLedger<T extends LedgerRow>(rows: T[], opening: { bank: n
   return { rows: withBalance, totals: { income, expense, bank, cash, balance: bank + cash, opening: opening.bank + opening.cash } };
 }
 
-export function accountForMode(mode: string): "BANK" | "CASH" {
-  return mode === "CASH" ? "CASH" : "BANK";
-}
-
 export type EventPhase = "OPEN" | "CLOSED" | "COMPLETED" | "UPCOMING";
 
 export function eventPhase(

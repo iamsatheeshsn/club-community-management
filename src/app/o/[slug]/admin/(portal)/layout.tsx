@@ -14,8 +14,7 @@ export default async function OrgAdminLayout({ children, params }: LayoutProps<"
   // menu items appear only for features this admin user may view (pages enforce the same on the server)
   const all: (NavItem & { need?: Feature[] })[] = [
     { href: `${base}/dashboard`, label: "Dashboard", icon: "dashboard", section: "Overview" },
-    { href: `${base}/members`, label: "Members", icon: "members", section: "People", need: ["members"] },
-    { href: `${base}/membership-fees`, label: "Membership Fees", icon: "fees", section: "People", need: ["fees"] },
+    { href: `${base}/members`, label: "Members", icon: "members", section: "People", need: ["members", "fees"] },
     { href: `${base}/committees`, label: "Committees", icon: "committees", section: "People", need: ["committees"] },
     { href: `${base}/notices`, label: "Notices", icon: "notices", section: "Engage", need: ["notices"] },
     { href: `${base}/events`, label: "Events", icon: "events", section: "Engage", need: ["events"] },

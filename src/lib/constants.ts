@@ -14,6 +14,7 @@ export const QUALIFICATIONS = [
   "Professional",
   "Other",
 ];
+/** Modes of the SaaS subscription payments (platform admin). Clubs have their own list: see DEFAULT_PAY_MODES. */
 export const PAY_MODES = [
   { value: "CASH", label: "Cash" },
   { value: "GPAY", label: "UPI (Google Pay)" },
@@ -33,6 +34,9 @@ export const DEFAULT_INCOME_CATEGORIES = [
   "Merchandise",
   "Other Income",
 ];
+/** Automatic income (fees, event payments, contributions) finds its category by these names, so they can't be renamed. */
+const AUTO_INCOME_CATEGORIES = ["membership fee", "event collection", "contribution"];
+export const isAutoIncomeCategory = (name: string) => AUTO_INCOME_CATEGORIES.includes(name.trim().toLowerCase());
 export const DEFAULT_EXPENSE_CATEGORIES = [
   "Ground Maintenance",
   "Event Expense",
@@ -44,8 +48,20 @@ export const DEFAULT_EXPENSE_CATEGORIES = [
   "Miscellaneous",
 ];
 
-export function payModeLabel(m: string | null | undefined) {
-  return PAY_MODES.find((p) => p.value === m)?.label ?? "—";
+/** Payment modes every organization starts with (Settings › Master Data can add, rename or remove them). */
+export const DEFAULT_PAY_MODES = [
+  { code: "CASH", name: "Cash", account: "CASH" },
+  { code: "UPI", name: "UPI", account: "BANK" },
+  { code: "GPAY", name: "GPay", account: "BANK" },
+  { code: "BANK", name: "Bank Transfer", account: "BANK" },
+  { code: "CHEQUE", name: "Cheque", account: "BANK" },
+] as const;
+export const payModeRows = (orgId: number) => DEFAULT_PAY_MODES.map((m, i) => ({ orgId, ...m, sortOrder: (i + 1) * 10 }));
+export type PayModeOption = { code: string; name: string; account: "BANK" | "CASH" };
+
+/** The name of a stored mode. `modes` are the club's own (lib/pay-modes). */
+export function payModeLabel(code: string | null | undefined, modes: readonly { code: string; name: string }[]) {
+  return code ? (modes.find((m) => m.code === code)?.name ?? code) : "—";
 }
 
 /** Committee designations every organization starts with (Settings › Master Data can add or remove them). */

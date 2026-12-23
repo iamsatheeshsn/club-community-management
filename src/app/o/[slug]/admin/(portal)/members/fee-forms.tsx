@@ -1,34 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { Save } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { Field, Input, Select } from "@/components/ui";
+import { ModeSelect } from "@/components/mode-select";
 import type { ActionResult } from "@/lib/action";
+import type { PayModeOption } from "@/lib/constants";
 
 type Act = (p: ActionResult, fd: FormData) => Promise<ActionResult>;
 
-const MODES = [
-  ["CASH", "Cash"],
-  ["UPI", "UPI"],
-  ["GPAY", "GPay"],
-  ["BANK", "Bank Transfer"],
-  ["CHEQUE", "Cheque"],
-];
-
-function ModeSelect({ defaultValue = "UPI", withEmpty }: { defaultValue?: string; withEmpty?: boolean }) {
-  return (
-    <Select name="mode" defaultValue={defaultValue}>
-      {withEmpty && <option value="">—</option>}
-      {MODES.map(([v, l]) => (
-        <option key={v} value={v}>
-          {l}
-        </option>
-      ))}
-    </Select>
-  );
-}
-
-export function PayForm({ action, today, amount }: { action: Act; today: string; amount: string }) {
+export function PayForm({ action, today, amount, modes }: { action: Act; today: string; amount: string; modes: PayModeOption[] }) {
   return (
     <ActionForm action={action} closeOnSuccess>
       {(s) => (
@@ -41,7 +23,7 @@ export function PayForm({ action, today, amount }: { action: Act; today: string;
               <Input type="date" name="paidOn" defaultValue={today} required />
             </Field>
             <Field label="Mode" required error={s?.fieldErrors?.mode}>
-              <ModeSelect />
+              <ModeSelect modes={modes} preferred="UPI" />
             </Field>
           </div>
           <Field label="Reference / Transaction No." error={s?.fieldErrors?.reference}>
@@ -56,12 +38,40 @@ export function PayForm({ action, today, amount }: { action: Act; today: string;
   );
 }
 
+/** Settings › Membership Fee: this year's amount. Name and period go along unchanged. */
+export function FeeAmountForm({ action, year, period, amount, canSave }: { action: Act; year: { name: string; periodStart: string; periodEnd: string }; period: string; amount: string; canSave: boolean }) {
+  return (
+    <ActionForm action={action} className="max-w-xl">
+      {(s) => (
+        <fieldset disabled={!canSave}>
+          {Object.entries(year).map(([k, v]) => (
+            <input key={k} type="hidden" name={k} value={v} />
+          ))}
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Amount per Member (₹)" required error={s?.fieldErrors?.amount} className="min-w-0 flex-1 basis-52">
+              <Input type="number" name="amount" min="1" step="0.01" defaultValue={amount} placeholder="e.g. 600" required />
+            </Field>
+            {canSave && (
+              <SubmitButton pendingText="Saving…">
+                <Save className="h-4 w-4" /> Save
+              </SubmitButton>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            {year.name} · {period}
+          </p>
+        </fieldset>
+      )}
+    </ActionForm>
+  );
+}
+
 export function PlanForm({ action, values }: { action: Act; values?: { name?: string; periodStart?: string; periodEnd?: string; amount?: string } }) {
   return (
     <ActionForm action={action} closeOnSuccess>
       {(s) => (
         <div className="space-y-4">
-          <Field label="Plan Name" required error={s?.fieldErrors?.name}>
+          <Field label="Name" required error={s?.fieldErrors?.name}>
             <Input name="name" defaultValue={values?.name} placeholder="Annual Membership 2026-27" required />
           </Field>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -76,7 +86,7 @@ export function PlanForm({ action, values }: { action: Act; values?: { name?: st
             <Input type="number" name="amount" min="1" step="0.01" defaultValue={values?.amount} required />
           </Field>
           <div className="flex justify-end">
-            <SubmitButton>Save Plan</SubmitButton>
+            <SubmitButton>Save</SubmitButton>
           </div>
         </div>
       )}
@@ -84,7 +94,7 @@ export function PlanForm({ action, values }: { action: Act; values?: { name?: st
   );
 }
 
-export function ContributionForm({ action, members, today }: { action: Act; members: { id: number; label: string }[]; today: string }) {
+export function ContributionForm({ action, members, today, modes }: { action: Act; members: { id: number; label: string }[]; today: string; modes: PayModeOption[] }) {
   const [status, setStatus] = useState("PAID");
   return (
     <ActionForm action={action} closeOnSuccess>
@@ -121,7 +131,7 @@ export function ContributionForm({ action, members, today }: { action: Act; memb
             </Field>
             {status === "PAID" && (
               <Field label="Mode" required error={s?.fieldErrors?.mode}>
-                <ModeSelect />
+                <ModeSelect modes={modes} preferred="UPI" />
               </Field>
             )}
           </div>

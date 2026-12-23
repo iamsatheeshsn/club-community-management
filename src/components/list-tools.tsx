@@ -166,7 +166,7 @@ export function FilterDate({ name, label, value }: { name: string; label: string
 
 export function Tabs({ items }: { items: { href: string; label: string; active: boolean; count?: number }[] }) {
   return (
-    <div className="seg inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
+    <div className="seg thin-scroll inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
       {items.map((t) => (
         <Link key={t.href} href={t.href} data-active={t.active} className={cn("shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-[13px] font-semibold transition", t.active ? "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25" : "text-muted hover:bg-slate-50 hover:text-ink")}>
           {t.label}

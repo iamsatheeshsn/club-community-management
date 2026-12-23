@@ -5,6 +5,7 @@ import { StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { payModeLabel } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { payModes } from "@/lib/pay-modes";
 import { fmtDate, inr, toNum } from "@/lib/format";
 
 export const metadata = { title: "My Payments" };
@@ -22,6 +23,7 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
     db.eventRegistration.findMany({ where: { memberId: member.id, orgId: org.id }, include: { event: true } }),
     db.contribution.findMany({ where: { memberId: member.id, orgId: org.id } }),
   ]);
+  const modes = await payModes(org.id);
   const rows: Row[] = [
     ...fees.map((f) => ({ key: `f${f.id}`, kind: "Membership" as const, title: f.feePlan.name, date: f.paidOn ?? f.feePlan.periodStart, amount: toNum(f.amount), status: f.status, mode: f.mode, ref: f.reference })),
     ...regs
@@ -70,7 +72,7 @@ export default async function MyPayments({ params, searchParams }: PageProps<"/o
                 <div className="line-clamp-2 [overflow-wrap:anywhere] text-sm font-semibold leading-snug text-navy-900">{r.title}</div>
                 <div className="truncate text-xs text-muted">
                   {r.kind} · {fmtDate(r.date)}
-                  {r.mode && ` · ${payModeLabel(r.mode)}`}
+                  {r.mode && ` · ${payModeLabel(r.mode, modes)}`}
                   {r.ref && ` · ${r.ref}`}
                 </div>
               </div>

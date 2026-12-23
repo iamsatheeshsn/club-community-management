@@ -284,20 +284,20 @@ export function Avatar({ src, name, size = 36, className }: { src?: string | nul
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn("thin-scroll overflow-x-auto", className)}>
-      <table className="w-full min-w-[720px] border-separate border-spacing-0 text-sm [&_tbody_tr]:transition-colors [&_tbody_tr:hover_td]:bg-brand-50/40">{children}</table>
+      <table className="data-table w-full min-w-[720px] border-separate border-spacing-0 text-sm [&_tbody_tr]:transition-colors [&_tbody_tr:hover_td]:bg-brand-50/40">{children}</table>
     </div>
   );
 }
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <th className={cn("border-b border-line bg-gradient-to-b from-slate-50 to-slate-50/40 px-3.5 py-2.5 text-left text-[10.5px] font-bold uppercase tracking-wider text-slate-500 first:rounded-tl-xl last:rounded-tr-xl", className)}>
+    <th className={cn("border-b border-line bg-gradient-to-b from-slate-50 to-slate-50/40 px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 first:rounded-tl-xl last:rounded-tr-xl", className)}>
       {children}
     </th>
   );
 }
 export function Td({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
   return (
-    <td colSpan={colSpan} className={cn("border-b border-line/70 px-3.5 py-2 align-middle text-[13px] text-ink", className)}>
+    <td colSpan={colSpan} className={cn("border-b border-line/70 px-3.5 py-2 align-middle text-ink", className)}>
       {children}
     </td>
   );

@@ -28,11 +28,11 @@ function makeClient() {
 }
 type Db = ReturnType<typeof makeClient>;
 
-// In development one client is kept per generated client class across hot reloads. After `prisma generate`
-// (a schema change) the class is new, so a fresh client with the new models is made without restarting `next dev`.
-// The cache name changes with the client's extensions, so a client made before them is not reused.
-const globalForPrisma = globalThis as unknown as { prismaClientsHideDeactivated?: WeakMap<typeof PrismaClient, Db> };
+// In development one client is kept across hot reloads. It is stored under the extension it was made with, which is a
+// new object after `prisma generate` (a schema change) or an edit of deactivate.ts: then a fresh client is made
+// without restarting `next dev`.
+const globalForPrisma = globalThis as unknown as { prismaClientsByExtension?: WeakMap<object, Db> };
 
-const clients = (globalForPrisma.prismaClientsHideDeactivated ??= new WeakMap());
-export const db: Db = clients.get(PrismaClient) ?? makeClient();
-if (process.env.NODE_ENV !== "production") clients.set(PrismaClient, db);
+const clients = (globalForPrisma.prismaClientsByExtension ??= new WeakMap());
+export const db: Db = clients.get(hideDeactivated) ?? makeClient();
+if (process.env.NODE_ENV !== "production") clients.set(hideDeactivated, db);

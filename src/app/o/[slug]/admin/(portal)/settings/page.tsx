@@ -1,22 +1,26 @@
 import Link from "next/link";
-import { Ban, BellOff, BellRing, Pencil, Plus, Power, ShieldCheck, Smartphone, UserRoundX, Users } from "lucide-react";
+import { Ban, BellOff, BellRing, Lock, Pencil, Plus, Power, ShieldCheck, Smartphone, UserRoundX, Users } from "lucide-react";
 import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
+import { Modal } from "@/components/client-bits";
 import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
 import { sp, Tabs, Pagination, paginate, type SP } from "@/components/list-tools";
 import { ChangePasswordForm } from "@/components/password-form";
-import { Avatar, Card, CardHeader, Field, Input, LinkButton, MiniStat, Notice, PageHeader, Pill, Table, Td, Th } from "@/components/ui";
+import { Avatar, Card, CardHeader, Field, Input, LinkButton, MiniStat, Notice, PageHeader, Pill, Select, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
+import { isAutoIncomeCategory } from "@/lib/constants";
 import { fyRange } from "@/lib/domain";
 import { addMonths, cn, dateInput, todayUTC } from "@/lib/format";
 import { normalizePermissions, permissionSummary } from "@/lib/permissions";
+import { payModes } from "@/lib/pay-modes";
 import { pushPublicKey, pushReach } from "@/lib/push";
 import { fileUrl } from "@/lib/storage";
 import { ensureDesignations } from "@/lib/designations";
 import { changeOrgPassword } from "@/server/auth";
 import type { ReactivateKind } from "@/server/reactivate";
-import { addCategory, deleteCategory, deleteOrgUser, saveOpeningBalance, saveOrgProfile, setPushEnabled, toggleOrgUser } from "@/server/settings";
+import { addCategory, deleteCategory, deleteOrgUser, saveOpeningBalance, saveOrgProfile, setPushEnabled, toggleOrgUser, updateCategory } from "@/server/settings";
+import { MembershipFeeTab } from "./membership-fee-tab";
 import { ProfileForm } from "./profile-form";
 
 export const metadata = { title: "Settings" };
@@ -31,6 +35,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
     { key: "profile", label: "Organization", show: can("settings:view") },
     { key: "users", label: "Admin Users", show: can("users:view") },
     { key: "categories", label: "Master Data", show: can("masterdata:view") },
+    { key: "fee", label: "Membership Fee", show: can("fees:view") },
     { key: "finance", label: "Opening Balance", show: can("settings:view") },
     { key: "notifications", label: "Notifications", show: can("settings:view") },
     { key: "account", label: "My Account", show: true },
@@ -66,7 +71,8 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       )}
 
       {tab === "users" && <UsersTab slug={slug} orgId={org.id} meId={user.id} isAdmin={isAdmin} perm={{ create: can("users:create"), edit: can("users:edit"), del: can("users:delete") }} q={q} />}
-      {tab === "categories" && <CategoriesTab slug={slug} orgId={org.id} canAdd={can("masterdata:create")} canDelete={can("masterdata:delete")} q={q} />}
+      {tab === "categories" && <CategoriesTab slug={slug} orgId={org.id} canAdd={can("masterdata:create")} canEdit={can("masterdata:edit")} canDelete={can("masterdata:delete")} q={q} />}
+      {tab === "fee" && <MembershipFeeTab slug={slug} org={org} perm={{ create: can("fees:create"), edit: can("fees:edit") }} />}
       {tab === "finance" && <OpeningTab slug={slug} org={org} canEdit={can("settings:edit")} />}
 
       {tab === "notifications" && <NotificationsTab slug={slug} org={org} canEdit={can("settings:edit")} />}
@@ -154,7 +160,7 @@ async function UsersTab({ slug, orgId, meId, isAdmin, perm, q }: { slug: string;
                           Full access
                         </Pill>
                       ) : (
-                        <span className="text-xs">{permissionSummary(p)}</span>
+                        <span>{permissionSummary(p)}</span>
                       )}
                     </Td>
                     <Td>{off ? <DeactivatedTag at={u.deactivatedAt} /> : u.isActive ? <Pill tone="green">Active</Pill> : <Pill tone="red">Sign-in disabled</Pill>}</Td>
@@ -201,15 +207,26 @@ async function UsersTab({ slug, orgId, meId, isAdmin, perm, q }: { slug: string;
   );
 }
 
-async function CategoriesTab({ slug, orgId, canAdd, canDelete, q }: { slug: string; orgId: number; canAdd: boolean; canDelete: boolean; q: SP }) {
+const ACCOUNTS = [
+  { id: "BANK", name: "Bank" },
+  { id: "CASH", name: "Money in Hand" },
+];
+const nounOf = (g: { kind: string; noun?: string }) => (g.kind === "DESIGNATION" ? "designation" : (g.noun ?? "category"));
+const short = (kind: string) => kind === "DESIGNATION" || kind === "PAYMODE";
+
+async function CategoriesTab({ slug, orgId, canAdd, canEdit, canDelete, q }: { slug: string; orgId: number; canAdd: boolean; canEdit: boolean; canDelete: boolean; q: SP }) {
   const off = showingDeactivated(q);
   const which = off ? ONLY_DEACTIVATED : {};
-  const [memberCats, finCats, designations, desigUse] = await Promise.all([
+  const [memberCats, finCats, designations, desigUse, subs, parents, modes, modeUse] = await Promise.all([
     db.memberCategory.findMany({ where: { orgId, ...which }, orderBy: { name: "asc" }, include: { _count: { select: { members: true } } } }),
     // relation counts are not filtered automatically: count active entries only
     db.financeCategory.findMany({ where: { orgId, ...which }, orderBy: { name: "asc" }, include: { _count: { select: { transactions: { where: ACTIVE } } } } }),
     off ? db.committeeDesignation.findMany({ where: { orgId, ...ONLY_DEACTIVATED }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }) : ensureDesignations(orgId),
     db.committeeMember.groupBy({ by: ["designation"], where: { committee: { orgId } }, _count: true }),
+    db.financeSubCategory.findMany({ where: { orgId, ...which }, orderBy: [{ category: { name: "asc" } }, { name: "asc" }], include: { category: true, _count: { select: { transactions: { where: ACTIVE } } } } }),
+    db.financeCategory.findMany({ where: { orgId }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
+    payModes(orgId),
+    db.transaction.groupBy({ by: ["mode"], where: { orgId }, _count: true }),
   ]);
   const offCount = off
     ? 0 // not shown while the deactivated lists are open
@@ -217,14 +234,36 @@ async function CategoriesTab({ slug, orgId, canAdd, canDelete, q }: { slug: stri
         await Promise.all([
           db.memberCategory.count({ where: { orgId, ...ONLY_DEACTIVATED } }),
           db.financeCategory.count({ where: { orgId, ...ONLY_DEACTIVATED } }),
+          db.financeSubCategory.count({ where: { orgId, ...ONLY_DEACTIVATED } }),
           db.committeeDesignation.count({ where: { orgId, ...ONLY_DEACTIVATED } }),
+          db.paymentMode.count({ where: { orgId, ...ONLY_DEACTIVATED } }),
         ])
       ).reduce((a, b) => a + b, 0);
-  const groups: { kind: string; title: string; hint: string; react: ReactivateKind; items: { id: number; name: string; count: number; at: Date | null }[] }[] = [
+  const subGroup = (type: "INCOME" | "EXPENSE") => ({
+    kind: `${type}_SUB`,
+    title: type === "INCOME" ? "Income Sub Categories" : "Expense Sub Categories",
+    hint: `Optional finer split of an ${type === "INCOME" ? "income" : "expense"} category`,
+    react: "financeSubCategory" as const,
+    noun: "sub category",
+    choice: { name: "parentId", label: "Category", empty: "Select category", options: parents.filter((c) => c.type === type) },
+    items: subs.filter((s) => s.category.type === type).map((s) => ({ id: s.id, name: s.name, under: s.category.name, chosen: s.categoryId, count: s._count.transactions, at: s.deactivatedAt })),
+  });
+  const groups: { kind: string; title: string; hint: string; react: ReactivateKind; noun?: string; choice?: { name: string; label: string; empty: string; options: { id: number | string; name: string }[] }; items: { id: number; name: string; under?: string; chosen?: number | string; count: number; at: Date | null }[] }[] = [
     { kind: "MEMBER", title: "Member Categories", hint: "Used for notice audiences and member filters", react: "memberCategory", items: memberCats.map((c) => ({ id: c.id, name: c.name, count: c._count.members, at: c.deactivatedAt })) },
     { kind: "INCOME", title: "Income Categories", hint: "A deactivated category stays on the entries that use it", react: "financeCategory", items: finCats.filter((c) => c.type === "INCOME").map((c) => ({ id: c.id, name: c.name, count: c._count.transactions, at: c.deactivatedAt })) },
     { kind: "EXPENSE", title: "Expense Categories", hint: "A deactivated category stays on the entries that use it", react: "financeCategory", items: finCats.filter((c) => c.type === "EXPENSE").map((c) => ({ id: c.id, name: c.name, count: c._count.transactions, at: c.deactivatedAt })) },
     { kind: "DESIGNATION", title: "Committee Designations", hint: "Choices for a member's role in a committee", react: "designation", items: designations.map((d) => ({ id: d.id, name: d.name, count: desigUse.find((u) => u.designation === d.name)?._count ?? 0, at: d.deactivatedAt })) },
+    subGroup("INCOME"),
+    subGroup("EXPENSE"),
+    {
+      kind: "PAYMODE",
+      title: "Payment Modes",
+      hint: "How money is paid or received, and where it is kept",
+      react: "paymentMode",
+      noun: "payment mode",
+      choice: { name: "account", label: "Goes to", empty: "Goes to…", options: ACCOUNTS },
+      items: modes.filter((m) => !!m.deactivatedAt === off).map((m) => ({ id: m.id, name: m.name, under: ACCOUNTS.find((a) => a.id === m.account)?.name, chosen: m.account, count: modeUse.find((u) => u.mode === m.code)?._count ?? 0, at: m.deactivatedAt })),
+    },
   ];
   const settings = `/o/${slug}/admin/settings`;
   const keep = { tab: "categories" };
@@ -232,7 +271,7 @@ async function CategoriesTab({ slug, orgId, canAdd, canDelete, q }: { slug: stri
     <div className="space-y-4">
       {off ? (
         <Card className="pb-4">
-          <DeactivatedBanner what="categories and designations" base={settings} keep={keep} />
+          <DeactivatedBanner what="categories, designations and payment modes" base={settings} keep={keep} />
         </Card>
       ) : (
         canDelete && offCount > 0 && (
@@ -241,19 +280,36 @@ async function CategoriesTab({ slug, orgId, canAdd, canDelete, q }: { slug: stri
           </div>
         )
       )}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {groups.map((g) => (
           <Card key={g.kind}>
             <CardHeader title={g.title} />
             <div className="space-y-3 p-4">
               <p className="text-xs text-muted">{g.hint}</p>
               {canAdd && !off && (
-                <ActionForm action={addCategory.bind(null, slug)} resetOnSuccess className="flex gap-2">
+                <ActionForm action={addCategory.bind(null, slug)} resetOnSuccess keepOnError inlineErrors className="space-y-2">
                   <input type="hidden" name="kind" value={g.kind} />
-                  <Input name="name" placeholder={g.kind === "DESIGNATION" ? "New designation" : "New category"} required maxLength={g.kind === "DESIGNATION" ? 60 : 80} />
-                  <SubmitButton size="md" variant="soft">
-                    <Plus className="h-4 w-4" />
-                  </SubmitButton>
+                  {/* each box has its own wrapper, so an error sits right under it */}
+                  {g.choice && (
+                    <div>
+                      <Select name={g.choice.name} required defaultValue="" aria-label={g.choice.label}>
+                        <option value="">{g.choice.empty}</option>
+                        {g.choice.options.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  )}
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <Input name="name" aria-label={`${nounOf(g).charAt(0).toUpperCase()}${nounOf(g).slice(1)} name`} placeholder={`New ${nounOf(g)}`} required maxLength={short(g.kind) ? 60 : 80} />
+                    </div>
+                    <SubmitButton size="md" variant="soft">
+                      <Plus className="h-4 w-4" />
+                    </SubmitButton>
+                  </div>
                 </ActionForm>
               )}
               {off && g.items.length === 0 && <p className="text-sm text-muted">None deactivated.</p>}
@@ -262,8 +318,48 @@ async function CategoriesTab({ slug, orgId, canAdd, canDelete, q }: { slug: stri
                   <li key={c.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                     <span className={off ? "text-muted" : undefined}>
                       {c.name} <span className="text-xs text-muted">({c.count})</span>
+                      {c.under && <span className="block text-xs text-muted">{c.under}</span>}
                       {off && <span className="mt-0.5 block"><DeactivatedTag at={c.at} /></span>}
                     </span>
+                    <span className="flex shrink-0 items-center gap-0.5">
+                    {canEdit &&
+                      !off &&
+                      (g.kind === "INCOME" && isAutoIncomeCategory(c.name) ? (
+                        <span className="p-1.5 text-slate-400" title="Used by automatic income entries: the name can’t be changed">
+                          <Lock className="h-4 w-4" aria-label="Name can’t be changed" />
+                        </span>
+                      ) : (
+                        <Modal
+                          title={`Edit ${g.kind === "DESIGNATION" ? "Designation" : g.kind === "PAYMODE" ? "Payment Mode" : g.choice ? "Sub Category" : "Category"}`}
+                          triggerTitle="Edit"
+                          triggerClass="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50"
+                          trigger={<Pencil className="h-4 w-4" />}
+                        >
+                          <ActionForm action={updateCategory.bind(null, slug)} closeOnSuccess keepOnError inlineErrors className="space-y-4">
+                            <input type="hidden" name="kind" value={g.kind} />
+                            <input type="hidden" name="id" value={c.id} />
+                            {g.choice && (
+                              <Field label={g.choice.label} required>
+                                <Select name={g.choice.name} required defaultValue={g.choice.options.some((p) => p.id === c.chosen) ? c.chosen : ""}>
+                                  <option value="">{g.choice.empty}</option>
+                                  {g.choice.options.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                      {p.name}
+                                    </option>
+                                  ))}
+                                </Select>
+                              </Field>
+                            )}
+                            <Field label="Name" required>
+                              <Input name="name" defaultValue={c.name} required maxLength={short(g.kind) ? 60 : 80} />
+                            </Field>
+                            {c.count > 0 && <p className="text-xs text-muted">The new name also shows wherever this one is already used.</p>}
+                            <div className="flex justify-end">
+                              <SubmitButton>Save Changes</SubmitButton>
+                            </div>
+                          </ActionForm>
+                        </Modal>
+                      ))}
                     {canDelete &&
                       (off ? (
                         <ReactivateButton slug={slug} kind={g.react} id={c.id} compact />
@@ -271,19 +367,20 @@ async function CategoriesTab({ slug, orgId, canAdd, canDelete, q }: { slug: stri
                         <InlineAction
                           action={deleteCategory.bind(null, slug)}
                           hidden={{ id: c.id, kind: g.kind }}
-                          confirm={`Deactivate “${c.name}”? It is no longer offered for new records; ${g.kind === "INCOME" || g.kind === "EXPENSE" ? "entries" : "records"} that use it keep showing it. You can reactivate it later.`}>
+                          confirm={`Deactivate “${c.name}”? It is no longer offered for new records; ${/^(INCOME|EXPENSE|PAYMODE)/.test(g.kind) ? "entries" : "records"} that use it keep showing it. You can reactivate it later.`}>
                           <button className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50" title="Deactivate">
                             <Ban className="h-4 w-4" />
                           </button>
                         </InlineAction>
                       ))}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
             {(() => {
               const pg = paginate(g.items, q, 8, `p${g.kind}`);
-              return <Pagination base={`/o/${slug}/admin/settings`} params={q} total={pg.total} page={pg.page} size={pg.size} param={`p${g.kind}`} noun={g.kind === "DESIGNATION" ? "designations" : "categories"} />;
+              return <Pagination base={`/o/${slug}/admin/settings`} params={q} total={pg.total} page={pg.page} size={pg.size} param={`p${g.kind}`} noun={g.kind === "DESIGNATION" ? "designations" : g.kind === "PAYMODE" ? "payment modes" : g.choice ? "sub categories" : "categories"} />;
             })()}
           </Card>
         ))}

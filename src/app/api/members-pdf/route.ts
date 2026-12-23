@@ -26,7 +26,8 @@ export async function GET(req: Request) {
   const status = STATUS_LABEL[q("status")] ? q("status") : "";
   const category = Number(q("category")) || undefined;
   const fee = FEE_LABEL[q("fee")] ? q("fee") : "";
-  const plan = fee ? await currentFeePlan(org.id) : null;
+  const asked = fee && Number(q("plan")) ? await db.feePlan.findFirst({ where: { id: Number(q("plan")), orgId: org.id } }) : null;
+  const plan = fee ? (asked ?? (await currentFeePlan(org.id))) : null;
 
   const where: Prisma.MemberWhereInput = {
     orgId: org.id,

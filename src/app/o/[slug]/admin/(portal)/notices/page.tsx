@@ -125,7 +125,8 @@ export default async function NoticesPage({ params, searchParams }: PageProps<"/
                       <Td className="whitespace-nowrap">{fmtDate(n.noticeDate)}</Td>
                       <Td className="whitespace-nowrap">{fmtDate(n.publishDate)}</Td>
                       <Td className="whitespace-nowrap text-muted">
-                        {fmtDate(n.validFrom)} – {fmtDate(n.validTo)}
+                        <div>{fmtDate(n.validFrom)}</div>
+                        <div>to {fmtDate(n.validTo)}</div>
                       </Td>
                       <Td>
                         <StatusPill status={n.priority} />

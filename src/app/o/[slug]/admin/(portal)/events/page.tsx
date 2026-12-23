@@ -144,7 +144,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/o
                       </Td>
                       <Td className="max-w-[180px] truncate">{e.venue}</Td>
                       <Td className="text-right font-semibold">{toNum(e.amount) ? inr(e.amount) : "Free"}</Td>
-                      <Td className="text-sm">
+                      <Td>
                         {e.registrations.length}
                         {toNum(e.amount) > 0 && <span className="text-xs text-muted"> ({paid} paid)</span>}
                         {verify > 0 && (

@@ -133,11 +133,11 @@ export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDel
                         <span className="truncate">{fileName.get(r.fileId) ?? "Download"}</span>
                       </a>
                     </Td>
-                    <Td className="whitespace-nowrap text-xs text-muted">
+                    <Td className="whitespace-nowrap text-muted">
                       {fmtDate(r.createdAt)}
                       {r.uploadedBy && <div>{r.uploadedBy}</div>}
                     </Td>
-                    <Td className="max-w-[240px] text-xs text-muted">{r.notes || "—"}</Td>
+                    <Td className="max-w-[240px] text-muted">{r.notes || "—"}</Td>
                     {canDelete && (
                       <Td className="no-print text-right">
                         {off ? (

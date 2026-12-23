@@ -12,8 +12,8 @@ import type { PERSONAL_LABELS } from "@/lib/member-fields";
 
 type Key = keyof typeof PERSONAL_LABELS;
 
-// 16px text: iPhones zoom the page when a smaller field is tapped
-const box = "h-11 text-base!";
+// taller fields for thumbs; the text size of all app fields is set in globals.css
+const box = "h-11";
 
 function Section({ icon: Icon, title, note, children }: { icon: typeof User; title: string; note?: string; children: ReactNode }) {
   return (
@@ -44,7 +44,7 @@ export function ProfileForm({
   photo: string | null;
   version: string;
   today: string;
-  readOnly: { code: string; mobile: string; category: string | null };
+  readOnly: { name: string; code: string; mobile: string; category: string | null };
   cancelHref: string;
 }) {
   const [marital, setMarital] = useState(values.maritalStatus);
@@ -59,7 +59,7 @@ export function ProfileForm({
         );
         const area = (name: Key, label: string, placeholder?: string, maxLength = 2000, optional = false) => (
           <Field label={label} optional={optional} error={fe[name]}>
-            <Textarea name={name} defaultValue={values[name]} maxLength={maxLength} placeholder={placeholder} className="text-base!" />
+            <Textarea name={name} defaultValue={values[name]} maxLength={maxLength} placeholder={placeholder} />
           </Field>
         );
         const pick = (name: Key, label: string, options: readonly string[]) => (
@@ -78,11 +78,12 @@ export function ProfileForm({
           <div className="space-y-3">
             <input type="hidden" name="version" value={version} />
             <div className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line/50">
-              <AvatarPicker name="photo" current={photo} initials={values.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()} />
+              <AvatarPicker name="photo" current={photo} initials={readOnly.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()} />
               {fe.photo && <p className="field-error mt-2 text-center">{fe.photo}</p>}
               <dl className="mt-4 divide-y divide-line/70 rounded-xl bg-slate-50 px-3 text-[13px] ring-1 ring-line/60">
                 {(
                   [
+                    ["Full Name", readOnly.name],
                     ["Membership ID", readOnly.code],
                     ["Mobile (your login)", readOnly.mobile],
                     ["Category", readOnly.category],
@@ -103,7 +104,6 @@ export function ProfileForm({
             </div>
 
             <Section icon={User} title="Personal">
-              {text("name", "Full Name", { required: true, maxLength: 120, autoComplete: "name" })}
               {text("nickname", "Nickname", { maxLength: 80 })}
               {text("dob", "Date of Birth", { type: "date", min: "1900-01-01", max: today })}
               <div className="grid grid-cols-2 gap-3">
@@ -139,8 +139,8 @@ export function ProfileForm({
             </Section>
 
             <Section icon={Siren} title="Emergency Contact" note="Who should the club call if you need help?">
-              {text("emergencyContactName", "Contact Person", { optional: true, maxLength: 120 })}
-              {text("emergencyContactNumber", "Contact Number", { optional: true, type: "tel", maxLength: 16, pattern: "\\+?[0-9 ]{6,15}", title: "Enter a valid phone number" })}
+              {text("emergencyContactName", "Contact Person", { required: true, maxLength: 120 })}
+              {text("emergencyContactNumber", "Contact Number", { required: true, type: "tel", maxLength: 16, pattern: "\\+?[0-9 ]{6,15}", title: "Enter a valid phone number" })}
             </Section>
 
             <Section icon={BriefcaseBusiness} title="Work and Education">
