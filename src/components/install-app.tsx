@@ -67,7 +67,7 @@ const isStandalone = () => window.matchMedia("(display-mode: standalone)").match
  * Samsung Internet, Android) and otherwise shows short Add-to-Home-Screen steps (iPhone/iPad Safari, others).
  * Hidden when already running as the installed app.
  */
-export function InstallAppButton({ variant = "hero", appName }: { variant?: "hero" | "card"; appName: string }) {
+export function InstallAppButton({ variant = "hero", appName, icon }: { variant?: "hero" | "card"; appName: string; icon: string }) {
   const [ready, setReady] = useState(false);
   const [canPrompt, setCanPrompt] = useState(false);
   const [installed, setInstalled] = useState(false);
@@ -125,7 +125,7 @@ export function InstallAppButton({ variant = "hero", appName }: { variant?: "her
           </span>
         </button>
       )}
-      {help && <InstallHelp onClose={() => setHelp(false)} appName={appName} />}
+      {help && <InstallHelp onClose={() => setHelp(false)} appName={appName} icon={icon} />}
     </>
   );
 }
@@ -152,7 +152,7 @@ function installSteps() {
         ];
 }
 
-function InstallHelp({ onClose, appName }: { onClose: () => void; appName: string }) {
+function InstallHelp({ onClose, appName, icon }: { onClose: () => void; appName: string; icon: string }) {
   const ios = isIos();
   const steps = installSteps();
   return createPortal(
@@ -161,7 +161,7 @@ function InstallHelp({ onClose, appName }: { onClose: () => void; appName: strin
       <div className="animate-pop relative w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl">
         <div className="hero-band flex items-start gap-3 px-4 py-3.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon-192.png" alt="" className="relative h-11 w-11 rounded-xl shadow-lg" />
+          <img src={icon} alt="" className="relative h-11 w-11 rounded-xl shadow-lg" />
           <div className="relative min-w-0 flex-1">
             <p className="text-sm font-bold">Install {appName}</p>
             <p className="text-[11px] text-white/75">Opens full screen, works like an app and can send you notifications.</p>
@@ -195,7 +195,7 @@ function InstallHelp({ onClose, appName }: { onClose: () => void; appName: strin
  * site is open in a normal browser tab (CSS `display-mode`), so members can only sign in and use the app once
  * it is installed and opened from the home screen.
  */
-export function InstallGate({ appName, logo }: { appName: string; logo?: string | null }) {
+export function InstallGate({ appName, logo, icon }: { appName: string; logo?: string | null; icon: string }) {
   const [ready, setReady] = useState(false);
   const [canPrompt, setCanPrompt] = useState(false);
   const [done, setDone] = useState(false);
@@ -424,7 +424,7 @@ export function InstallGate({ appName, logo }: { appName: string; logo?: string 
           </div>
         )}
       </div>
-      {help && <InstallHelp onClose={() => setHelp(false)} appName={appName} />}
+      {help && <InstallHelp onClose={() => setHelp(false)} appName={appName} icon={icon} />}
     </div>
   );
 }

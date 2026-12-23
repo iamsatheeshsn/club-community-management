@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { InstallGate } from "@/components/install-app";
 import { getOrgBySlug } from "@/lib/auth/session";
+import { homeIconUrl } from "@/lib/club-icon";
 import { db } from "@/lib/db";
 import { fileUrl } from "@/lib/storage";
 
@@ -9,8 +10,8 @@ export async function generateMetadata({ params }: LayoutProps<"/o/[slug]/app">)
   const { slug } = await params;
   const org = await getOrgBySlug(slug);
   return {
-    // the club's own logo in the browser tab; without one, the CommunityOS icon of the root layout stays
-    ...(org?.logoFileId && { icons: { icon: { url: `/o/${slug}/favicon.png?v=${org.logoFileId}`, type: "image/png", sizes: "64x64" }, apple: "/apple-touch-icon.png" } }),
+    // the club's own logo in the browser tab and on the iPhone home screen; without one, the CommunityOS icons of the root layout stay
+    ...(org?.logoFileId && { icons: { icon: { url: `/o/${slug}/favicon.png?v=${org.logoFileId}`, type: "image/png", sizes: "64x64" }, apple: homeIconUrl(org, "apple-180.png") } }),
     manifest: `/o/${slug}/manifest.webmanifest`,
     appleWebApp: { capable: true, title: "Member App", statusBarStyle: "default" },
   };
@@ -29,14 +30,14 @@ const STANDALONE_JS = `if(navigator.standalone||matchMedia("(display-mode: stand
  */
 export default async function MemberAppLayout({ children, params }: LayoutProps<"/o/[slug]/app">) {
   const { slug } = await params;
-  const org = await db.organization.findUnique({ where: { slug }, select: { name: true, logoFileId: true } });
+  const org = await db.organization.findUnique({ where: { slug }, select: { slug: true, name: true, logoFileId: true } });
   if (!org) return children;
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: STANDALONE_JS }} />
       <div className="pwa-app">{children}</div>
       <div className="pwa-gate">
-        <InstallGate appName={org.name} logo={fileUrl(org.logoFileId)} />
+        <InstallGate appName={org.name} logo={fileUrl(org.logoFileId)} icon={homeIconUrl(org, "192.png")} />
       </div>
     </>
   );

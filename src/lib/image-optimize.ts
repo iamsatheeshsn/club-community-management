@@ -40,9 +40,38 @@ export async function resizeForDisplay(input: Uint8Array, px: number, fit: "cove
     .toBuffer();
 }
 
-/** A logo as a square browser-tab icon: plain edges are cut off so it stays readable at 16 px, and nothing is cropped. */
-export async function tabIcon(input: Uint8Array): Promise<Buffer> {
+const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+
+/** The whole logo inside a square of `px`, without the plain edges around it. */
+async function logoSquare(input: Uint8Array, px: number): Promise<Buffer> {
   const upright = await sharp(input, { failOn: "error" }).rotate().png().toBuffer();
   const trimmed = await sharp(upright).trim().toBuffer().catch(() => upright); // a one-colour image has nothing to trim
-  return sharp(trimmed).resize({ width: 64, height: 64, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  return sharp(trimmed).resize({ width: px, height: px, fit: "contain", background: CLEAR }).png().toBuffer();
+}
+
+/** A logo as a square browser-tab icon, readable at 16 px. */
+export function tabIcon(input: Uint8Array): Promise<Buffer> {
+  return logoSquare(input, 64);
+}
+
+/** Is the visible part of a see-through logo nearly white? Then it would vanish on a white icon. */
+async function isPaleLogo(logo: Buffer) {
+  const { data } = await sharp(logo).ensureAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+  let light = 0;
+  let seen = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    light += ((data[i] + data[i + 1] + data[i + 2]) / 3) * data[i + 3];
+    seen += data[i + 3];
+  }
+  return seen > 0 && seen < (data.length / 4) * 255 * 0.9 && light / seen > 225;
+}
+
+/** A logo as a phone home screen icon: on a white tile (navy for a white logo), with room for the shape the phone cuts. */
+export async function homeIcon(input: Uint8Array, px: number, shape: "square" | "rounded" | "maskable"): Promise<Buffer> {
+  // Android may cut a maskable icon to a circle of 80% of its width: a 0.6 square stays (nearly) inside it
+  const inner = Math.round(px * (shape === "maskable" ? 0.6 : 0.8));
+  const logo = await logoSquare(input, inner);
+  const fill = (await isPaleLogo(logo)) ? "#0b1f4d" : "#ffffff";
+  const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}"><rect width="${px}" height="${px}" rx="${shape === "rounded" ? Math.round(px * 0.22) : 0}" fill="${fill}"/></svg>`;
+  return sharp(Buffer.from(tile)).composite([{ input: logo, gravity: "centre" }]).png().toBuffer();
 }

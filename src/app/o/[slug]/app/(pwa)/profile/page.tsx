@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { ChevronRight, CircleCheck, KeyRound, LogOut, UserPen } from "lucide-react";
 import { Avatar } from "@/components/ui";
 import { InstallAppButton } from "@/components/install-app";
+import { homeIconUrl } from "@/lib/club-icon";
 import { PushSettings } from "@/components/push-controls";
 import { pushPublicKey } from "@/lib/push";
 import { requireMember } from "@/lib/auth/session";
@@ -140,7 +141,7 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
       })}
       <p className="mt-3 text-xs text-muted">Your membership ID, mobile number, category and membership status are managed by your club admin.</p>
       <div className="mt-4 space-y-2">
-        <InstallAppButton variant="card" appName={org.name} />
+        <InstallAppButton variant="card" appName={org.name} icon={homeIconUrl(org, "192.png")} />
         <PushSettings slug={slug} publicKey={publicKey} clubOff={!org.pushEnabled} />
       </div>
       <div className="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50">
