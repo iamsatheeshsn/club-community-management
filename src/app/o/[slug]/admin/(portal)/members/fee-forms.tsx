@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { Save } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/form";
-import { Field, Input, Select } from "@/components/ui";
+import { Field, Input } from "@/components/ui";
 import { ModeSelect } from "@/components/mode-select";
 import type { ActionResult } from "@/lib/action";
 import type { PayModeOption } from "@/lib/constants";
@@ -87,61 +86,6 @@ export function PlanForm({ action, values }: { action: Act; values?: { name?: st
           </Field>
           <div className="flex justify-end">
             <SubmitButton>Save</SubmitButton>
-          </div>
-        </div>
-      )}
-    </ActionForm>
-  );
-}
-
-export function ContributionForm({ action, members, today, modes }: { action: Act; members: { id: number; label: string }[]; today: string; modes: PayModeOption[] }) {
-  const [status, setStatus] = useState("PAID");
-  return (
-    <ActionForm action={action} closeOnSuccess>
-      {(s) => (
-        <div className="space-y-4">
-          <Field label="Member" required error={s?.fieldErrors?.memberId}>
-            <Select name="memberId" required defaultValue="">
-              <option value="">Select member</option>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Title" required error={s?.fieldErrors?.title}>
-              <Input name="title" placeholder="Onam Celebration" required />
-            </Field>
-            <Field label="Purpose" error={s?.fieldErrors?.purpose}>
-              <Input name="purpose" placeholder="Optional" />
-            </Field>
-            <Field label="Amount (₹)" required error={s?.fieldErrors?.amount}>
-              <Input type="number" name="amount" min="1" step="0.01" required />
-            </Field>
-            <Field label="Date" required error={s?.fieldErrors?.date}>
-              <Input type="date" name="date" defaultValue={today} required />
-            </Field>
-            <Field label="Status" required>
-              <Select name="status" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="PAID">Paid</option>
-                <option value="UNPAID">Not Paid (pledged)</option>
-              </Select>
-            </Field>
-            {status === "PAID" && (
-              <Field label="Mode" required error={s?.fieldErrors?.mode}>
-                <ModeSelect modes={modes} preferred="UPI" />
-              </Field>
-            )}
-          </div>
-          {status === "PAID" && (
-            <Field label="Reference No.">
-              <Input name="reference" />
-            </Field>
-          )}
-          <div className="flex justify-end">
-            <SubmitButton>Save Contribution</SubmitButton>
           </div>
         </div>
       )}

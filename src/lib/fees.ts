@@ -82,13 +82,3 @@ export async function unpayFee(org: Org, feeId: number, by: string) {
   await logActivity(org.id, "payment", `Membership fee payment undone: ${fee.member.name} (${inr(fee.amount)})`, by);
   return true;
 }
-
-/** Marks a paid contribution as not paid again; its income entry leaves the ledger. */
-export async function unpayContribution(org: Org, id: number, by: string) {
-  const c = await db.contribution.findFirst({ where: { id, orgId: org.id, status: "PAID" }, include: { member: { select: { name: true } } } });
-  if (!c) return false;
-  await removeTransaction(org.id, c.transactionId);
-  await db.contribution.update({ where: { id: c.id }, data: { status: "UNPAID", mode: null, reference: null, transactionId: null } });
-  await logActivity(org.id, "payment", `Contribution "${c.title}" from ${c.member.name} marked as not paid (${inr(c.amount)})`, by);
-  return true;
-}

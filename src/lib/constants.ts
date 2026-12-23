@@ -34,8 +34,8 @@ export const DEFAULT_INCOME_CATEGORIES = [
   "Merchandise",
   "Other Income",
 ];
-/** Automatic income (fees, event payments, contributions) finds its category by these names, so they can't be renamed. */
-const AUTO_INCOME_CATEGORIES = ["membership fee", "event collection", "contribution"];
+/** Automatic income (fees, event payments) finds its category by these names, so they can't be renamed. */
+const AUTO_INCOME_CATEGORIES = ["membership fee", "event collection"];
 export const isAutoIncomeCategory = (name: string) => AUTO_INCOME_CATEGORIES.includes(name.trim().toLowerCase());
 export const DEFAULT_EXPENSE_CATEGORIES = [
   "Ground Maintenance",

@@ -26,12 +26,12 @@ const memberPick = { select: { id: true, name: true, membershipCode: true, photo
 /** What else changes when an entry that came from a payment is deactivated. */
 const SOURCE_UNDONE: Record<string, string> = {
   MEMBERSHIP_FEE: "The member’s membership fee goes back to Not Paid.",
-  CONTRIBUTION: "The member’s contribution goes back to Not Paid.",
+  CONTRIBUTION: "The member’s contribution is deactivated with it. You can reactivate both later.",
   EVENT: "The member’s event registration goes back to Not Paid.",
 };
 const SOURCE_FIXED: Record<string, string> = {
   MEMBERSHIP_FEE: "This income is a member’s membership fee. You can correct the receipt number, date, mode, receiver and description; the fee is updated too. If the member or the amount is wrong, deactivate this entry and add it again.",
-  CONTRIBUTION: "This income is a member’s contribution. You can correct the receipt number, date, mode, receiver and description; the contribution is updated too. If the member or the amount is wrong, deactivate this entry and record it again.",
+  CONTRIBUTION: "This income is a member’s contribution. You can correct the receipt number, date, mode, receiver and description; the contribution is updated too. If the member or the amount is wrong, deactivate this entry and add it again as income.",
   EVENT: "This income is a member’s event payment. You can correct the receipt number, date, mode, receiver and description; the registration is updated too. If the member or the amount is wrong, deactivate this entry and record it again.",
 };
 
@@ -160,10 +160,10 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
                         <TxnView r={r} mode={payModeLabel(r.mode, modes)} memberHref={r.member && can("members:view") ? `/o/${slug}/admin/members/${r.member.id}` : undefined} />
                         {off ? (
                           can("finance:delete") &&
-                          (r.source === "MANUAL" ? (
+                          (r.source === "MANUAL" || r.source === "CONTRIBUTION" ? (
                             <ReactivateButton slug={slug} kind="transaction" id={r.id} compact />
                           ) : (
-                            <span className="whitespace-nowrap text-xs text-muted" title="This income came from a member’s payment. Record that payment again to bring the money back, or reactivate its contribution, registration or event.">Automatic entry</span>
+                            <span className="whitespace-nowrap text-xs text-muted" title="This income came from a member’s payment. Record that payment again to bring the money back, or reactivate its registration or event.">Automatic entry</span>
                           ))
                         ) : (
                           <>

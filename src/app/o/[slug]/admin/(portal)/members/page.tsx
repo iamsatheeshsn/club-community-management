@@ -3,7 +3,7 @@ import { CalendarCheck, CheckCircle2, Clock, Eye, HandCoins, Pencil, Phone, Plus
 import { redirect } from "next/navigation";
 import { Modal } from "@/components/client-bits";
 import { InlineAction } from "@/components/form";
-import { FilterBar, FilterSelect, Pagination, Tabs, pageOf, sp } from "@/components/list-tools";
+import { FilterBar, FilterSelect, Pagination, pageOf, sp } from "@/components/list-tools";
 import { Avatar, Card, EmptyState, LinkButton, MiniStat, PageHeader, StatusPill, Table, Td, Th } from "@/components/ui";
 import { PdfOrientationMenu } from "@/components/pdf-orientation";
 import { requireOrgAdmin } from "@/lib/auth/session";
@@ -15,7 +15,6 @@ import { currentFeePlan } from "@/lib/org";
 import { fileUrl } from "@/lib/storage";
 import { recordFeePayment } from "@/server/fees";
 import { setMemberStatus } from "@/server/members";
-import { ContributionsTab } from "./contributions-tab";
 import { CopyInviteButton } from "./copy-invite";
 import { PayForm } from "./fee-forms";
 import type { Prisma } from "@/generated/prisma/client";
@@ -25,17 +24,16 @@ export const metadata = { title: "Members" };
 export default async function MembersPage({ params, searchParams }: PageProps<"/o/[slug]/admin/members">) {
   const { slug } = await params;
   const q = await searchParams;
-  // the page serves two permissions: member records ("members") and their fees and contributions ("fees")
+  // the page serves two permissions: member records ("members") and their fees ("fees")
   const { org, can } = await requireOrgAdmin(slug);
   const see = { members: can("members:view"), fees: can("fees:view") };
   if (!see.members && !see.fees) redirect(`/o/${slug}/admin/dashboard?denied=members`);
   const base = `/o/${slug}/admin/members`;
   const today = dateInput(todayUTC());
-  const tab = see.fees && sp(q, "tab") === "contributions" ? "contributions" : "members";
   const header = (
     <PageHeader
       title="Member Management"
-      subtitle={see.fees ? "Member records, membership fees and contributions." : "Add, manage and maintain organization member records."}
+      subtitle={see.fees ? "Member records and membership fees." : "Add, manage and maintain organization member records."}
       actions={
         can("members:create") && (
           <LinkButton href={`${base}/new`}>
@@ -43,24 +41,8 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
           </LinkButton>
         )
       }
-    >
-      {see.fees && (
-        <Tabs
-          items={[
-            { href: base, label: "Members", active: tab === "members" },
-            { href: `${base}?tab=contributions`, label: "Contributions", active: tab === "contributions" },
-          ]}
-        />
-      )}
-    </PageHeader>
+    />
   );
-  if (tab === "contributions")
-    return (
-      <>
-        {header}
-        <ContributionsTab slug={slug} orgId={org.id} base={base} q={q} perm={{ create: can("fees:create"), edit: can("fees:edit"), del: can("fees:delete") }} today={today} />
-      </>
-    );
   const search = sp(q, "q") ?? "";
   const status = sp(q, "status") ?? "";
   const category = Number(sp(q, "category")) || undefined;

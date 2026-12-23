@@ -7,10 +7,7 @@ export default async function FeesMoved({ params, searchParams }: PageProps<"/o/
   const q = await searchParams;
   const to = new URLSearchParams();
   const status = sp(q, "status");
-  if (sp(q, "tab") === "contributions") {
-    to.set("tab", "contributions");
-    if (status) to.set("status", status);
-  } else if (status === "PAID" || status === "UNPAID") to.set("fee", status);
+  if (sp(q, "tab") !== "contributions" && (status === "PAID" || status === "UNPAID")) to.set("fee", status);
   if (sp(q, "plan")) to.set("plan", sp(q, "plan")!);
   redirect(`/o/${slug}/admin/members${to.size ? `?${to}` : ""}`);
 }

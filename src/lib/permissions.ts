@@ -20,7 +20,7 @@ export const MODULES = [
     label: "People",
     features: [
       { key: "members", label: "Members", hint: "Member records, photos, PINs and invites", actions: ALL },
-      { key: "fees", label: "Membership Fees", hint: "Fee amount (in Settings), fee payments and contributions (in Members)", actions: ALL },
+      { key: "fees", label: "Membership Fees", hint: "Fee amount (in Settings), fee payments (in Members)", actions: ALL },
       { key: "committees", label: "Committees", hint: "Committees and their members", actions: ALL },
     ],
   },

@@ -184,7 +184,7 @@ async function checkSub(subId: number | undefined, categoryId: number, current?:
 
 /**
  * Deactivates an entry: it stays in the database (with its attachment) but leaves the totals and reports.
- * The fee, contribution or registration it came from goes back to Not Paid.
+ * The fee or registration it came from goes back to Not Paid; a contribution is deactivated with it.
  */
 export async function deleteTransaction(slug: string, fd: FormData) {
   const { org, user } = await requireOrgAdmin(slug, "finance:delete");

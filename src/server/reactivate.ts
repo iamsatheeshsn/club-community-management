@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { flash } from "@/lib/flash";
 import { fmtDate } from "@/lib/format";
+import { restoreContribution } from "@/lib/income-source";
 import { logActivity } from "@/lib/org";
 import { normalizePermissions, type Capability } from "@/lib/permissions";
 
@@ -24,7 +25,6 @@ const KINDS = {
   committee: "committees:delete",
   transaction: "finance:delete",
   fee: "fees:delete",
-  contribution: "fees:delete",
   bank: "bank:delete",
   user: "users:delete",
   memberCategory: "masterdata:delete",
@@ -51,7 +51,6 @@ const KIND_ACTIVITY: Record<ReactivateKind, ActivityKind> = {
   committee: "committee",
   transaction: "finance",
   fee: "fees",
-  contribution: "payment",
   bank: "finance",
   user: "settings",
   memberCategory: "settings",
@@ -93,10 +92,6 @@ async function recordName(kind: ReactivateKind, id: number, orgId: number): Prom
     case "fee": {
       const f = await db.memberFee.findFirst({ where, include: { member, feePlan: true } });
       return f ? `${f.member.name} – ${f.feePlan.name}` : undefined;
-    }
-    case "contribution": {
-      const c = await db.contribution.findFirst({ where, include: { member } });
-      return c ? `${c.title} – ${c.member.name}` : undefined;
     }
     case "bank": {
       const b = await db.bankReconciliation.findFirst({ where });
@@ -177,21 +172,17 @@ export async function reactivateRecord(slug: string, fd: FormData) {
       label = "Committee";
       await db.committee.updateMany({ where: mine, data: on });
       break;
-    case "transaction":
+    case "transaction": {
       label = "Entry";
-      await db.transaction.updateMany({ where: { ...mine, source: "MANUAL" }, data: on });
+      const t = await db.transaction.findFirst({ where: { ...mine, source: { in: ["MANUAL", "CONTRIBUTION"] } } });
+      if (!t) break;
+      if (t.source === "CONTRIBUTION" && !(await restoreContribution(org.id, t))) return void (await flash("Another income entry already records this contribution.", "error"));
+      await db.transaction.update({ where: { id: t.id }, data: on });
       break;
+    }
     case "fee": {
       label = "Fee";
       await db.memberFee.updateMany({ where: mine, data: on });
-      break;
-    }
-    case "contribution": {
-      label = "Contribution";
-      const c = await db.contribution.findFirst({ where: mine });
-      if (!c) break;
-      if (c.transactionId) await db.transaction.updateMany({ where: { id: c.transactionId, orgId: org.id, deactivatedAt: c.deactivatedAt }, data: on });
-      await db.contribution.update({ where: { id: c.id }, data: on });
       break;
     }
     case "bank":

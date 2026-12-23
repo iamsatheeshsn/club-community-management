@@ -9,7 +9,7 @@ import { requireOrgAdmin } from "@/lib/auth/session";
 import { errMsg, fieldErrors, formObject, zDate, zOpt, zReq, type ActionResult } from "@/lib/action";
 import { payFee, unpayFee } from "@/lib/fees";
 import { fmtDate, inr, parseDateInput } from "@/lib/format";
-import { logActivity, postAutoIncome, removeTransaction } from "@/lib/org";
+import { logActivity } from "@/lib/org";
 import { isModeAllowed } from "@/lib/pay-modes";
 import { queuePush } from "@/lib/push";
 
@@ -108,100 +108,4 @@ export async function removeMemberFee(slug: string, fd: FormData) {
   await logActivity(org.id, "fees", `Membership fee deactivated: ${fee.member.name} (${inr(fee.amount)})`, user.name);
   refresh(slug);
   await flash("Fee deactivated. You can reactivate it from the member’s page.");
-}
-
-/* ---------------- Contributions ---------------- */
-
-const contribSchema = z.object({
-  memberId: z.coerce.number({ error: "Select a member" }).int().positive("Select a member"),
-  title: zReq("Title", 160),
-  purpose: zOpt(160),
-  amount: money,
-  date: zDate("Date"),
-  status: z.enum(["UNPAID", "PAID"]),
-  mode: zOpt(20),
-  reference: zOpt(100),
-});
-
-export async function saveContribution(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "fees:create");
-  const p = contribSchema.safeParse(formObject(fd));
-  if (!p.success) return fieldErrors(p.error);
-  const v = p.data;
-  if (v.status === "PAID" && !v.mode) return { error: "Select the payment mode.", fieldErrors: { mode: "Required when paid" } };
-  if (v.mode && !(await isModeAllowed(org.id, v.mode))) return noMode;
-  const member = await db.member.findFirst({ where: { id: v.memberId, orgId: org.id } });
-  if (!member) return { error: "Member not found.", fieldErrors: { memberId: "Invalid" } };
-  try {
-    const date = parseDateInput(v.date)!;
-    const c = await db.contribution.create({
-      data: { orgId: org.id, memberId: member.id, title: v.title, purpose: v.purpose ?? null, amount: v.amount, date, status: v.status, mode: v.mode ?? null, reference: v.reference ?? null },
-    });
-    if (v.status === "PAID") {
-      const txnId = await postAutoIncome({
-        orgId: org.id,
-        date,
-        categoryName: "Contribution",
-        party: `${member.name} (${member.membershipCode})`,
-        memberId: member.id,
-        amount: v.amount,
-        mode: v.mode!,
-        description: `${v.title}${v.purpose ? ` – ${v.purpose}` : ""}`,
-        source: "CONTRIBUTION",
-        sourceId: c.id,
-        by: user.name,
-      });
-      await db.contribution.update({ where: { id: c.id }, data: { transactionId: txnId } });
-    }
-    await logActivity(org.id, "payment", `Contribution "${v.title}" from ${member.name} (${inr(v.amount)})`, user.name);
-  } catch (e) {
-    return { error: errMsg(e) };
-  }
-  refresh(slug);
-  return { ok: true, message: "Contribution saved." };
-}
-
-export async function markContributionPaid(slug: string, id: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { org, user } = await requireOrgAdmin(slug, "fees:edit");
-  const p = paySchema.safeParse(formObject(fd));
-  if (!p.success) return fieldErrors(p.error);
-  if (!(await isModeAllowed(org.id, p.data.mode))) return noMode;
-  const c = await db.contribution.findFirst({ where: { id, orgId: org.id }, include: { member: true } });
-  if (!c || c.status === "PAID") return { error: "Contribution not found or already paid." };
-  try {
-    const date = parseDateInput(p.data.paidOn)!;
-    const txnId = await postAutoIncome({
-      orgId: org.id,
-      date,
-      categoryName: "Contribution",
-      party: `${c.member.name} (${c.member.membershipCode})`,
-      memberId: c.memberId,
-      amount: Number(c.amount),
-      mode: p.data.mode,
-      description: c.title,
-      source: "CONTRIBUTION",
-      sourceId: c.id,
-      by: user.name,
-    });
-    await db.contribution.update({ where: { id: c.id }, data: { status: "PAID", date, mode: p.data.mode, reference: p.data.reference ?? null, transactionId: txnId } });
-    await logActivity(org.id, "payment", `Contribution "${c.title}" from ${c.member.name} marked as paid (${inr(c.amount)})`, user.name);
-    queuePush(org.id, [c.memberId], { title: "Contribution received", body: `Thank you! ${inr(c.amount)} received for ${c.title}.`, url: `/o/${slug}/app/payments`, tag: `contribution-${c.id}` });
-  } catch (e) {
-    return { error: errMsg(e) };
-  }
-  refresh(slug);
-  return { ok: true, message: "Marked as paid." };
-}
-
-export async function deleteContribution(slug: string, fd: FormData) {
-  const { org, user } = await requireOrgAdmin(slug, "fees:delete");
-  const c = await db.contribution.findFirst({ where: { id: Number(fd.get("id")), orgId: org.id }, include: { member: { select: { name: true } } } });
-  if (!c) return gone(slug, "contribution");
-  const at = new Date(); // the linked income entry is deactivated with it (same timestamp, restored together)
-  await removeTransaction(org.id, c.transactionId, at);
-  await db.contribution.update({ where: { id: c.id }, data: { deactivatedAt: at } });
-  await logActivity(org.id, "payment", `Contribution "${c.title}" from ${c.member.name} deactivated (${inr(c.amount)})`, user.name);
-  refresh(slug);
-  revalidatePath(`/o/${slug}/admin/finance`, "layout");
-  await flash("Contribution deactivated. You can reactivate it from “Show deactivated”.");
 }
