@@ -48,8 +48,8 @@ html { font-size: 15px; }
 
 /* One text size for values, set here for every list and field (these win over text-xs / text-sm on the elements).
    Admin lists: column values 12px; second lines, labels and buttons inside a cell 11px. */
-.data-table td, .data-table td :is(.text-sm, .text-\[13px\]) { font-size: 12px; line-height: 18px; }
-.data-table td :is(.text-xs, .text-\[11px\]) { font-size: 11px; line-height: 15px; }
+:is(.data-table td, .data-list li), :is(.data-table td, .data-list li) :is(.text-sm, .text-\[13px\]) { font-size: 12px; line-height: 18px; }
+:is(.data-table td, .data-list li) :is(.text-xs, .text-\[11px\]) { font-size: 11px; line-height: 15px; }
 /* Member app: what is typed or chosen in any field, pop-ups included. */
 body:has(.pwa-app) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 12px; }
 

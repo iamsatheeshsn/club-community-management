@@ -157,7 +157,7 @@ export default async function ActivityPage({ params, searchParams }: PageProps<"
                   </span>
                   <span className="h-px flex-1 bg-line" />
                 </h3>
-                <ul className="px-2 sm:px-3">
+                <ul className="data-list px-2 sm:px-3">
                   {day.rows.map((a) => {
                     const look = activityLook(a.kind);
                     const label = ACTIVITY_KINDS[a.kind as ActivityKind] ?? "Other";
@@ -166,14 +166,14 @@ export default async function ActivityPage({ params, searchParams }: PageProps<"
                         <span aria-hidden className="absolute bottom-[-6px] left-[23px] top-11 w-px bg-line group-last:hidden" />
                         <IconTile icon={look.icon} tone={look.tone} soft size="sm" />
                         <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_minmax(0,230px)_150px] lg:items-center lg:gap-4">
-                          <p className="text-[13.5px] font-medium leading-snug text-ink [overflow-wrap:anywhere]">{a.message}</p>
+                          <p className="font-medium text-ink [overflow-wrap:anywhere]">{a.message}</p>
                           <span className={cn("hidden w-fit rounded-full px-2.5 py-0.5 text-[11px] font-semibold lg:inline-block", TONES[look.tone].soft)}>{label}</span>
-                          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted lg:mt-0 lg:flex-nowrap">
+                          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted max-lg:text-[11px] lg:mt-0 lg:flex-nowrap">
                             {a.actor ? (
                               <>
                                 <Avatar name={a.actor} size={24} className="hidden ring-0 lg:inline-flex" />
                                 <UserRound className="h-3.5 w-3.5 lg:hidden" />
-                                <span className="min-w-0 truncate font-semibold text-ink lg:text-[13px]">{a.actor}</span>
+                                <span className="min-w-0 truncate font-semibold text-ink">{a.actor}</span>
                                 {a.actorRole === "member" && <Pill tone="blue" className="shrink-0 px-2 text-[10px]">Member</Pill>}
                               </>
                             ) : (
@@ -184,9 +184,9 @@ export default async function ActivityPage({ params, searchParams }: PageProps<"
                               {clock.format(a.createdAt)}
                             </span>
                           </div>
-                          <time dateTime={a.createdAt.toISOString()} title={fmtDateTime(a.createdAt)} className="hidden text-right text-xs lg:block">
+                          <time dateTime={a.createdAt.toISOString()} title={fmtDateTime(a.createdAt)} className="hidden text-right lg:block">
                             <span className="block font-semibold text-ink">{clock.format(a.createdAt)}</span>
-                            <span className="text-muted">{timeAgo(a.createdAt)}</span>
+                            <span className="block text-xs text-muted">{timeAgo(a.createdAt)}</span>
                           </time>
                         </div>
                       </li>
