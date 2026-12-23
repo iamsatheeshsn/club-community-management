@@ -9,6 +9,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Club & community management platform",
+  // Kept in public/, not app/: an app/favicon.ico is added to every page, ahead of a club's own icon (o/[slug]/app/layout.tsx).
+  icons: { icon: { url: "/favicon.ico?v=2", sizes: "64x64", type: "image/x-icon" }, apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

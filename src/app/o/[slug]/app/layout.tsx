@@ -1,15 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import { InstallGate } from "@/components/install-app";
+import { getOrgBySlug } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { fileUrl } from "@/lib/storage";
 
 // Shared by the member login, PIN and app pages, so the app can be installed from any of them.
 export async function generateMetadata({ params }: LayoutProps<"/o/[slug]/app">): Promise<Metadata> {
   const { slug } = await params;
+  const org = await getOrgBySlug(slug);
   return {
+    // the club's own logo in the browser tab; without one, the CommunityOS icon of the root layout stays
+    ...(org?.logoFileId && { icons: { icon: { url: `/o/${slug}/favicon.png?v=${org.logoFileId}`, type: "image/png", sizes: "64x64" }, apple: "/apple-touch-icon.png" } }),
     manifest: `/o/${slug}/manifest.webmanifest`,
     appleWebApp: { capable: true, title: "Member App", statusBarStyle: "default" },
-    icons: { apple: "/apple-touch-icon.png" },
   };
 }
 

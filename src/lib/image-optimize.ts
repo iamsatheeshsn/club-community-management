@@ -39,3 +39,10 @@ export async function resizeForDisplay(input: Uint8Array, px: number, fit: "cove
     .webp({ quality: px <= 128 ? 72 : 78, effort: 4, smartSubsample: true })
     .toBuffer();
 }
+
+/** A logo as a square browser-tab icon: plain edges are cut off so it stays readable at 16 px, and nothing is cropped. */
+export async function tabIcon(input: Uint8Array): Promise<Buffer> {
+  const upright = await sharp(input, { failOn: "error" }).rotate().png().toBuffer();
+  const trimmed = await sharp(upright).trim().toBuffer().catch(() => upright); // a one-colour image has nothing to trim
+  return sharp(trimmed).resize({ width: 64, height: 64, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+}
