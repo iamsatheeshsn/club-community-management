@@ -769,7 +769,7 @@ model PollVote {
  * ───────── Discussion forums ─────────
  */
 
-/// A discussion started by a member (in the app) or an admin. Either memberId or orgUserId is set;
+/// A discussion started by an admin, or by a member before only admins could. Either memberId or orgUserId is set;
 /// authorName keeps the name shown even if that person is removed later.
 model ForumThread {
   id            Int          @id @default(autoincrement())
@@ -783,6 +783,9 @@ model ForumThread {
   authorName    String       @db.VarChar(120)
   pinned        Boolean      @default(false)
   locked        Boolean      @default(false)
+  /// Who can see it and take part: ALL, or COMMITTEE with the committee's id in audienceRefId (CATEGORY is not used here).
+  audienceType  AudienceType @default(ALL)
+  audienceRefId Int?
   /// Last reply (or creation) time, for "latest activity" ordering.
   lastPostAt    DateTime     @default(now())
   createdAt     DateTime     @default(now())

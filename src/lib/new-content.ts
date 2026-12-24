@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { ACTIVE } from "@/lib/deactivate";
 import { todayUTC } from "@/lib/format";
-import { noticeWhere, pollWhere } from "@/lib/member-data";
+import { forumWhere, noticeWhere, pollWhere } from "@/lib/member-data";
 
 // Unread counts in the member app. Something is unread for a member when it was published after
 // member.newContentSince and they have not opened it since it was (last) published. What they opened is
@@ -55,13 +55,14 @@ const FIND: Record<NewModule, (m: Viewer) => Promise<number[]>> = {
     });
     return rows.map((r) => r.meetingId);
   },
-  /** Discussions started by others, and others' replies to the member's own discussions. */
+  /** Of the discussions the member can see: those started by others, and others' replies to the member's own discussions. */
   async forums(m) {
     const others = { OR: [{ memberId: null }, { memberId: { not: m.id } }] };
+    const maySee = await forumWhere(m.orgId, m.id);
     const [started, answered] = await Promise.all([
-      db.forumThread.findMany({ where: { orgId: m.orgId, createdAt: { gte: m.newContentSince }, ...others }, select: { id: true, createdAt: true }, take: 200 }),
+      db.forumThread.findMany({ where: { AND: [maySee, others], createdAt: { gte: m.newContentSince } }, select: { id: true, createdAt: true }, take: 200 }),
       db.forumThread.findMany({
-        where: { orgId: m.orgId, memberId: m.id, replies: { some: { ...ACTIVE, createdAt: { gte: m.newContentSince }, ...others } } },
+        where: { ...maySee, memberId: m.id, replies: { some: { ...ACTIVE, createdAt: { gte: m.newContentSince }, ...others } } },
         select: { id: true, replies: { where: { ...ACTIVE, ...others }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
         take: 200,
       }),

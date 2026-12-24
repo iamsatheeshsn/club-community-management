@@ -4,7 +4,7 @@ import { ACTIVE } from "@/lib/deactivate";
 import { billingMonths, orgStatus, subscriptionMonthStatus } from "@/lib/domain";
 import { addDays, fmtDate, monthStart, todayUTC } from "@/lib/format";
 import { contentVersion } from "@/lib/content-version";
-import { noticeWhere, pollWhere } from "@/lib/member-data";
+import { forumWhere, noticeWhere, pollWhere } from "@/lib/member-data";
 import { NEW_MODULES, newByModule, type NewCounts, type Viewer } from "@/lib/new-content";
 import type { Capability, Feature } from "@/lib/permissions";
 
@@ -98,7 +98,7 @@ async function memberNotifications(org: { id: number; slug: string }, member: Vi
     db.eventRegistration.findMany({ where: { memberId: member.id, paymentStatus: "UNPAID", event: { toDate: { gte: today } } }, include: { event: true }, take: 20 }),
     db.poll.findMany({ where: { ...(await pollWhere(org.id, member)), closedAt: null, endDate: { gte: today }, votes: { none: { memberId: member.id } } }, orderBy: { endDate: "asc" }, take: 20 }),
     db.forumReply.findMany({
-      where: { thread: { orgId: org.id, memberId: member.id }, createdAt: { gte: addDays(today, -7) }, OR: [{ memberId: null }, { memberId: { not: member.id } }] },
+      where: { thread: { ...(await forumWhere(org.id, member.id)), memberId: member.id }, createdAt: { gte: addDays(today, -7) }, OR: [{ memberId: null }, { memberId: { not: member.id } }] },
       orderBy: { createdAt: "desc" },
       include: { thread: { select: { title: true } } },
       take: 20,

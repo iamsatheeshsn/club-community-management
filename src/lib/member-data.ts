@@ -19,6 +19,14 @@ export async function noticeWhere(orgId: number, member: { id: number; categoryI
   return { orgId, status: "PUBLISHED", publishDate: { lte: today }, validFrom: { lte: today }, validTo: { gte: today }, OR: aud };
 }
 
+/**
+ * Discussions this member may see and take part in: those for everyone, and those of the committees they are in.
+ * Every member-side read or action on a discussion (its replies, likes and photos too) goes through this.
+ */
+export async function forumWhere(orgId: number, memberId: number): Promise<Prisma.ForumThreadWhereInput> {
+  return { orgId, OR: [{ audienceType: "ALL" }, { audienceType: "COMMITTEE", audienceRefId: { in: await memberCommitteeIds(memberId) } }] };
+}
+
 /** Whether a resolution with the given visibility can be seen by this member for a meeting of `committeeId`. */
 export function resolutionVisible(visibility: string, meetingCommitteeId: number | null, myCommittees: number[], invited: boolean) {
   if (visibility === "ALL_MEMBERS") return true;

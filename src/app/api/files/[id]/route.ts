@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { db } from "@/lib/db";
 import { getMemberSession, getOrgSession, getSuperSession } from "@/lib/auth/session";
+import { forumWhere } from "@/lib/member-data";
 import { resizeForDisplay } from "@/lib/image-optimize";
 import { OPTIMIZABLE, THUMB_SIZES } from "@/lib/image-rules";
 import { UPLOAD_ROOT, readUpload } from "@/lib/storage";
@@ -27,12 +28,20 @@ async function thumbnail(asset: { id: number; size: number; storedPath: string }
 
 // Serves uploaded files. Public assets (org logos/banners) are open; everything else
 // requires a session belonging to the same organization (or the platform super admin).
-// Members only get files the member app shows them, plus payment screenshots they uploaded:
+// Members only get files the member app shows them (a discussion's photos: only if they can see the discussion), plus payment screenshots they uploaded:
 // not finance attachments, bank statements or other members' payment proofs.
-const MEMBER_MODULES = new Set(["members", "events", "meetings", "notices", "forums", "logo", "banner"]);
+const MEMBER_MODULES = new Set(["members", "events", "meetings", "notices", "logo", "banner"]);
 
-async function memberMayRead(asset: { id: number; module: string }, memberId: number) {
+async function memberMayRead(asset: { id: number; module: string }, orgId: number, memberId: number) {
   if (MEMBER_MODULES.has(asset.module)) return true;
+  if (asset.module === "forums") {
+    const thread = await forumWhere(orgId, memberId);
+    const [photo, reply] = await Promise.all([
+      db.forumImage.findFirst({ where: { fileId: asset.id, thread }, select: { id: true } }),
+      db.forumReply.findFirst({ where: { imageFileId: asset.id, thread }, select: { id: true } }),
+    ]);
+    return !!(photo || reply);
+  }
   if (asset.module === "payment-proof") return !!(await db.eventRegistration.findFirst({ where: { proofFileId: asset.id, memberId }, select: { id: true } }));
   return false;
 }
@@ -45,7 +54,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/files/[id]">) {
     const [sup, org, mem] = await Promise.all([getSuperSession(), getOrgSession(), getMemberSession()]);
     const allowed =
       !!sup ||
-      (asset.orgId !== null && (org?.orgId === asset.orgId || (mem?.orgId === asset.orgId && (await memberMayRead(asset, mem.uid)))));
+      (asset.orgId !== null && (org?.orgId === asset.orgId || (mem?.orgId === asset.orgId && (await memberMayRead(asset, mem.orgId, mem.uid)))));
     if (!allowed) return new Response("Not found", { status: 404 });
   }
 

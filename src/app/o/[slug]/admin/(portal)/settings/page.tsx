@@ -395,7 +395,7 @@ const PUSH_WHEN = [
   ["Meetings", "a member is invited, or a meeting is cancelled"],
   ["Polls", "a poll opens for voting"],
   ["Membership fees", "a fee is due or received"],
-  ["Discussions", "someone replies to a member's discussion"],
+  ["Discussions", "a discussion is started for the member, or someone replies to theirs"],
 ] as const;
 
 async function NotificationsTab({ slug, org, canEdit }: { slug: string; org: { id: number; pushEnabled: boolean }; canEdit: boolean }) {

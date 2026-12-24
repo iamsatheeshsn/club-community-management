@@ -1,14 +1,15 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Ban, Heart, Lock, MessageCircle, MessagesSquare, Pin, PinOff, Unlock } from "lucide-react";
+import { Ban, Heart, Lock, MessageCircle, MessagesSquare, Pencil, Pin, PinOff, Unlock } from "lucide-react";
 import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
-import { AdminTag, PhotoGrid, PostText } from "@/components/forum";
+import { AdminTag, AudienceTag, PhotoGrid, PostText } from "@/components/forum";
 import { ReplyForm } from "@/components/forum-forms";
 import { InlineAction } from "@/components/form";
 import { Avatar, Card, CardHeader, Notice, PageHeader } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
-import { authorPhotos } from "@/lib/forum-data";
+import { audienceNames, authorPhotos } from "@/lib/forum-data";
 import { fmtDateTime, timeAgo } from "@/lib/format";
 import { thumbUrl } from "@/lib/image-rules";
 import { adminReply, moderateForum } from "@/server/forums";
@@ -39,7 +40,8 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/o
     : [0, []];
   const replies = off ? offReplies : t.replies;
   const here = `/o/${slug}/admin/forums/${t.id}`;
-  const photoOf = await authorPhotos(org.id, [t, ...replies]);
+  const [photoOf, audienceOf] = await Promise.all([authorPhotos(org.id, [t, ...replies]), audienceNames(org.id, [t])]);
+  const committee = audienceOf(t);
   const act = moderateForum.bind(null, slug);
   const heroBtn = "inline-flex h-9 items-center gap-2 rounded-xl bg-white/15 px-3.5 text-sm font-bold text-white ring-1 ring-inset ring-white/25 hover:bg-white/25";
 
@@ -52,6 +54,11 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/o
         back={{ href: `/o/${slug}/admin/forums`, label: "Discussion Forums" }}
         actions={
           <>
+            {can("forums:edit") && (
+              <Link href={`${here}/edit`} className={heroBtn}>
+                <Pencil className="h-4 w-4" /> Edit
+              </Link>
+            )}
             {can("forums:edit") && (
               <InlineAction action={act} hidden={{ id: t.id, op: t.pinned ? "unpin" : "pin" }} btn={heroBtn}>
                 {t.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />} {t.pinned ? "Unpin" : "Pin"}
@@ -85,7 +92,8 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/o
                   {timeAgo(t.createdAt)}
                 </p>
               </div>
-              <div className="ml-auto flex gap-1.5">
+              <div className="ml-auto flex min-w-0 flex-wrap justify-end gap-1.5">
+                <AudienceTag name={committee} />
                 {t.pinned && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 ring-1 ring-inset ring-amber-200">
                     <Pin className="h-3 w-3" /> Pinned
@@ -182,6 +190,8 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/o
             </div>
           </Card>
           <Card className="p-4 text-xs text-muted">
+            <p className="mb-1 font-bold text-ink">Audience</p>
+            <p className="mb-3">{committee ? `Only members of ${committee} can see this discussion and reply.` : "All members can see this discussion and reply."}</p>
             <p className="mb-1 font-bold text-ink">Moderation</p>
             Pin important discussions to keep them on top, lock a discussion to stop new replies, or deactivate posts that break the club&apos;s rules (they are kept and can be reactivated). Members can deactivate their own posts from the app.
           </Card>

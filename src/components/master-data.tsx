@@ -121,7 +121,7 @@ export function QuickAddButton({ slug, kind, title, label, onAdded }: { slug: st
 }
 
 /**
- * Searchable member dropdown (type a name or member ID). Posts its choice as a hidden input, so it drops into any
+ * Searchable dropdown for members (type a name or member ID), or committees with another `label`. Posts its choice as a hidden input, so it drops into any
  * form in place of a <select>. Members chosen in other rows can be passed in `taken` and are shown disabled.
  */
 export function MemberPicker({
@@ -206,7 +206,7 @@ export function MemberPicker({
         className={cn("flex h-9 w-full items-center gap-2 rounded-xl border border-line bg-white px-3 text-left text-sm transition hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15", !selected && "text-muted")}
       >
         {photos && selected && <Avatar src={selected.photo} name={selected.name ?? selected.label} size={22} />}
-        <span className="min-w-0 flex-1 truncate">{selected?.label ?? "Select member"}</span>
+        <span className="min-w-0 flex-1 truncate">{selected?.label ?? `Select ${label.toLowerCase()}`}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-muted" />
       </button>
       {open && (
@@ -267,7 +267,7 @@ export function MemberPicker({
                 </li>
               );
             })}
-            {shown.length === 0 && <li className="px-3 py-4 text-center text-sm text-muted">No member matches “{q}”.</li>}
+            {shown.length === 0 && <li className="px-3 py-4 text-center text-sm text-muted">No {label.toLowerCase()} matches “{q}”.</li>}
           </ul>
         </div>
       )}

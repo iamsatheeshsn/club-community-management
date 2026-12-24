@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, UsersRound } from "lucide-react";
 import { cn } from "@/lib/format";
 import { thumbUrl } from "@/lib/image-rules";
 import { fileUrl } from "@/lib/storage";
@@ -45,6 +45,16 @@ export function PostText({ text, className }: { text: string; className?: string
         ),
       )}
     </p>
+  );
+}
+
+/** The committee a discussion is limited to; nothing when it is for all members. */
+export function AudienceTag({ name }: { name: string | null }) {
+  if (!name) return null;
+  return (
+    <span title={`Only members of ${name} can see this`} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 ring-1 ring-inset ring-violet-200">
+      <UsersRound className="h-3 w-3 shrink-0" /> <span className="truncate">{name}</span>
+    </span>
   );
 }
 

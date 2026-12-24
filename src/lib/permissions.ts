@@ -33,7 +33,7 @@ export const MODULES = [
       { key: "registrations", label: "Event Registrations", hint: "Register members, mark payments", actions: ALL },
       { key: "meetings", label: "Meetings", hint: "Meetings, agenda, attendance and minutes", actions: ALL },
       { key: "polls", label: "Polls", hint: "Create polls, close them and see who voted", actions: ALL },
-      { key: "forums", label: "Discussion Forums", hint: "Start and reply (Create), pin and lock (Edit), deactivate posts (Deactivate)", actions: ALL },
+      { key: "forums", label: "Discussion Forums", hint: "Start and reply (Create), edit, pin and lock (Edit), deactivate posts (Deactivate)", actions: ALL },
     ],
   },
   {

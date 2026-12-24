@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Ban, Lock, MessageCircle, Pin } from "lucide-react";
-import { AdminTag, PhotoGrid, PostText } from "@/components/forum";
+import { AdminTag, AudienceTag, PhotoGrid, PostText } from "@/components/forum";
 import { ReplyForm } from "@/components/forum-forms";
 import { InlineAction } from "@/components/form";
 import { MobileTitle } from "@/components/mobile-shell";
@@ -8,9 +8,10 @@ import { Avatar } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ACTIVE } from "@/lib/deactivate";
-import { authorPhotos } from "@/lib/forum-data";
+import { audienceNames, authorPhotos } from "@/lib/forum-data";
 import { cn, fmtDateTime, timeAgo } from "@/lib/format";
 import { thumbUrl } from "@/lib/image-rules";
+import { forumWhere } from "@/lib/member-data";
 import { markViewed } from "@/lib/new-content";
 import { memberDeletePost, memberReply, toggleForumLike } from "@/server/forums";
 import { LikeButton } from "../like-button";
@@ -21,7 +22,7 @@ export default async function MemberThread({ params }: PageProps<"/o/[slug]/app/
   const { slug, id } = await params;
   const { org, member } = await requireMember(slug);
   const t = await db.forumThread.findFirst({
-    where: { id: Number(id) || 0, orgId: org.id },
+    where: { ...(await forumWhere(org.id, member.id)), id: Number(id) || 0 },
     include: {
       member: { select: { photoFileId: true } },
       images: { orderBy: { sortOrder: "asc" }, select: { fileId: true } },
@@ -32,7 +33,7 @@ export default async function MemberThread({ params }: PageProps<"/o/[slug]/app/
   });
   if (!t) notFound();
   await markViewed(member.id, "forum", t.id);
-  const photoOf = await authorPhotos(org.id, [t, ...t.replies]);
+  const [photoOf, audienceOf] = await Promise.all([authorPhotos(org.id, [t, ...t.replies]), audienceNames(org.id, [t])]);
   const del = memberDeletePost.bind(null, slug);
   const mineThread = t.memberId === member.id;
 
@@ -57,6 +58,11 @@ export default async function MemberThread({ params }: PageProps<"/o/[slug]/app/
               </span>
             )}
           </div>
+          {t.audienceType === "COMMITTEE" && (
+            <div className="mt-3 flex">
+              <AudienceTag name={audienceOf(t)} />
+            </div>
+          )}
           <h1 className="mt-3 text-lg font-extrabold leading-snug text-navy-900 [overflow-wrap:anywhere]">{t.title}</h1>
           <PostText text={t.body} className="mt-1.5 text-[14px] leading-relaxed text-slate-700" />
           {t.images.length > 0 && <PhotoGrid ids={t.images.map((i) => i.fileId)} className="mt-3" />}

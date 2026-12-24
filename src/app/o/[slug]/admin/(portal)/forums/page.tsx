@@ -1,14 +1,14 @@
 import Link from "next/link";
-import { Ban, Heart, ImageIcon, Lock, MessageCircle, MessagesSquare, Pin, PinOff, Plus, Unlock, Users } from "lucide-react";
+import { Ban, Heart, ImageIcon, Lock, MessageCircle, MessagesSquare, Pencil, Pin, PinOff, Plus, Unlock, Users } from "lucide-react";
 import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
-import { AdminTag, PhotoGrid } from "@/components/forum";
+import { AdminTag, AudienceTag, PhotoGrid } from "@/components/forum";
 import { InlineAction } from "@/components/form";
 import { Pagination, Tabs, pageOf, sp } from "@/components/list-tools";
 import { Avatar, Card, EmptyState, LinkButton, MiniStat, PageHeader } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
-import { authorPhotos } from "@/lib/forum-data";
+import { audienceNames, authorPhotos } from "@/lib/forum-data";
 import { timeAgo } from "@/lib/format";
 import { thumbUrl } from "@/lib/image-rules";
 import { moderateForum } from "@/server/forums";
@@ -57,7 +57,7 @@ export default async function ForumsPage({ params, searchParams }: PageProps<"/o
     db.forumThread.count({ where: { orgId: org.id, locked: true } }),
     db.forumThread.count({ where: { orgId: org.id, ...ONLY_DEACTIVATED } }),
   ]);
-  const photoOf = await authorPhotos(org.id, threads);
+  const [photoOf, audienceOf] = await Promise.all([authorPhotos(org.id, threads), audienceNames(org.id, threads)]);
   const act = moderateForum.bind(null, slug);
   const tabHref = (t: string) => {
     const s = new URLSearchParams();
@@ -72,7 +72,7 @@ export default async function ForumsPage({ params, searchParams }: PageProps<"/o
       <PageHeader
         title="Discussion Forums"
         icon={MessagesSquare}
-        subtitle="Conversations, photos and ideas shared by members and admins."
+        subtitle="Conversations started by admins, for all members or one committee."
         actions={
           can("forums:create") && (
             <LinkButton href={`${base}/new`}>
@@ -117,7 +117,7 @@ export default async function ForumsPage({ params, searchParams }: PageProps<"/o
           {off ? (
             <EmptyState icon={MessagesSquare} title="No deactivated discussions" text={search || tab ? "Try another tab or search." : undefined} />
           ) : (
-            <EmptyState icon={MessagesSquare} title={search || tab ? "No discussions match" : "No discussions yet"} text={search || tab ? "Try another tab or search." : "Start the first conversation. Members can also start discussions from the member app."} />
+            <EmptyState icon={MessagesSquare} title={search || tab ? "No discussions match" : "No discussions yet"} text={search || tab ? "Try another tab or search." : "Start the first conversation, for all members or for one committee."} />
           )}
         </Card>
       ) : (
@@ -143,6 +143,7 @@ export default async function ForumsPage({ params, searchParams }: PageProps<"/o
                           <Lock className="h-3 w-3" /> Locked
                         </span>
                       )}
+                      <AudienceTag name={audienceOf(t)} />
                       {off && <DeactivatedTag at={t.deactivatedAt} />}
                     </div>
                     {off ? (
@@ -183,6 +184,11 @@ export default async function ForumsPage({ params, searchParams }: PageProps<"/o
                     )
                   ) : (can("forums:edit") || can("forums:delete")) && (
                     <div className="flex shrink-0 flex-col gap-0.5">
+                      {can("forums:edit") && (
+                        <Link href={`${base}/${t.id}/edit`} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" title="Edit">
+                          <Pencil className="h-4 w-4" />
+                        </Link>
+                      )}
                       {can("forums:edit") && (
                         <InlineAction action={act} hidden={{ id: t.id, op: t.pinned ? "unpin" : "pin" }}>
                           <button className="rounded-lg p-2 text-amber-600 hover:bg-amber-50" title={t.pinned ? "Unpin" : "Pin to top"}>
