@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: LayoutProps<"/o/[slug]/app">)
   };
 }
 
-export const viewport: Viewport = { themeColor: "#0b1f4d" };
+// "cover": the page reaches the real screen edge, so the bottom menu also fills the strip under the phone's home bar
+export const viewport: Viewport = { themeColor: "#0b1f4d", viewportFit: "cover" };
 
 // iPhone/iPad home-screen apps report navigator.standalone; mark <html> before paint so the gate never flashes.
 // It also catches the browser's one-time "can install" event before the page's JS loads, so the Install App

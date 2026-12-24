@@ -35,9 +35,10 @@ export function MobileShell({ base, orgName, logo, notifyScope, children }: { ba
           </div>
           <NotificationBell items={live?.notifications ?? []} onRead={live?.markRead} scope={notifyScope} variant="app" allHref={`${base}/notices`} />
         </header>
-        <main key={path} className="relative flex-1 animate-rise px-3.5 pb-28 pt-3">{children}</main>
-        <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-          <div className="grid grid-cols-4 rounded-[22px] bg-white/90 p-1 shadow-[0_12px_40px_-8px_rgba(15,27,61,0.28)] ring-1 ring-line/70 backdrop-blur-xl">
+        <main key={path} className="relative flex-1 animate-rise px-3.5 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3">{children}</main>
+        {/* docked to the bottom edge and solid, so the page never shows around, below or through it */}
+        <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-8px_rgba(15,27,61,0.18)]">
+          <div className="grid grid-cols-4 px-2 py-1">
             {tabs.map((t) => {
               const active = t.exact ? path === t.href : path.startsWith(t.href);
               return (
