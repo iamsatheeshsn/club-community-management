@@ -47,7 +47,6 @@ export default async function OrgLoginPage({ params, searchParams }: PageProps<"
           {mode === "login" && (
             <CredentialLoginForm
               action={orgLogin.bind(null, slug)}
-              remember
               extra={
                 <div className="flex justify-center gap-6 pt-1 text-sm font-medium text-navy-900">
                   <Link href="?mode=password" className="flex items-center gap-1.5 hover:underline">

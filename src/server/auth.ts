@@ -46,7 +46,7 @@ export async function orgLogin(slug: string, _: ActionResult, fd: FormData): Pro
     return { error: "Invalid username or password." };
   if (!orgAccessAllowed(org, todayUTC())) return { error: BLOCKED_MSG };
   clearAttempts(key);
-  await startSession("org", { uid: user.id, orgId: org.id, slug, role: user.role, name: user.name }, f.remember === "on");
+  await startSession("org", { uid: user.id, orgId: org.id, slug, role: user.role, name: user.name });
   await flash("Signed in successfully. Welcome back!");
   redirect(`/o/${slug}/admin/dashboard`);
 }

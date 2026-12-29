@@ -45,17 +45,12 @@ function Captcha() {
   );
 }
 
-export function CredentialLoginForm({ action, remember, extra }: { action: Act; remember?: boolean; extra?: ReactNode }) {
+export function CredentialLoginForm({ action, extra }: { action: Act; extra?: ReactNode }) {
   return (
     <ActionForm action={action} className="space-y-4">
       <IconInput icon={<User className="h-4.5 w-4.5" />} name="username" placeholder="Username" required autoComplete="username" />
       <PasswordInput name="password" placeholder="Password" />
       <Captcha />
-      {remember && (
-        <label className="flex items-center gap-2 text-sm text-muted">
-          <input type="checkbox" name="remember" className="h-4 w-4 rounded border-line accent-brand-600" /> Remember me
-        </label>
-      )}
       <SubmitButton size="lg" className="h-12 w-full rounded-xl" pendingText="Signing in…">
         Sign In <LogIn className="h-4.5 w-4.5" />
       </SubmitButton>

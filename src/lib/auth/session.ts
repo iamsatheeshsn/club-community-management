@@ -6,29 +6,14 @@ import { db } from "@/lib/db";
 import { orgAccessAllowed } from "@/lib/domain";
 import { todayUTC } from "@/lib/format";
 import { can, normalizePermissions, type Capability, type Feature } from "@/lib/permissions";
-import { COOKIE, signToken, verifyToken, type MemberSession, type OrgSession, type SuperSession } from "./jwt";
+import { COOKIE, sessionCookie, signToken, verifyToken, type MemberSession, type OrgSession, type SuperSession } from "./jwt";
 
-const DAY = 86400;
-
-async function setCookie(name: string, value: string, maxAge: number) {
-  const jar = await cookies();
-  jar.set(name, value, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge,
-  });
-}
-
+/** Signs in until Logout: the session is renewed in proxy.ts whenever the app is used. */
 export async function startSession(
   kind: "super" | "org" | "member",
   payload: Omit<SuperSession, "realm"> | Omit<OrgSession, "realm"> | Omit<MemberSession, "realm">,
-  remember = false,
 ) {
-  const maxAge = kind === "member" ? 30 * DAY : remember ? 7 * DAY : DAY / 2;
-  const token = await signToken({ ...payload, realm: kind }, maxAge);
-  await setCookie(COOKIE[kind], token, maxAge);
+  (await cookies()).set(COOKIE[kind], await signToken({ ...payload, realm: kind }), sessionCookie());
 }
 
 export async function endSession(kind: "super" | "org" | "member") {
