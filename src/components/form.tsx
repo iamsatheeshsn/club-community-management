@@ -228,11 +228,11 @@ export function FormMessage({ state, onClose, title }: { state: ActionResult; on
       role={err ? "alert" : "status"}
       className={cn(
         "animate-pop relative mb-4 flex items-start gap-3 overflow-hidden rounded-xl border py-2.5 pl-3 pr-9 text-[13px] shadow-sm",
-        err ? "border-rose-200 bg-gradient-to-r from-rose-50 to-white text-rose-800" : "border-emerald-200 bg-gradient-to-r from-emerald-50 to-white text-emerald-800",
+        err ? "border-rose-200 bg-linear-to-r from-rose-50 to-white text-rose-800" : "border-emerald-200 bg-linear-to-r from-emerald-50 to-white text-emerald-800",
       )}
     >
-      <span className={cn("absolute inset-y-0 left-0 w-1", err ? "bg-gradient-to-b from-rose-400 to-rose-600" : "bg-gradient-to-b from-emerald-400 to-emerald-600")} />
-      <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white shadow", err ? "bg-gradient-to-br from-rose-400 to-rose-600" : "bg-gradient-to-br from-emerald-400 to-emerald-600")}>
+      <span className={cn("absolute inset-y-0 left-0 w-1", err ? "bg-linear-to-b from-rose-400 to-rose-600" : "bg-linear-to-b from-emerald-400 to-emerald-600")} />
+      <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white shadow", err ? "bg-linear-to-br from-rose-400 to-rose-600" : "bg-linear-to-br from-emerald-400 to-emerald-600")}>
         {err ? <CircleAlert className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
       </span>
       <div className="min-w-0">
@@ -279,9 +279,9 @@ export function ConfirmDialog({
   return createPortal(
     <div className="animate-fade fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div role="alertdialog" aria-modal="true" className="animate-pop w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5">
-        <div className={cn("h-1 w-full bg-gradient-to-r", t === "danger" ? "from-rose-400 via-rose-500 to-pink-500" : "from-brand-400 via-brand-600 to-violet-500")} />
+        <div className={cn("h-1 w-full bg-linear-to-r", t === "danger" ? "from-rose-400 via-rose-500 to-pink-500" : "from-brand-400 via-brand-600 to-violet-500")} />
         <div className="flex gap-3.5 p-5">
-          <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg", t === "danger" ? "bg-gradient-to-br from-rose-400 to-rose-600 shadow-rose-500/30" : "bg-gradient-to-br from-brand-400 to-brand-700 shadow-brand-500/30")}>
+          <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg", t === "danger" ? "bg-linear-to-br from-rose-400 to-rose-600 shadow-rose-500/30" : "bg-linear-to-br from-brand-400 to-brand-700 shadow-brand-500/30")}>
             {t === "danger" ? <AlertTriangle className="h-5 w-5" /> : <HelpCircle className="h-5 w-5" />}
           </span>
           <div className="min-w-0 pt-0.5">

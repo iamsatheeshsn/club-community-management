@@ -106,7 +106,7 @@ export default async function Profile({ params }: PageProps<"/o/[slug]/app/profi
               <span className="text-sm font-extrabold text-brand-700">{progress.percent}%</span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Profile completed" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100}>
-              <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-violet-500" style={{ width: `${progress.percent}%` }} />
+              <div className="h-full rounded-full bg-linear-to-r from-brand-500 to-violet-500" style={{ width: `${progress.percent}%` }} />
             </div>
             <p className="mt-2 text-xs text-muted">
               Still to add: {progress.missing.slice(0, 4).join(", ")}

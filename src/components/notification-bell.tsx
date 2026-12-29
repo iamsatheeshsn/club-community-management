@@ -147,7 +147,7 @@ export function NotificationBell({ items, scope, variant = "admin", allHref, onR
                         </span>
                         <span className="line-clamp-2 text-xs text-muted">{n.text}</span>
                       </span>
-                      {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-gradient-to-br from-brand-500 to-violet-500" />}
+                      {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-linear-to-br from-brand-500 to-violet-500" />}
                     </Link>
                   </li>
                 );

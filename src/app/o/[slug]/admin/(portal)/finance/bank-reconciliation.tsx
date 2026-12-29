@@ -79,7 +79,7 @@ export async function BankReconciliationSection({ slug, orgId, q, canAdd, canDel
       {off && <DeactivatedBanner what="statements" base={base} keep={keep} />}
       <div className="p-4">
         {/* current figure */}
-        <div className={cn("mb-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 ring-1 ring-inset", latest ? "bg-gradient-to-r from-sky-50 to-white ring-sky-100" : "bg-slate-50 ring-line")}>
+        <div className={cn("mb-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 ring-1 ring-inset", latest ? "bg-linear-to-r from-sky-50 to-white ring-sky-100" : "bg-slate-50 ring-line")}>
           <IconTile icon={Landmark} tone={latest ? "sky" : "slate"} size="lg" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">Total in Bank</p>

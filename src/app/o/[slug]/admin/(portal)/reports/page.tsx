@@ -108,11 +108,11 @@ export default async function OrgReports({ params, searchParams }: PageProps<"/o
                 <div className="space-y-3">
                   <div>
                     <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-emerald-700">Income</h3>
-                    <ul className="space-y-1.5">{inc.length ? bar(inc, "bg-gradient-to-r from-emerald-400 to-teal-600", "+") : <li className="text-sm text-muted">No income.</li>}</ul>
+                    <ul className="space-y-1.5">{inc.length ? bar(inc, "bg-linear-to-r from-emerald-400 to-teal-600", "+") : <li className="text-sm text-muted">No income.</li>}</ul>
                   </div>
                   <div>
                     <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-rose-600">Expense</h3>
-                    <ul className="space-y-1.5">{exp.length ? bar(exp, "bg-gradient-to-r from-rose-400 to-pink-600", "−") : <li className="text-sm text-muted">No expenses.</li>}</ul>
+                    <ul className="space-y-1.5">{exp.length ? bar(exp, "bg-linear-to-r from-rose-400 to-pink-600", "−") : <li className="text-sm text-muted">No expenses.</li>}</ul>
                   </div>
                 </div>
               );

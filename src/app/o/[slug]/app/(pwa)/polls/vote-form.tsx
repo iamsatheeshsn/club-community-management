@@ -35,7 +35,7 @@ export function VoteForm({ action, options, multiple, max, mine }: { action: (p:
               )}
             >
               <input type={multiple ? "checkbox" : "radio"} name="option" value={o.id} checked={on} disabled={full} onChange={() => toggle(o.id)} className="sr-only" />
-              <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-extrabold text-white shadow-sm", OPTION_TONES[i % OPTION_TONES.length])}>{LETTERS[i]}</span>
+              <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-sm font-extrabold text-white shadow-sm", OPTION_TONES[i % OPTION_TONES.length])}>{LETTERS[i]}</span>
               <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-navy-900 [overflow-wrap:anywhere]">{o.text}</span>
               <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center border-2 transition", multiple ? "rounded-lg" : "rounded-full", on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300")}>
                 {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}

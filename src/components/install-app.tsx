@@ -116,7 +116,7 @@ export function InstallAppButton({ variant = "hero", appName, icon }: { variant?
         </button>
       ) : (
         <button type="button" onClick={install} className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-card ring-1 ring-line/50 active:scale-[0.99]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-lg">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-lg">
             <Download className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
@@ -297,7 +297,7 @@ export function InstallGate({ appName, logo, icon }: { appName: string; logo?: s
         ];
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-navy-950 via-brand-800 to-violet-700 px-5 py-10 text-white">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-linear-to-br from-navy-950 via-brand-800 to-violet-700 px-5 py-10 text-white">
       <div className="bg-dots-white absolute inset-0 opacity-50 [mask-image:linear-gradient(180deg,black,transparent_75%)]" />
       <span className="glow-orb -right-16 -top-16 h-56 w-56 bg-sky-400/30" />
       <span className="glow-orb -bottom-20 -left-10 h-56 w-56 bg-fuchsia-500/25" />
@@ -337,7 +337,7 @@ export function InstallGate({ appName, logo, icon }: { appName: string; logo?: s
                 onClick={install}
                 disabled={waiting || prompting}
                 className={cn(
-                  "flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r text-base font-bold text-white shadow-lg transition active:scale-[0.98] disabled:cursor-wait",
+                  "flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r text-base font-bold text-white shadow-lg transition active:scale-[0.98] disabled:cursor-wait",
                   canPrompt && !prompting
                     ? "from-emerald-600 to-teal-500 shadow-emerald-600/30 ring-4 ring-emerald-300/50"
                     : "from-brand-600 to-violet-600 shadow-brand-600/30",

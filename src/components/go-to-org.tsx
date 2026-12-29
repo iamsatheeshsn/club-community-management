@@ -38,7 +38,7 @@ export function GoToOrgForm({ showDemo }: { showDemo: boolean }) {
       }}
       className="relative animate-rise rounded-[28px] bg-white/95 p-7 text-ink shadow-2xl shadow-navy-950/40 ring-1 ring-white/60 backdrop-blur"
     >
-      <span className="absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-brand-400 to-transparent" />
+      <span className="absolute inset-x-8 -top-px h-px bg-linear-to-r from-transparent via-brand-400 to-transparent" />
       <p className="text-lg font-extrabold tracking-tight">Go to your organization</p>
       <p className="mb-5 mt-1 text-sm text-muted">Enter your organization&apos;s short name (URL slug).</p>
       <div
@@ -72,10 +72,10 @@ export function GoToOrgForm({ showDemo }: { showDemo: boolean }) {
         </p>
       )}
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <GoButton area="admin" className="bg-gradient-to-b from-navy-800 to-navy-950 shadow-lg shadow-navy-900/30">
+        <GoButton area="admin" className="bg-linear-to-b from-navy-800 to-navy-950 shadow-lg shadow-navy-900/30">
           <Building2 className="h-4 w-4" /> Admin Portal
         </GoButton>
-        <GoButton area="app" className="bg-gradient-to-b from-brand-500 to-brand-700 shadow-lg shadow-brand-600/30">
+        <GoButton area="app" className="bg-linear-to-b from-brand-500 to-brand-700 shadow-lg shadow-brand-600/30">
           <Smartphone className="h-4 w-4" /> Member App
         </GoButton>
       </div>

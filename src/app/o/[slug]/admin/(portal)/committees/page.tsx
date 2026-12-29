@@ -236,7 +236,7 @@ export default async function CommitteesPage({ params, searchParams }: PageProps
         <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
           {upcoming.length === 0 && <p className="text-sm text-muted">No upcoming meetings.</p>}
           {upcoming.map((m) => (
-            <Link key={m.id} href={`${base}/meetings/${m.id}`} className="block rounded-xl bg-gradient-to-br from-brand-50 to-white p-4 ring-1 ring-brand-100 hover:ring-brand-300">
+            <Link key={m.id} href={`${base}/meetings/${m.id}`} className="block rounded-xl bg-linear-to-br from-brand-50 to-white p-4 ring-1 ring-brand-100 hover:ring-brand-300">
               <div className="text-xs font-semibold uppercase tracking-wide text-brand-600">{m.committee?.name ?? "General Body"}</div>
               <div className="mt-1 font-bold">{m.title}</div>
               <div className="mt-2 space-y-1 text-xs text-muted">

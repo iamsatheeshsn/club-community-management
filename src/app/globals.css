@@ -1,4 +1,10 @@
-@import "tailwindcss";
+/* The three parts of "tailwindcss", imported one by one to leave out its "@layer theme, base, components, utilities;" line:
+   Chrome 104 freezes on the second page opened when the cached stylesheet has a bare @layer statement. Do not add one. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+/* Old phones: package.json › browserslist lists the oldest browsers supported (Android 6, iOS 15.4). Use bg-linear-to-*
+   for gradients: Tailwind's older bg-gradient-to-* has no fallback there and leaves white text on no background. */
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -41,6 +47,11 @@
 
 :root {
   color-scheme: light;
+}
+
+/* phones without dvh units (before Chrome 108): full-height screens use the plain viewport height */
+@supports not (height: 100dvh) {
+  .min-h-dvh { min-height: 100vh; }
 }
 
 /* compact density: every rem-based size (text, spacing, controls) scales down */
@@ -105,10 +116,17 @@ body {
   position: relative;
   overflow: hidden;
   color: #fff;
-  background:
-    radial-gradient(420px 200px at 100% 0%, color-mix(in srgb, var(--hero-c) 55%, transparent), transparent 70%),
-    linear-gradient(115deg, var(--hero-a) 0%, var(--hero-b) 62%, var(--hero-c) 130%);
-  box-shadow: 0 14px 32px -18px color-mix(in srgb, var(--hero-b) 70%, transparent);
+  background: linear-gradient(115deg, var(--hero-a) 0%, var(--hero-b) 62%, var(--hero-c) 130%);
+  box-shadow: 0 14px 32px -18px var(--hero-b);
+}
+/* older phones (before Chrome 111 / iOS 16.2) have no color-mix() and would drop the whole background */
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  .hero-band {
+    background:
+      radial-gradient(420px 200px at 100% 0%, color-mix(in srgb, var(--hero-c) 55%, transparent), transparent 70%),
+      linear-gradient(115deg, var(--hero-a) 0%, var(--hero-b) 62%, var(--hero-c) 130%);
+    box-shadow: 0 14px 32px -18px color-mix(in srgb, var(--hero-b) 70%, transparent);
+  }
 }
 .hero-band::before {
   content: "";

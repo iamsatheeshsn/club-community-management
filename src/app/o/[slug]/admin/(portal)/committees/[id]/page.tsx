@@ -127,7 +127,7 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <CardHeader title={`Members (${c.members.length})`} />
           {c.members.length > 0 && <FilterBar base={`${base}/committees/${c.id}`} q={search} qPlaceholder="Search name, member ID, mobile or role…" />}
@@ -158,7 +158,7 @@ export default async function CommitteeView({ params, searchParams }: PageProps<
                         const [en, ml] = splitRole(m.designation);
                         return (
                           <div key={m.id} className="group relative overflow-hidden rounded-2xl border border-line/70 bg-white text-center shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-lift">
-                            <span className={cn("absolute inset-x-0 top-0 h-[68px] bg-gradient-to-br", TONES[tone].bar)} />
+                            <span className={cn("absolute inset-x-0 top-0 h-[68px] bg-linear-to-br", TONES[tone].bar)} />
                             <span className="absolute inset-x-0 top-0 h-[68px] bg-[radial-gradient(circle_at_20%_0%,rgba(255,255,255,.35),transparent_60%)]" />
                             <Link href={`${base}/members/${m.member.id}`} className="relative mx-auto mt-6 block w-fit rounded-full bg-white p-1 shadow-md">
                               <Avatar src={fileUrl(m.member.photoFileId)} name={m.member.name} size={84} />

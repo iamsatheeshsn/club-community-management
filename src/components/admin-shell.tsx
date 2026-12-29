@@ -51,7 +51,7 @@ export function AdminShell({
   const isActive = (n: NavItem) => (n.exact ? pathname === n.href : pathname === n.href || pathname.startsWith(n.href + "/"));
 
   const sidebar = (
-    <div className={cn("relative flex h-full flex-col overflow-hidden bg-gradient-to-b text-white", theme === "platform" ? "from-[#24104f] via-[#160a36] to-[#0b0420]" : "from-navy-900 via-navy-950 to-[#050e29]")}>
+    <div className={cn("relative flex h-full flex-col overflow-hidden bg-linear-to-b text-white", theme === "platform" ? "from-[#24104f] via-[#160a36] to-[#0b0420]" : "from-navy-900 via-navy-950 to-[#050e29]")}>
       <div className="bg-grid-white pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_45%)]" />
       <span className={cn("glow-orb -left-16 top-24 h-48 w-48", theme === "platform" ? "bg-fuchsia-500/25" : "bg-brand-500/25")} />
       <span className={cn("glow-orb -right-20 bottom-28 h-56 w-56", theme === "platform" ? "bg-violet-500/30" : "bg-sky-500/20")} />
@@ -64,7 +64,7 @@ export function AdminShell({
           <p className="truncate text-[11px] font-medium text-blue-200/80">{brand.sub ?? APP_TAGLINE}</p>
         </div>
       </div>
-      <div className="relative mx-5 mb-3 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+      <div className="relative mx-5 mb-3 h-px bg-linear-to-r from-transparent via-white/15 to-transparent" />
       <nav className="thin-scroll relative flex-1 overflow-y-auto px-3 pb-3">
         {nav.map((n, i) => {
           const Icon = ICONS[n.icon];
@@ -79,7 +79,7 @@ export function AdminShell({
                 className={cn(
                   "group relative mb-0.5 flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-[14px] font-medium transition duration-200",
                   active
-                    ? cn("bg-gradient-to-r text-white shadow-lg ring-1 ring-inset ring-white/15", theme === "platform" ? "from-violet-500 to-fuchsia-600 shadow-violet-950/50" : "from-brand-500 to-brand-600 shadow-brand-900/50")
+                    ? cn("bg-linear-to-r text-white shadow-lg ring-1 ring-inset ring-white/15", theme === "platform" ? "from-violet-500 to-fuchsia-600 shadow-violet-950/50" : "from-brand-500 to-brand-600 shadow-brand-900/50")
                     : "text-blue-100/80 hover:bg-white/[0.07] hover:text-white",
                 )}
               >

@@ -92,7 +92,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
           </div>
         }
       />
-      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
+      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card className="overflow-hidden">
           {e.bannerFileId && (
             // eslint-disable-next-line @next/next/no-img-element

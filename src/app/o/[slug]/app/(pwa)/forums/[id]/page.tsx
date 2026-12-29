@@ -95,7 +95,7 @@ export default async function MemberThread({ params }: PageProps<"/o/[slug]/app/
                   <div
                     className={cn(
                       "inline-block rounded-2xl px-3.5 py-2 text-left shadow-sm",
-                      mine ? "rounded-tr-sm bg-gradient-to-br from-brand-600 to-violet-600 text-white" : r.orgUserId ? "rounded-tl-sm bg-gradient-to-br from-indigo-50 to-violet-50 ring-1 ring-inset ring-brand-100" : "rounded-tl-sm bg-white ring-1 ring-inset ring-line/60",
+                      mine ? "rounded-tr-sm bg-linear-to-br from-brand-600 to-violet-600 text-white" : r.orgUserId ? "rounded-tl-sm bg-linear-to-br from-indigo-50 to-violet-50 ring-1 ring-inset ring-brand-100" : "rounded-tl-sm bg-white ring-1 ring-inset ring-line/60",
                     )}
                   >
                     {!mine && (

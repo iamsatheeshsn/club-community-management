@@ -63,7 +63,7 @@ export function PollForm({
       {(state) => {
         const fe = state?.fieldErrors ?? {};
         return (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card className="space-y-5 p-5">
               <Field label="Question" required error={fe.question}>
                 <Input name="question" required maxLength={250} defaultValue={values.question} placeholder="e.g. Where should we hold the annual day celebration?" className="h-11 text-base font-semibold" />
@@ -88,7 +88,7 @@ export function PollForm({
                   {options.map((o, i) => (
                     <li key={o.key} className="group flex items-center gap-2 rounded-2xl border border-line/80 bg-slate-50/50 p-1.5 pl-2 transition focus-within:border-brand-300 focus-within:bg-white focus-within:shadow-sm">
                       <GripVertical className="h-4 w-4 shrink-0 text-slate-300" />
-                      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-extrabold text-white shadow-sm", OPTION_TONES[i % OPTION_TONES.length])}>{LETTERS[i]}</span>
+                      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-xs font-extrabold text-white shadow-sm", OPTION_TONES[i % OPTION_TONES.length])}>{LETTERS[i]}</span>
                       {locked ? (
                         <>
                           <span className="flex-1 px-1 text-sm font-medium text-ink">{o.text}</span>
@@ -191,7 +191,7 @@ export function PollForm({
                       onClick={() => setResults(r.value)}
                       className={cn("flex items-center gap-3 rounded-xl border p-2.5 text-left transition", results === r.value ? "border-brand-400 bg-brand-50 ring-2 ring-brand-100" : "border-line/80 hover:border-slate-300")}
                     >
-                      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", results === r.value ? "bg-gradient-to-br from-brand-500 to-violet-500 text-white shadow" : "bg-slate-100 text-slate-500")}>
+                      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", results === r.value ? "bg-linear-to-br from-brand-500 to-violet-500 text-white shadow" : "bg-slate-100 text-slate-500")}>
                         <r.icon className="h-4 w-4" />
                       </span>
                       <span>

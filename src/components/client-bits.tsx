@@ -217,7 +217,7 @@ export function AvatarPicker({ name, current, initials }: { name: string; curren
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="" className="h-24 w-24 rounded-full object-cover shadow-lg ring-4 ring-white" />
         ) : (
-          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-2xl font-extrabold text-white shadow-lg ring-4 ring-white">{initials}</span>
+          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-linear-to-br from-brand-500 to-violet-500 text-2xl font-extrabold text-white shadow-lg ring-4 ring-white">{initials}</span>
         )}
         <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-white shadow-md ring-2 ring-white">
           <Camera className="h-4 w-4" />

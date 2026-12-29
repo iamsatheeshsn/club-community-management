@@ -78,7 +78,7 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/o
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_300px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
           <Card className="p-5">
             <div className="flex items-center gap-3">
@@ -131,7 +131,7 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/o
                   <li key={r.id} className="group flex gap-3">
                     <Avatar src={thumbUrl(photoOf(r), 36)} name={r.authorName} size={36} />
                     <div className="min-w-0 flex-1">
-                      <div className={`rounded-2xl rounded-tl-sm px-4 py-2.5 ${r.orgUserId ? "bg-gradient-to-br from-brand-50 to-violet-50 ring-1 ring-inset ring-brand-100" : "bg-slate-50 ring-1 ring-inset ring-line/70"}`}>
+                      <div className={`rounded-2xl rounded-tl-sm px-4 py-2.5 ${r.orgUserId ? "bg-linear-to-br from-brand-50 to-violet-50 ring-1 ring-inset ring-brand-100" : "bg-slate-50 ring-1 ring-inset ring-line/70"}`}>
                         <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
                           {r.authorName} {r.orgUserId && <AdminTag />}
                         </p>

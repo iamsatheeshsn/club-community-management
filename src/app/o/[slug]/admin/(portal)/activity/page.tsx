@@ -102,7 +102,7 @@ export default async function ActivityPage({ params, searchParams }: PageProps<"
                 >
                   <span className="flex w-full min-h-0 flex-1 items-end justify-center">
                     <span
-                      className={cn("w-full max-w-9 rounded-md transition group-hover:brightness-110", c.n === 0 ? "bg-slate-100 group-hover:bg-slate-200" : on ? "bg-gradient-to-t from-violet-600 to-fuchsia-500" : "bg-gradient-to-t from-brand-600 to-sky-400")}
+                      className={cn("w-full max-w-9 rounded-md transition group-hover:brightness-110", c.n === 0 ? "bg-slate-100 group-hover:bg-slate-200" : on ? "bg-linear-to-t from-violet-600 to-fuchsia-500" : "bg-linear-to-t from-brand-600 to-sky-400")}
                       style={{ height: c.n === 0 ? 4 : `${Math.max(12, Math.round((c.n / peak) * 100))}%` }}
                     />
                   </span>
@@ -213,7 +213,7 @@ function Chip({ href, active, label, count, icon }: { href: string; active: bool
       aria-current={active ? "true" : undefined}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset transition",
-        active ? "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25 ring-brand-600" : "bg-white text-ink ring-line hover:bg-brand-50 hover:text-brand-700",
+        active ? "bg-linear-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25 ring-brand-600" : "bg-white text-ink ring-line hover:bg-brand-50 hover:text-brand-700",
       )}
     >
       {icon}

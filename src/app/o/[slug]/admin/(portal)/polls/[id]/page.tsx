@@ -100,8 +100,8 @@ export default async function PollDetailPage({ params }: PageProps<"/o/[slug]/ad
       />
 
       {winner.length > 0 && (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 p-4 shadow-sm">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-xl shadow-md shadow-amber-500/30">🏆</span>
+        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-linear-to-r from-amber-50 via-yellow-50 to-orange-50 p-4 shadow-sm">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-amber-400 to-orange-500 text-xl shadow-md shadow-amber-500/30">🏆</span>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">{winner.length > 1 ? "Tie for first place" : "Final result"}</p>
             <p className="text-base font-extrabold text-amber-950">{winner.map((w) => w.text).join("  ·  ")}</p>
@@ -112,7 +112,7 @@ export default async function PollDetailPage({ params }: PageProps<"/o/[slug]/ad
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <Card>
             <CardHeader
@@ -164,7 +164,7 @@ export default async function PollDetailPage({ params }: PageProps<"/o/[slug]/ad
                             const i = letter.get(o) ?? 0;
                             return (
                               <span key={o} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-slate-50 py-0.5 pl-0.5 pr-2.5 text-xs font-semibold text-ink ring-1 ring-inset ring-line">
-                                <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[10px] font-extrabold text-white", OPTION_TONES[i % OPTION_TONES.length])}>{LETTERS[i]}</span>
+                                <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-linear-to-br text-[10px] font-extrabold text-white", OPTION_TONES[i % OPTION_TONES.length])}>{LETTERS[i]}</span>
                                 <span className="truncate">{poll.options[i]?.text}</span>
                               </span>
                             );

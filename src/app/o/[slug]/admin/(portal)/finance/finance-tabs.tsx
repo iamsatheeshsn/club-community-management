@@ -19,7 +19,7 @@ export function FinanceTabs({ base, records = true }: { base: string; records?: 
       {items.map((t) => {
         const active = t.exact ? path === t.href : path.startsWith(t.href);
         return (
-          <Link key={t.href} href={t.href} data-active={active} className={cn("shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-[13px] font-semibold transition", active ? "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25" : "text-muted hover:bg-slate-50 hover:text-ink")}>
+          <Link key={t.href} href={t.href} data-active={active} className={cn("shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-[13px] font-semibold transition", active ? "bg-linear-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25" : "text-muted hover:bg-slate-50 hover:text-ink")}>
             {t.label}
           </Link>
         );

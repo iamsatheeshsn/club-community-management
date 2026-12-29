@@ -127,7 +127,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/o
       {r.tiles.length > 0 && (
         <div className={cn("mb-4 grid gap-3", r.tiles.length >= 4 ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-1 sm:grid-cols-3")}>
           {r.tiles.map((t) => (
-            <div key={t.label} className={cn("rounded-2xl bg-gradient-to-br p-4 ring-1", TILE[t.tone])}>
+            <div key={t.label} className={cn("rounded-2xl bg-linear-to-br p-4 ring-1", TILE[t.tone])}>
               <div className="text-xl font-extrabold tabular-nums">{t.value}</div>
               <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
                 {t.label}

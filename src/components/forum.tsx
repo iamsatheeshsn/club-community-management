@@ -60,7 +60,7 @@ export function AudienceTag({ name }: { name: string | null }) {
 
 export function AdminTag() {
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-brand-600 to-violet-600 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white">
+    <span className="inline-flex items-center gap-0.5 rounded-full bg-linear-to-r from-brand-600 to-violet-600 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white">
       <ShieldCheck className="h-2.5 w-2.5" /> Admin
     </span>
   );

@@ -50,7 +50,7 @@ export default async function MemberPolls({ params, searchParams }: PageProps<"/
       <div className="space-y-3">
         {list.length === 0 && (
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-white p-8 text-center text-sm text-muted shadow-card">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-indigo-100 text-violet-600">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-violet-100 to-indigo-100 text-violet-600">
               <Vote className="h-6 w-6" />
             </span>
             {tab === "live" ? "No open polls right now. We'll let you know when there's a new one." : "No closed polls yet."}
@@ -65,7 +65,7 @@ export default async function MemberPolls({ params, searchParams }: PageProps<"/
           const top = [...t.rows].sort((a, b) => b.votes - a.votes).slice(0, 2);
           return (
             <Link key={p.id} href={`${base}/${p.id}`} className="block overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/50 transition active:scale-[0.98]">
-              <div className={cn("flex items-center justify-between px-3.5 py-2 text-[11px] font-bold", phase === "LIVE" ? (voted ? "bg-emerald-50 text-emerald-700" : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white") : "bg-slate-100 text-slate-600")}>
+              <div className={cn("flex items-center justify-between px-3.5 py-2 text-[11px] font-bold", phase === "LIVE" ? (voted ? "bg-emerald-50 text-emerald-700" : "bg-linear-to-r from-violet-600 to-indigo-600 text-white") : "bg-slate-100 text-slate-600")}>
                 <span className="flex items-center gap-1">
                   {phase === "LIVE" ? voted ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Vote className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                   {phase === "LIVE" ? (voted ? "You voted" : "Vote now") : `Closed ${fmtDate(p.closedAt ?? p.endDate)}`}

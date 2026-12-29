@@ -39,7 +39,7 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
           // eslint-disable-next-line @next/next/no-img-element
           <img src={thumbUrl(fileUrl(e.bannerFileId)!, 400, "width")} alt="" className="h-44 w-full object-cover" />
         ) : (
-          <div className="relative h-28 overflow-hidden bg-gradient-to-br from-navy-900 via-brand-600 to-sky-500">
+          <div className="relative h-28 overflow-hidden bg-linear-to-br from-navy-900 via-brand-600 to-sky-500">
             <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent)]" />
             <span className="glow-orb -right-6 -top-8 h-32 w-32 bg-violet-400/40" />
           </div>

@@ -180,7 +180,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           <CardHeader title="Quick Actions" />
           <div className="grid grid-cols-2 gap-3 p-4">
             {quick.map((q) => (
-              <Link key={q.label} href={q.href} className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-line/70 bg-gradient-to-b from-white to-slate-50 px-3 py-4 text-center text-sm font-semibold text-ink transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift">
+              <Link key={q.label} href={q.href} className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-line/70 bg-linear-to-b from-white to-slate-50 px-3 py-4 text-center text-sm font-semibold text-ink transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift">
                 <span className="transition duration-200 group-hover:scale-110">
                   <IconTile icon={q.icon} tone={q.tone} />
                 </span>

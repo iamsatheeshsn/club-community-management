@@ -32,7 +32,7 @@ export default async function OrgLoginPage({ params, searchParams }: PageProps<"
               className={
                 org.logoFileId
                   ? "flex h-24 w-24 items-center justify-center rounded-3xl bg-white p-1.5 shadow-lg shadow-brand-900/10 ring-1 ring-brand-100"
-                  : "flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-50 to-violet-50 shadow-inner ring-1 ring-brand-100"
+                  : "flex h-20 w-20 items-center justify-center rounded-3xl bg-linear-to-br from-brand-50 to-violet-50 shadow-inner ring-1 ring-brand-100"
               }>
               <BrandMark logo={fileUrl(org.logoFileId)} fill />
             </div>

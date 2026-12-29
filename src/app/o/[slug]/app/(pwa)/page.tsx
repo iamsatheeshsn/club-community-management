@@ -52,7 +52,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
 
   return (
     <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-navy-950 via-brand-700 to-violet-600 p-4 text-white shadow-xl shadow-brand-900/25">
+      <div className="relative overflow-hidden rounded-[28px] bg-linear-to-br from-navy-950 via-brand-700 to-violet-600 p-4 text-white shadow-xl shadow-brand-900/25">
         <div className="bg-dots-white absolute inset-0 opacity-60 [mask-image:linear-gradient(135deg,black,transparent_70%)]" />
         <span className="glow-orb -right-10 -top-10 h-40 w-40 bg-sky-400/40" />
         <span className="glow-orb -bottom-16 left-6 h-36 w-36 bg-fuchsia-500/30" />
@@ -88,8 +88,8 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
       {org.pushEnabled && <PushBanner slug={slug} publicKey={publicKey} />}
 
       {invites.length > 0 && (
-        <Link href={`${base}/meetings/${invites[0].meetingId}`} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4 shadow-sm">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/30">
+        <Link href={`${base}/meetings/${invites[0].meetingId}`} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-linear-to-r from-amber-50 to-orange-50 p-4 shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/30">
             <Users className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1 text-sm">
@@ -98,12 +98,12 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
               {invites[0].meeting.title} · {fmtDate(invites[0].meeting.date)}
             </div>
           </div>
-          <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-bold text-white shadow">Respond</span>
+          <span className="shrink-0 rounded-full bg-linear-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-bold text-white shadow">Respond</span>
         </Link>
       )}
 
       {openPolls.length > 0 && (
-        <Link href={`${base}/polls/${openPolls[0].id}`} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 p-4 text-white shadow-lg shadow-violet-600/25">
+        <Link href={`${base}/polls/${openPolls[0].id}`} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-linear-to-r from-violet-600 to-indigo-600 p-4 text-white shadow-lg shadow-violet-600/25">
           <span className="glow-orb -right-6 -top-8 h-24 w-24 bg-fuchsia-400/40" />
           <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 ring-1 ring-inset ring-white/30">
             <Vote className="h-5 w-5" />
@@ -119,7 +119,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
       <div className="grid grid-cols-3 gap-2">
         {TILES.filter((t) => !t.ledger || org.ledgerVisibleToMembers).map((t) => (
           <Link key={t.href} href={`${base}/${t.href}`} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/90 p-2.5 shadow-card ring-1 ring-line/50 backdrop-blur transition active:scale-95">
-            <span className={`relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${t.cls}`}>
+            <span className={`relative flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-lg ${t.cls}`}>
               <t.icon className="h-[18px] w-[18px]" />
               <ModuleCount module={t.href} />
             </span>
@@ -146,7 +146,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={thumbUrl(fileUrl(e.bannerFileId)!, 64)} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                 ) : (
-                  <span className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-md shadow-brand-500/30">
+                  <span className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-md shadow-brand-500/30">
                     <span className="text-xl font-extrabold leading-none">{e.fromDate.getUTCDate()}</span>
                     <span className="text-[11px] font-semibold uppercase text-blue-100">{e.fromDate.toLocaleString("en-IN", { month: "short", timeZone: "UTC" })}</span>
                   </span>
@@ -166,7 +166,7 @@ export default async function MemberHome({ params }: PageProps<"/o/[slug]/app">)
                     {reg ? (
                       <Pill tone={reg.paymentStatus === "PAID" ? "green" : "amber"}>{reg.paymentStatus === "PAID" ? "Registered" : "Not Paid"}</Pill>
                     ) : open ? (
-                      <span className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1 text-xs font-bold text-white shadow shadow-emerald-500/30">Register</span>
+                      <span className="rounded-full bg-linear-to-r from-emerald-500 to-teal-500 px-3 py-1 text-xs font-bold text-white shadow shadow-emerald-500/30">Register</span>
                     ) : (
                       <Pill tone="slate">Closed</Pill>
                     )}

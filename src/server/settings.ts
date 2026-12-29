@@ -42,7 +42,6 @@ export async function saveOrgProfile(slug: string, _: ActionResult, fd: FormData
       upiId: v.upiId ?? null,
       upiPayeeName: v.upiPayeeName ?? null,
       fyStartMonth: v.fyStartMonth,
-      ledgerVisibleToMembers: fd.get("ledgerVisibleToMembers") === "on",
     };
     for (const key of ["logo", "banner"] as const) {
       const f = fd.get(key);
@@ -347,6 +346,18 @@ export async function saveOpeningBalance(slug: string, _: ActionResult, fd: Form
   await logActivity(org.id, "finance", `Opening balance saved for the year from ${fmtDate(fyStart)}: bank ${inr(p.data.bank)}, cash ${inr(p.data.cash)}`, user.name);
   revalidatePath(`/o/${slug}/admin`, "layout");
   return { ok: true, message: "Opening balance saved." };
+}
+
+/** Settings › Member App: shows or hides the ledger in the member app. */
+export async function setLedgerVisible(slug: string, fd: FormData) {
+  const { org, user } = await requireOrgAdmin(slug, "settings:edit");
+  const on = fd.get("enabled") === "1";
+  if (on !== org.ledgerVisibleToMembers) {
+    await db.organization.update({ where: { id: org.id }, data: { ledgerVisibleToMembers: on } });
+    await logActivity(org.id, "settings", `Ledger ${on ? "shown to" : "hidden from"} members in the app`, user.name);
+  }
+  revalidatePath(`/o/${slug}`, "layout");
+  await flash(on ? "The ledger is now shown in the member app." : "The ledger is now hidden from the member app.");
 }
 
 /** Settings › Notifications: turns push notifications on or off for the whole club (devices stay registered). */

@@ -13,7 +13,7 @@ export function PollBars({ rows, mine, compact, showCrown = true }: { rows: Tall
         return (
           <li key={r.id}>
             <div className="mb-1 flex items-center gap-2">
-              <span className={cn("flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-br font-extrabold text-white shadow-sm", OPTION_TONES[i % OPTION_TONES.length], compact ? "h-5 w-5 text-[10px]" : "h-7 w-7 text-xs")}>{LETTERS[i]}</span>
+              <span className={cn("flex shrink-0 items-center justify-center rounded-lg bg-linear-to-br font-extrabold text-white shadow-sm", OPTION_TONES[i % OPTION_TONES.length], compact ? "h-5 w-5 text-[10px]" : "h-7 w-7 text-xs")}>{LETTERS[i]}</span>
               <span className={cn("min-w-0 flex-1 [overflow-wrap:anywhere] font-semibold text-ink", compact ? "truncate text-xs" : "text-sm")}>{r.text}</span>
               {picked && (
                 <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">
@@ -27,7 +27,7 @@ export function PollBars({ rows, mine, compact, showCrown = true }: { rows: Tall
               </span>
             </div>
             <div className={cn("overflow-hidden rounded-full bg-slate-100", compact ? "h-1.5" : "h-2.5")}>
-              <div className={cn("h-full rounded-full bg-gradient-to-r transition-[width] duration-700", OPTION_TONES[i % OPTION_TONES.length])} style={{ width: `${Math.max(r.pct, r.votes ? 3 : 0)}%` }} />
+              <div className={cn("h-full rounded-full bg-linear-to-r transition-[width] duration-700", OPTION_TONES[i % OPTION_TONES.length])} style={{ width: `${Math.max(r.pct, r.votes ? 3 : 0)}%` }} />
             </div>
           </li>
         );

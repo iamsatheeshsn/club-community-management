@@ -20,7 +20,7 @@ export default async function MemberLoginPage({ params, searchParams }: PageProp
   return (
     <div className="min-h-dvh bg-slate-100">
       <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-white shadow-xl">
-        <div className="relative overflow-hidden rounded-b-[2.5rem] bg-gradient-to-br from-navy-950 via-brand-700 to-sky-500 px-6 pb-16 pt-14 text-center text-white">
+        <div className="relative overflow-hidden rounded-b-[2.5rem] bg-linear-to-br from-navy-950 via-brand-700 to-sky-500 px-6 pb-16 pt-14 text-center text-white">
           <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
           <span className="glow-orb -right-10 -top-10 h-44 w-44 bg-sky-300/40" />
           <span className="glow-orb -bottom-12 -left-8 h-40 w-40 bg-violet-500/40" />

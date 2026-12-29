@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Ban, BellOff, BellRing, Lock, Pencil, Plus, Power, ShieldCheck, Smartphone, UserRoundX, Users } from "lucide-react";
+import { Ban, BellOff, BellRing, BookOpen, Lock, Pencil, Plus, Power, ShieldCheck, Smartphone, UserRoundX, Users, type LucideIcon } from "lucide-react";
 import { DeactivatedBanner, DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { Modal } from "@/components/client-bits";
 import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
@@ -19,7 +19,7 @@ import { fileUrl } from "@/lib/storage";
 import { ensureDesignations } from "@/lib/designations";
 import { changeOrgPassword } from "@/server/auth";
 import type { ReactivateKind } from "@/server/reactivate";
-import { addCategory, deleteCategory, deleteOrgUser, saveOpeningBalance, saveOrgProfile, setPushEnabled, toggleOrgUser, updateCategory } from "@/server/settings";
+import { addCategory, deleteCategory, deleteOrgUser, saveOpeningBalance, saveOrgProfile, setLedgerVisible, setPushEnabled, toggleOrgUser, updateCategory } from "@/server/settings";
 import { MembershipFeeTab } from "./membership-fee-tab";
 import { ProfileForm } from "./profile-form";
 
@@ -37,6 +37,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
     { key: "categories", label: "Master Data", show: can("masterdata:view") },
     { key: "fee", label: "Membership Fee", show: can("fees:view") },
     { key: "finance", label: "Opening Balance", show: can("settings:view") },
+    { key: "app", label: "Member App", show: can("settings:view") },
     { key: "notifications", label: "Notifications", show: can("settings:view") },
     { key: "account", label: "My Account", show: true },
   ].filter((t) => t.show);
@@ -62,7 +63,6 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
               upiId: org.upiId ?? "",
               upiPayeeName: org.upiPayeeName ?? "",
               fyStartMonth: org.fyStartMonth,
-              ledgerVisibleToMembers: org.ledgerVisibleToMembers,
               logo: fileUrl(org.logoFileId),
               banner: fileUrl(org.bannerFileId),
             }}
@@ -74,6 +74,8 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       {tab === "categories" && <CategoriesTab slug={slug} orgId={org.id} canAdd={can("masterdata:create")} canEdit={can("masterdata:edit")} canDelete={can("masterdata:delete")} q={q} />}
       {tab === "fee" && <MembershipFeeTab slug={slug} org={org} perm={{ create: can("fees:create"), edit: can("fees:edit") }} />}
       {tab === "finance" && <OpeningTab slug={slug} org={org} canEdit={can("settings:edit")} />}
+
+      {tab === "app" && <MemberAppTab slug={slug} org={org} canEdit={can("settings:edit")} />}
 
       {tab === "notifications" && <NotificationsTab slug={slug} org={org} canEdit={can("settings:edit")} />}
 
@@ -398,6 +400,51 @@ const PUSH_WHEN = [
   ["Discussions", "a discussion is started for the member, or someone replies to theirs"],
 ] as const;
 
+/** One on/off setting that is saved as soon as the switch is tapped. Without an action it is shown read-only. */
+function SwitchRow({ on, icon: Icon, title, status, text, label, action, confirm }: { on: boolean; icon: LucideIcon; title: string; status: string; text: string; label: string; action: ((fd: FormData) => Promise<void>) | null; confirm?: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-4 p-5">
+      <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-lg", on ? "bg-linear-to-br from-violet-500 to-indigo-500 text-white shadow-violet-500/30" : "bg-slate-100 text-slate-500 shadow-none")}>
+        <Icon className="h-6 w-6" />
+      </span>
+      <div className="min-w-0 flex-1 basis-60">
+        <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
+          {title} <Pill tone={on ? "green" : "slate"}>{status}</Pill>
+        </h2>
+        <p className="mt-0.5 text-[13px] text-muted">{text}</p>
+      </div>
+      {action && (
+        <InlineAction action={action} hidden={{ enabled: on ? 0 : 1 }} confirm={confirm}>
+          <button type="submit" role="switch" aria-checked={on} aria-label={label} className={cn("relative h-8 w-14 shrink-0 rounded-full transition", on ? "bg-linear-to-r from-violet-500 to-brand-600" : "bg-slate-300 hover:bg-slate-400")}>
+            <span className={cn("absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all", on ? "left-7" : "left-1")} />
+          </button>
+        </InlineAction>
+      )}
+    </div>
+  );
+}
+
+function MemberAppTab({ slug, org, canEdit }: { slug: string; org: { ledgerVisibleToMembers: boolean }; canEdit: boolean }) {
+  const on = org.ledgerVisibleToMembers;
+  return (
+    <div className="space-y-4">
+      {!canEdit && <Notice tone="amber">You can view these settings but not change them.</Notice>}
+      <Card className="overflow-hidden">
+        <SwitchRow
+          on={on}
+          icon={BookOpen}
+          title="Ledger"
+          status={on ? "Shown to members" : "Hidden from members"}
+          text={on ? "Members see the Ledger tile in the app, with the club's income, expenses and balances." : "Members do not see the Ledger tile and cannot open the ledger. Admins still see it under Finance."}
+          label="Show the ledger in the member app"
+          action={canEdit ? setLedgerVisible.bind(null, slug) : null}
+          confirm={on ? undefined : "Show the ledger to all members? They will see the club's income, expenses and balances in the app."}
+        />
+      </Card>
+    </div>
+  );
+}
+
 async function NotificationsTab({ slug, org, canEdit }: { slug: string; org: { id: number; pushEnabled: boolean }; canEdit: boolean }) {
   const [reach, key] = await Promise.all([pushReach(org.id), pushPublicKey()]);
   const on = org.pushEnabled;
@@ -405,30 +452,16 @@ async function NotificationsTab({ slug, org, canEdit }: { slug: string; org: { i
     <div className="space-y-4">
       {!key && <Notice tone="amber">Push notifications are not set up on this server yet, so nothing is sent.</Notice>}
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-4 p-5">
-          <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-lg", on ? "bg-gradient-to-br from-violet-500 to-indigo-500 text-white shadow-violet-500/30" : "bg-slate-100 text-slate-500 shadow-none")}>
-            {on ? <BellRing className="h-6 w-6" /> : <BellOff className="h-6 w-6" />}
-          </span>
-          <div className="min-w-0 flex-1 basis-60">
-            <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
-              Push notifications <Pill tone={on ? "green" : "slate"}>{on ? "On for all members" : "Off"}</Pill>
-            </h2>
-            <p className="mt-0.5 text-[13px] text-muted">
-              {on ? "Members get alerts on their phones, even when the app is closed." : "No alerts are sent to any member. Updates still show under the bell in the app."}
-            </p>
-          </div>
-          {canEdit && (
-            <InlineAction
-              action={setPushEnabled.bind(null, slug)}
-              hidden={{ enabled: on ? 0 : 1 }}
-              confirm={on ? "Turn off push notifications for all members? Nobody gets alerts until you turn them on again. Their devices stay registered." : undefined}
-            >
-              <button type="submit" role="switch" aria-checked={on} aria-label="Push notifications for all members" className={cn("relative h-8 w-14 shrink-0 rounded-full transition", on ? "bg-gradient-to-r from-violet-500 to-brand-600" : "bg-slate-300 hover:bg-slate-400")}>
-                <span className={cn("absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all", on ? "left-7" : "left-1")} />
-              </button>
-            </InlineAction>
-          )}
-        </div>
+        <SwitchRow
+          on={on}
+          icon={on ? BellRing : BellOff}
+          title="Push notifications"
+          status={on ? "On for all members" : "Off"}
+          text={on ? "Members get alerts on their phones, even when the app is closed." : "No alerts are sent to any member. Updates still show under the bell in the app."}
+          label="Push notifications for all members"
+          action={canEdit ? setPushEnabled.bind(null, slug) : null}
+          confirm={on ? "Turn off push notifications for all members? Nobody gets alerts until you turn them on again. Their devices stay registered." : undefined}
+        />
         <div className="border-t border-line bg-slate-50/60 px-5 py-4">
           <p className="text-xs font-bold text-ink">Members are alerted when</p>
           <ul className="mt-2 grid grid-cols-1 gap-x-8 gap-y-1.5 text-[13px] text-muted md:grid-cols-2 xl:grid-cols-3">

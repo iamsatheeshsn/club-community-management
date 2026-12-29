@@ -2,6 +2,13 @@
   "name": "club_community_management",
   "version": "0.1.0",
   "private": true,
+  "browserslist": [
+    "chrome 104",
+    "edge 104",
+    "firefox 104",
+    "safari 15.4",
+    "ios_saf 15.4"
+  ],
   "scripts": {
     "dev": "next dev",
     "prebuild": "node scripts/prebuild.mjs",

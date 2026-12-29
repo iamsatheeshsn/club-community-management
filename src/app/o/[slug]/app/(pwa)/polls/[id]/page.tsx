@@ -31,7 +31,7 @@ export default async function MemberPoll({ params }: PageProps<"/o/[slug]/app/po
     <>
       <MobileTitle title="Poll" back={`/o/${slug}/app/polls`} subtitle={phase === "LIVE" ? `Open until ${fmtDate(poll.endDate)}` : `Closed ${fmtDate(poll.closedAt ?? poll.endDate)}`} />
       <div className="space-y-3">
-        <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 p-4 text-white shadow-xl shadow-indigo-900/20">
+        <div className="relative overflow-hidden rounded-[24px] bg-linear-to-br from-violet-600 via-indigo-600 to-blue-600 p-4 text-white shadow-xl shadow-indigo-900/20">
           <span className="glow-orb -right-10 -top-10 h-32 w-32 bg-fuchsia-400/40" />
           <div className="relative">
             <h1 className="text-lg font-extrabold leading-snug [overflow-wrap:anywhere]">{poll.question}</h1>

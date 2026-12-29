@@ -140,7 +140,7 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
             const top = [...t.rows].sort((a, b) => b.votes - a.votes).slice(0, 3);
             return (
               <Card key={p.id} className="group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
-                <div className={cn("h-1.5 bg-gradient-to-r", PHASE_STYLE[phase])} />
+                <div className={cn("h-1.5 bg-linear-to-r", PHASE_STYLE[phase])} />
                 <div className="flex flex-1 flex-col p-4">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     {off ? <DeactivatedTag at={p.deactivatedAt} /> : <StatusPill status={phase} />}
@@ -173,7 +173,7 @@ export default async function PollsPage({ params, searchParams }: PageProps<"/o/
                         <span className="font-bold text-brand-700">{turnout}%</span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                        <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-blue-500" style={{ width: `${turnout}%` }} />
+                        <div className="h-full rounded-full bg-linear-to-r from-violet-500 to-blue-500" style={{ width: `${turnout}%` }} />
                       </div>
                     </div>
                     {off ? (

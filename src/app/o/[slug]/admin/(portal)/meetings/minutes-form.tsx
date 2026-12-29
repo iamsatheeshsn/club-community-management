@@ -32,7 +32,7 @@ export function MinutesForm({
     });
   return (
     <ActionForm action={action}>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <Card className="space-y-4 p-5">
             <h2 className="text-base font-bold">Agendas & Resolutions</h2>

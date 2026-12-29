@@ -14,7 +14,7 @@ export function ProfileForm({
   readOnly,
 }: {
   action: (p: ActionResult, fd: FormData) => Promise<ActionResult>;
-  v: { name: string; regNo: string; tagline: string; upiId: string; upiPayeeName: string; fyStartMonth: number; ledgerVisibleToMembers: boolean; logo: string | null; banner: string | null };
+  v: { name: string; regNo: string; tagline: string; upiId: string; upiPayeeName: string; fyStartMonth: number; logo: string | null; banner: string | null };
   readOnly: boolean;
 }) {
   return (
@@ -50,13 +50,6 @@ export function ProfileForm({
                   ))}
                 </Select>
               </Field>
-              <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm">
-                <input type="checkbox" name="ledgerVisibleToMembers" defaultChecked={v.ledgerVisibleToMembers} className="mt-0.5 h-4 w-4 accent-brand-600" />
-                <span>
-                  <b>Show financial ledger to members</b>
-                  <span className="block text-xs text-muted">Members see the income/expense summary and ledger in the app.</span>
-                </span>
-              </label>
             </div>
             <div className="space-y-4">
               <Field label="Organization Logo">

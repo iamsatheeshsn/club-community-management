@@ -47,7 +47,7 @@ export function MeetingForm({
       {(s) => {
         const fe = s?.fieldErrors ?? {};
         return (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
             <Card className="space-y-4 p-5">
               <h2 className="text-base font-bold">Meeting Details</h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

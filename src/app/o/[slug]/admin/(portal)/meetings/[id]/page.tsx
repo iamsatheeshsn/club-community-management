@@ -69,7 +69,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
           </div>
         }
       />
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
           <Card className="p-5">
             <div className="flex flex-wrap items-center gap-3">

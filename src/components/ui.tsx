@@ -9,11 +9,11 @@ const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap";
 const btnVariants = {
   primary:
-    "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25 ring-1 ring-inset ring-white/15 hover:-translate-y-px hover:shadow-lg hover:shadow-brand-600/30",
+    "bg-linear-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25 ring-1 ring-inset ring-white/15 hover:-translate-y-px hover:shadow-lg hover:shadow-brand-600/30",
   outline: "border border-line bg-white text-ink shadow-sm hover:border-brand-200 hover:bg-brand-50/60 hover:text-brand-700",
   ghost: "text-muted hover:bg-slate-100 hover:text-ink",
-  danger: "bg-gradient-to-b from-rose-500 to-rose-600 text-white shadow-md shadow-rose-600/20 hover:-translate-y-px",
-  success: "bg-gradient-to-b from-emerald-400 to-emerald-600 text-white shadow-md shadow-emerald-600/20 hover:-translate-y-px",
+  danger: "bg-linear-to-b from-rose-500 to-rose-600 text-white shadow-md shadow-rose-600/20 hover:-translate-y-px",
+  success: "bg-linear-to-b from-emerald-400 to-emerald-600 text-white shadow-md shadow-emerald-600/20 hover:-translate-y-px",
   soft: "bg-brand-50 text-brand-700 hover:bg-brand-100",
 } as const;
 const btnSizes = { sm: "h-7 px-2.5 text-xs gap-1.5", md: "h-9 px-3.5", lg: "h-10 px-4" } as const;
@@ -106,7 +106,7 @@ export function CardHeader({ title, action, className }: { title: ReactNode; act
   return (
     <div className={cn("flex items-center justify-between gap-3 px-4 pt-4", className)}>
       <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
-        <span className="h-4 w-1 rounded-full bg-gradient-to-b from-brand-500 to-violet-500" />
+        <span className="h-4 w-1 rounded-full bg-linear-to-b from-brand-500 to-violet-500" />
         {title}
       </h2>
       {action}
@@ -175,13 +175,13 @@ export function PageHeader({
 
 /* ───────── icon tile / stat ───────── */
 export const TONES = {
-  violet: { tile: "bg-gradient-to-br from-violet-500 to-indigo-500 text-white shadow-violet-500/30", soft: "bg-violet-50 text-violet-600 ring-1 ring-inset ring-violet-100", stroke: "#7c5cf5", bar: "from-violet-500 to-indigo-500", glow: "bg-violet-400/20" },
-  green: { tile: "bg-gradient-to-br from-emerald-400 to-green-500 text-white shadow-emerald-500/30", soft: "bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100", stroke: "#10b981", bar: "from-emerald-400 to-green-500", glow: "bg-emerald-400/20" },
-  amber: { tile: "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-orange-500/30", soft: "bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100", stroke: "#f59e0b", bar: "from-amber-400 to-orange-500", glow: "bg-amber-400/20" },
-  sky: { tile: "bg-gradient-to-br from-sky-400 to-blue-500 text-white shadow-sky-500/30", soft: "bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100", stroke: "#0ea5e9", bar: "from-sky-400 to-blue-500", glow: "bg-sky-400/20" },
-  rose: { tile: "bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-rose-500/30", soft: "bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-100", stroke: "#f43f5e", bar: "from-rose-400 to-pink-500", glow: "bg-rose-400/20" },
-  blue: { tile: "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-brand-500/30", soft: "bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100", stroke: "#2557e8", bar: "from-brand-500 to-brand-700", glow: "bg-brand-400/20" },
-  slate: { tile: "bg-gradient-to-br from-slate-400 to-slate-500 text-white shadow-slate-500/30", soft: "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200", stroke: "#64748b", bar: "from-slate-400 to-slate-500", glow: "bg-slate-400/20" },
+  violet: { tile: "bg-linear-to-br from-violet-500 to-indigo-500 text-white shadow-violet-500/30", soft: "bg-violet-50 text-violet-600 ring-1 ring-inset ring-violet-100", stroke: "#7c5cf5", bar: "from-violet-500 to-indigo-500", glow: "bg-violet-400/20" },
+  green: { tile: "bg-linear-to-br from-emerald-400 to-green-500 text-white shadow-emerald-500/30", soft: "bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100", stroke: "#10b981", bar: "from-emerald-400 to-green-500", glow: "bg-emerald-400/20" },
+  amber: { tile: "bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-orange-500/30", soft: "bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100", stroke: "#f59e0b", bar: "from-amber-400 to-orange-500", glow: "bg-amber-400/20" },
+  sky: { tile: "bg-linear-to-br from-sky-400 to-blue-500 text-white shadow-sky-500/30", soft: "bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100", stroke: "#0ea5e9", bar: "from-sky-400 to-blue-500", glow: "bg-sky-400/20" },
+  rose: { tile: "bg-linear-to-br from-rose-400 to-pink-500 text-white shadow-rose-500/30", soft: "bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-100", stroke: "#f43f5e", bar: "from-rose-400 to-pink-500", glow: "bg-rose-400/20" },
+  blue: { tile: "bg-linear-to-br from-brand-500 to-brand-700 text-white shadow-brand-500/30", soft: "bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100", stroke: "#2557e8", bar: "from-brand-500 to-brand-700", glow: "bg-brand-400/20" },
+  slate: { tile: "bg-linear-to-br from-slate-400 to-slate-500 text-white shadow-slate-500/30", soft: "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200", stroke: "#64748b", bar: "from-slate-400 to-slate-500", glow: "bg-slate-400/20" },
 } as const;
 export type Tone = keyof typeof TONES;
 
@@ -198,7 +198,7 @@ export function IconTile({ icon: Icon, tone = "blue", size = "md", soft }: { ico
 export function MiniStat({ icon, tone, label, value, sub }: { icon: LucideIcon; tone: Tone; label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <Card className="group relative overflow-hidden p-3.5 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift">
-      <span className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", TONES[tone].bar)} />
+      <span className={cn("absolute inset-x-0 top-0 h-1 bg-linear-to-r", TONES[tone].bar)} />
       <span className={cn("glow-orb -right-6 -top-6 h-20 w-20", TONES[tone].glow)} />
       <div className="relative flex items-center justify-between gap-3">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</p>
@@ -290,7 +290,7 @@ export function Table({ children, className }: { children: ReactNode; className?
 }
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <th className={cn("border-b border-line bg-gradient-to-b from-slate-50 to-slate-50/40 px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 first:rounded-tl-xl last:rounded-tr-xl", className)}>
+    <th className={cn("border-b border-line bg-linear-to-b from-slate-50 to-slate-50/40 px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 first:rounded-tl-xl last:rounded-tr-xl", className)}>
       {children}
     </th>
   );

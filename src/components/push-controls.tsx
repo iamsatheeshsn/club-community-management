@@ -149,7 +149,7 @@ export function PushBanner({ slug, publicKey }: { slug: string; publicKey: strin
     setHidden(true);
   };
   return (
-    <div ref={card} className="animate-pop relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-brand-600 p-3 pr-8 text-white shadow-lg shadow-indigo-900/20">
+    <div ref={card} className="animate-pop relative flex items-center gap-3 overflow-hidden rounded-2xl bg-linear-to-r from-violet-600 via-indigo-600 to-brand-600 p-3 pr-8 text-white shadow-lg shadow-indigo-900/20">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-inset ring-white/25">
         <BellRing className="h-[18px] w-[18px]" />
       </span>
@@ -206,7 +206,7 @@ export function PushSettings({ slug, publicKey, clubOff }: { slug: string; publi
             aria-label="Push notifications"
             disabled={busy}
             onClick={on ? disable : enable}
-            className={cn("relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60", on ? "bg-gradient-to-r from-violet-500 to-brand-600" : "bg-slate-300")}
+            className={cn("relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60", on ? "bg-linear-to-r from-violet-500 to-brand-600" : "bg-slate-300")}
           >
             <span className={cn("absolute top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white shadow transition-all", on ? "left-6" : "left-1")}>
               {busy && <Loader2 className="h-3 w-3 animate-spin text-brand-600" />}

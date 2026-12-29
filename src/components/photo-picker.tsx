@@ -112,7 +112,7 @@ export function PhotoPicker({ name, max = 4, module = "forums", compact, label =
             type="button"
             onClick={() => chooser.current?.click()}
             className={cn(
-              "flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-brand-200 bg-gradient-to-br from-brand-50/80 to-violet-50/80 text-brand-700 transition hover:border-brand-400 active:scale-95",
+              "flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-brand-200 bg-linear-to-br from-brand-50/80 to-violet-50/80 text-brand-700 transition hover:border-brand-400 active:scale-95",
               items.length ? size : compact ? "h-16 px-4" : "h-24 px-6",
             )}
           >

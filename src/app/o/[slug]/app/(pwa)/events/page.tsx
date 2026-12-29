@@ -51,7 +51,7 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={thumbUrl(fileUrl(e.bannerFileId)!, 400, "width")} alt="" loading="lazy" className="h-36 w-full object-cover" />
               ) : (
-                <div className="relative flex h-24 items-end justify-between overflow-hidden bg-gradient-to-br from-navy-900 via-brand-600 to-sky-500 p-4 text-white">
+                <div className="relative flex h-24 items-end justify-between overflow-hidden bg-linear-to-br from-navy-900 via-brand-600 to-sky-500 p-4 text-white">
                   <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent)]" />
                   <span className="glow-orb -right-6 -top-8 h-28 w-28 bg-violet-400/40" />
                   <span className="relative rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-inset ring-white/25 backdrop-blur">{e.eventType ?? "Event"}</span>

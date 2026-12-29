@@ -39,7 +39,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-page">
       {/* hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-brand-700 text-white">
+      <section className="relative overflow-hidden bg-linear-to-br from-navy-950 via-navy-900 to-brand-700 text-white">
         <div className="bg-grid-white absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)]" />
         <span className="glow-orb -left-20 top-20 h-80 w-80 bg-sky-500/25" />
         <span className="glow-orb right-0 top-0 h-96 w-96 bg-violet-600/30" />
@@ -72,7 +72,7 @@ export default function Home() {
               <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl">
                 Stronger
                 <br />
-                <span className="bg-gradient-to-r from-sky-300 via-blue-200 to-violet-300 bg-clip-text text-transparent">together.</span>
+                <span className="bg-linear-to-r from-sky-300 via-blue-200 to-violet-300 bg-clip-text text-transparent">together.</span>
               </h1>
               <p className="mt-5 max-w-lg text-lg text-blue-100/90">
                 One place for clubs, associations and community groups to manage members, notices, finances, meetings, committees and events.
@@ -105,7 +105,7 @@ export default function Home() {
         <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <div key={f.title} className="group rounded-3xl border border-line/70 bg-white p-6 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
-              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg transition duration-300 group-hover:scale-110 ${f.cls}`}>
+              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br text-white shadow-lg transition duration-300 group-hover:scale-110 ${f.cls}`}>
                 <f.icon className="h-6 w-6" />
               </span>
               <h3 className="mt-5 text-lg font-bold tracking-tight text-ink">{f.title}</h3>
@@ -117,7 +117,7 @@ export default function Home() {
 
       {/* areas */}
       <section className="mx-auto max-w-6xl px-6 pb-20">
-        <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-navy-950 via-navy-800 to-brand-700 p-8 text-white sm:p-12">
+        <div className="relative overflow-hidden rounded-[32px] bg-linear-to-br from-navy-950 via-navy-800 to-brand-700 p-8 text-white sm:p-12">
           <div className="bg-dots-white absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
           <span className="glow-orb -right-16 -top-16 h-72 w-72 bg-violet-500/30" />
           <h2 className="relative text-2xl font-extrabold tracking-tight sm:text-3xl">Three apps, one platform</h2>

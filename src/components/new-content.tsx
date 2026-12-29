@@ -65,7 +65,7 @@ export function ModuleCount({ module }: { module: string }) {
 export function NewDot({ show, className }: { show: boolean; className?: string }) {
   if (!show) return null;
   return (
-    <span className={cn("mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-gradient-to-br from-rose-500 to-pink-500 align-middle", className)}>
+    <span className={cn("mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-linear-to-br from-rose-500 to-pink-500 align-middle", className)}>
       <span className="sr-only">New: </span>
     </span>
   );

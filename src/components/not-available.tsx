@@ -41,12 +41,12 @@ export function NotAvailable() {
     <>
       <MobileTitle title="Not available" back={back} />
       <div role="status" className="flex flex-col items-center gap-2 rounded-2xl bg-white p-8 text-center shadow-card ring-1 ring-line/50">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-indigo-100 text-violet-600">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-violet-100 to-indigo-100 text-violet-600">
           <SearchX className="h-6 w-6" />
         </span>
         <p className="font-bold text-navy-900">This {item?.one ?? "page"} is no longer available</p>
         <p className="text-sm text-muted">{item?.key === "polls" ? "The club has closed or removed it, so voting is no longer possible." : "The club may have removed it or changed who can see it."}</p>
-        <Link href={back} replace className="mt-2 rounded-full bg-gradient-to-r from-brand-600 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-brand-500/30 transition active:scale-95">
+        <Link href={back} replace className="mt-2 rounded-full bg-linear-to-r from-brand-600 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-brand-500/30 transition active:scale-95">
           {item ? `See all ${item.list}` : "Go to Home"}
         </Link>
       </div>

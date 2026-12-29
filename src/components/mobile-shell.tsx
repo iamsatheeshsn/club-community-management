@@ -22,7 +22,7 @@ export function MobileShell({ base, orgName, logo, notifyScope, children }: { ba
     { href: `${base}/profile`, label: "Profile", icon: User },
   ];
   return (
-    <div className="theme-pwa isolate min-h-dvh bg-gradient-to-br from-indigo-100 via-slate-100 to-violet-100">
+    <div className="theme-pwa isolate min-h-dvh bg-linear-to-br from-indigo-100 via-slate-100 to-violet-100">
       <div className="relative mx-auto flex min-h-dvh max-w-md flex-col shadow-2xl shadow-indigo-900/10">
         <div aria-hidden className="portal-bg portal-bg-pwa bg-pwa" />
         <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-white/60 bg-white/70 px-4 py-2.5 backdrop-blur-xl">
@@ -43,7 +43,7 @@ export function MobileShell({ base, orgName, logo, notifyScope, children }: { ba
               const active = t.exact ? path === t.href : path.startsWith(t.href);
               return (
                 <Link key={t.href} href={t.href} className={cn("flex flex-col items-center gap-0.5 rounded-[18px] py-1 text-[10px] font-semibold transition active:scale-95", active ? "text-brand-700" : "text-slate-500")}>
-                  <span className={cn("flex h-7 w-11 items-center justify-center rounded-full transition", active ? "bg-gradient-to-br from-brand-500 to-violet-500 text-white shadow-md shadow-brand-500/30" : "")}>
+                  <span className={cn("flex h-7 w-11 items-center justify-center rounded-full transition", active ? "bg-linear-to-br from-brand-500 to-violet-500 text-white shadow-md shadow-brand-500/30" : "")}>
                     <t.icon className="h-[17px] w-[17px]" />
                   </span>
                   {t.label}

@@ -103,7 +103,7 @@ export function Pagination({
                 …
               </span>
             ) : (
-              <Link key={n} href={go(n)} className={cn(cell, n === page && "border-transparent bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25 hover:bg-brand-600")}>
+              <Link key={n} href={go(n)} className={cn(cell, n === page && "border-transparent bg-linear-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25 hover:bg-brand-600")}>
                 {n}
               </Link>
             ),
@@ -168,7 +168,7 @@ export function Tabs({ items }: { items: { href: string; label: string; active: 
   return (
     <div className="seg thin-scroll inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
       {items.map((t) => (
-        <Link key={t.href} href={t.href} data-active={t.active} className={cn("shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-[13px] font-semibold transition", t.active ? "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25" : "text-muted hover:bg-slate-50 hover:text-ink")}>
+        <Link key={t.href} href={t.href} data-active={t.active} className={cn("shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-[13px] font-semibold transition", t.active ? "bg-linear-to-b from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25" : "text-muted hover:bg-slate-50 hover:text-ink")}>
           {t.label}
           {t.count !== undefined && <span className="ml-1.5 text-xs opacity-70">({t.count})</span>}
         </Link>
