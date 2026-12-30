@@ -1,6 +1,6 @@
 import PDFDocument from "pdfkit";
 import { fmtDate } from "@/lib/format";
-import { PDF_COLORS as C, clean as cleanText, initials, loadImage, printable } from "@/lib/members-pdf";
+import { PDF_COLORS as C, clean as cleanText, fitSize, initials, loadImage, printable } from "@/lib/members-pdf";
 import type { Cell, Report, Row, Tone } from "@/lib/reports";
 
 /* Every report as an A4 PDF in the same style as the member directory: the gradient header with the
@@ -25,6 +25,10 @@ const clean = (s: string | number | null | undefined) => cleanText(String(s ?? "
 type Org = { name: string; tagline: string | null; logoFileId: number | null };
 const HEAD_H = 22;
 const FOOTER_H = 28;
+/** Line heights in a table cell, and the most lines one text may take (a row must fit on a page). */
+const LINE = 10;
+const SUB_LINE = 9;
+const MAX_LINES = 24;
 
 export async function reportPdf(org: Org, r: Report): Promise<Buffer> {
   const land = r.orientation === "landscape";
@@ -95,8 +99,10 @@ export async function reportPdf(org: Org, r: Report): Promise<Buffer> {
         const tone = TONE[t.tone];
         doc.roundedRect(x, y, w, 44, 8).fill(tone.bg);
         doc.roundedRect(x, y + 9, 3, 26, 1.5).fill(tone.fg);
-        doc.fillColor(tone.fg).font("Helvetica-Bold").fontSize(14).text(clean(t.value), x + 12, y + 7, { width: w - 20, height: 18, ellipsis: true, lineBreak: false });
-        doc.fillColor(C.muted).font("Helvetica").fontSize(7.5).text(clean(`${t.label}${t.sub ? ` · ${t.sub}` : ""}`).toUpperCase(), x + 12, y + 28, { width: w - 20, characterSpacing: 0.6, height: 10, ellipsis: true, lineBreak: false });
+        const value = clean(t.value);
+        const label = clean(`${t.label}${t.sub ? ` · ${t.sub}` : ""}`).toUpperCase();
+        doc.fillColor(tone.fg).font("Helvetica-Bold").fontSize(fitSize(doc, value, w - 20, "Helvetica-Bold", 14, 8)).text(value, x + 12, y + 7, { width: w - 20, height: 18, ellipsis: true, lineBreak: false });
+        doc.fillColor(C.muted).font("Helvetica").fontSize(fitSize(doc, label, w - 20, "Helvetica", 7.5, 5, 0.6)).text(label, x + 12, y + 28, { width: w - 20, characterSpacing: 0.6, height: 10, ellipsis: true, lineBreak: false });
       });
       y += 56;
     }
@@ -107,8 +113,37 @@ export async function reportPdf(org: Org, r: Report): Promise<Buffer> {
   const cellOf = (c: Cell) => (typeof c === "object" ? c : { text: String(c) });
   const rowOf = (row: Row) => (Array.isArray(row) ? { cells: row, tone: undefined } : row);
 
-  const one = (text: string, x: number, y: number, w: number, font: string, size: number, color: string, align: "left" | "right" | "center") =>
-    doc.fillColor(color).font(font).fontSize(size).text(text, x, y, { width: w, height: size + 3, ellipsis: true, lineBreak: false, align });
+  /** Text split into the lines that fit the width, at spaces; only a word wider than the column is split itself. */
+  const linesOf = (text: string, w: number, font: string, size: number, characterSpacing = 0) => {
+    doc.font(font).fontSize(size);
+    const fits = (t: string) => doc.widthOfString(t, { characterSpacing }) <= w;
+    const lines: string[] = [];
+    let line = "";
+    for (let word of text.split(" ")) {
+      if (line && fits(`${line} ${word}`)) {
+        line += ` ${word}`;
+        continue;
+      }
+      if (line) lines.push(line);
+      while (!fits(word) && word.length > 1) {
+        let n = word.length - 1;
+        while (n > 1 && !fits(word.slice(0, n))) n--;
+        lines.push(word.slice(0, n));
+        word = word.slice(n);
+      }
+      line = word;
+    }
+    lines.push(line);
+    return lines.length > MAX_LINES ? [...lines.slice(0, MAX_LINES - 1), "…"] : lines;
+  };
+
+  const block = (lines: string[], x: number, y: number, w: number, lineH: number, font: string, size: number, color: string, align: "left" | "right" | "center", characterSpacing = 0) =>
+    lines.forEach((t, i) => {
+      // aligned by hand: the lines are already known to fit, so pdfkit must not wrap or shorten them again
+      const tw = doc.font(font).fontSize(size).widthOfString(t, { characterSpacing });
+      const dx = align === "right" ? w - tw : align === "center" ? (w - tw) / 2 : 0;
+      doc.fillColor(color).text(t, x + dx, y + i * lineH, { lineBreak: false, characterSpacing });
+    });
 
   const pill = (text: string, x: number, w: number, y: number, tone: Tone, align: "left" | "right" | "center") => {
     const fg = TONE[tone].fg;
@@ -121,57 +156,100 @@ export async function reportPdf(org: Org, r: Report): Promise<Buffer> {
     doc.fillColor(fg).text(text, px + 12, y + 3.3, { width: pw - 14, lineBreak: false });
   };
 
+  /**
+   * Column widths from what is in them. When everything fits on one line, spare room goes by the columns' own weights.
+   * Otherwise numbers, dates and pills keep their width, and headings, sub texts and long left-aligned texts wrap at
+   * spaces: each column gets at least its longest word, and the rest is shared by how much text it has.
+   */
+  const columnWidths = (s: Report["sections"][number]) => {
+    const width = (text: string, font: string, size: number, characterSpacing = 0) => doc.font(font).fontSize(size).widthOfString(text, { characterSpacing });
+    const longestWord = (text: string, font: string, size: number, characterSpacing = 0) => Math.max(...text.split(" ").map((t) => width(t, font, size, characterSpacing)));
+    const rows = [...s.rows.map((row) => rowOf(row).cells), ...(s.total ? [s.total] : [])];
+    const size = s.columns.map((col, i) => {
+      const title = clean(col.title).toUpperCase();
+      let want = width(title, "Helvetica-Bold", 7, 0.7);
+      let min = longestWord(title, "Helvetica-Bold", 7, 0.7);
+      for (const cells of rows) {
+        if (cells[i] === undefined) continue;
+        const c = cellOf(cells[i]);
+        const text = clean(c.text);
+        const main = c.pill ? width(text, "Helvetica-Bold", 7) + 19 : width(text, "Helvetica-Bold", 8.5);
+        const wraps = !c.pill && (col.align ?? "left") === "left" && main > 58;
+        want = Math.max(want, main);
+        min = Math.max(min, wraps ? Math.min(longestWord(text, "Helvetica-Bold", 8.5), 110) : main);
+        if (c.sub) {
+          const sub = clean(c.sub);
+          want = Math.max(want, width(sub, "Helvetica", 7.5));
+          min = Math.max(min, Math.min(longestWord(sub, "Helvetica", 7.5), 110));
+        }
+      }
+      return { want: want + 2, min: min + 2 };
+    });
+    // side padding of a cell: tighter when the table is too wide for one line per text
+    const pad = size.reduce((a, c) => a + c.want + 16, 0) <= CONTENT_W ? 8 : 5;
+    for (const c of size) {
+      c.want += pad * 2;
+      c.min += pad * 2;
+    }
+    const wants = size.reduce((a, c) => a + c.want, 0);
+    const mins = size.reduce((a, c) => a + c.min, 0);
+    const share = () => {
+      if (wants <= CONTENT_W) {
+        const weights = s.columns.reduce((a, c) => a + c.w, 0);
+        return size.map((c, i) => c.want + ((CONTENT_W - wants) * s.columns[i].w) / weights);
+      }
+      if (mins >= CONTENT_W) return size.map((c) => (c.min / mins) * CONTENT_W);
+      return size.map((c) => c.min + ((CONTENT_W - mins) * (c.want - c.min)) / (wants - mins));
+    };
+    return { widths: share(), pad };
+  };
+
   let y = drawBand(true) + 16;
   y = drawIntro(y);
   const bottom = PAGE.h - PAGE.m - FOOTER_H;
 
   for (const s of r.sections) {
-    const total = s.columns.reduce((a, c) => a + c.w, 0);
-    const widths = s.columns.map((c) => (c.w / total) * CONTENT_W);
+    const { widths, pad } = columnWidths(s);
     const colX = (i: number) => PAGE.m + widths.slice(0, i).reduce((a, w) => a + w, 0);
     const hasSub = s.rows.some((row) => rowOf(row).cells.some((c) => typeof c === "object" && !!c.sub));
     const ROW_H = hasSub ? 32 : 22;
+    const titles = s.columns.map((c, i) => linesOf(clean(c.title).toUpperCase(), widths[i] - pad * 2, "Helvetica-Bold", 7, 0.7));
+    const headH = HEAD_H + (Math.max(...titles.map((t) => t.length)) - 1) * SUB_LINE;
 
     const head = (yy: number) => {
-      doc.roundedRect(PAGE.m, yy, CONTENT_W, HEAD_H, 6).fill("#EEF2FF");
-      s.columns.forEach((c, i) => {
-        const align = c.align ?? "left";
-        doc.fillColor("#4338CA").font("Helvetica-Bold").fontSize(7).text(clean(c.title).toUpperCase(), colX(i) + 8, yy + 8, { width: widths[i] - 16, align, characterSpacing: 0.7, lineBreak: false, height: 9, ellipsis: true });
-      });
-      return yy + HEAD_H + 4;
+      doc.roundedRect(PAGE.m, yy, CONTENT_W, headH, 6).fill("#EEF2FF");
+      titles.forEach((t, i) => block(t, colX(i) + pad, yy + (headH - t.length * SUB_LINE) / 2 + 1.5, widths[i] - pad * 2, SUB_LINE, "Helvetica-Bold", 7, "#4338CA", s.columns[i].align ?? "left", 0.7));
+      return yy + headH + 4;
     };
     const newPage = () => {
       doc.addPage();
       return drawBand(false) + 14;
     };
-    const drawCells = (cells: Cell[], yy: number, h: number, strong: boolean) => {
-      const mid = yy + h / 2;
-      cells.forEach((raw, i) => {
-        if (i >= s.columns.length) return;
+    /** A row's texts, wrapped to their columns, and the height they need (at least `base`). */
+    const measure = (cells: Cell[], base: number, strong: boolean) => {
+      const items = cells.slice(0, s.columns.length).map((raw, i) => {
         const c = cellOf(raw);
-        const align = s.columns[i].align ?? "left";
-        const x = colX(i) + 8;
-        const w = widths[i] - 16;
-        const text = clean(c.text);
-        const sub = c.sub ? clean(c.sub) : "";
-        if (c.pill) {
-          pill(text, x, w, sub ? mid - 11 : mid - 6.5, c.pill, align);
-          if (sub) one(sub, x, mid + 4, w, "Helvetica", 7, TONE.amber.fg, align);
-          return;
-        }
-        const color = c.tone ? TONE[c.tone].fg : C.ink;
+        const w = widths[i] - pad * 2;
         const font = c.bold || strong ? "Helvetica-Bold" : "Helvetica";
-        if (sub) {
-          one(text, x, mid - 11, w, font, 8.5, c.tone ? color : C.navy, align);
-          one(sub, x, mid + 2, w, "Helvetica", 7.5, C.muted, align);
-        } else {
-          one(text, x, mid - 4.5, w, font, 8.5, color, align);
-        }
+        const main = c.pill ? [clean(c.text)] : linesOf(clean(c.text), w, font, 8.5);
+        const sub = c.sub ? linesOf(clean(c.sub), w, "Helvetica", c.pill ? 7 : 7.5) : [];
+        const mainH = c.pill ? 15 : main.length * LINE + (sub.length ? 2 : 0);
+        return { c, w, font, main, sub, mainH, h: mainH + sub.length * SUB_LINE };
       });
+      return { items, h: Math.max(base, ...items.map((it) => it.h + 11)) };
     };
+    const drawCells = ({ items, h }: ReturnType<typeof measure>, yy: number) =>
+      items.forEach(({ c, w, font, main, sub, mainH, h: used }, i) => {
+        const align = s.columns[i].align ?? "left";
+        const x = colX(i) + pad;
+        const top = yy + (h - used) / 2;
+        if (c.pill) pill(main[0], x, w, top + (sub.length ? 0 : 1), c.pill, align);
+        else block(main, x, top + 1, w, LINE, font, 8.5, c.tone ? TONE[c.tone].fg : sub.length ? C.navy : C.ink, align);
+        if (sub.length) block(sub, x, top + mainH + 0.5, w, SUB_LINE, "Helvetica", c.pill ? 7 : 7.5, c.pill ? TONE.amber.fg : C.muted, align);
+      });
 
     // the section title + header + at least one row must fit
-    const need = (s.title ? 22 : 0) + HEAD_H + 4 + ROW_H;
+    const need = (s.title ? 22 : 0) + headH + 4 + (s.rows.length ? measure(rowOf(s.rows[0]).cells, ROW_H, false).h : ROW_H);
     if (y + need > bottom) y = newPage();
     if (s.title) {
       doc.fillColor(C.navy).font("Helvetica-Bold").fontSize(10.5).text(clean(s.title), PAGE.m, y, { width: CONTENT_W, height: 14, ellipsis: true, lineBreak: false });
@@ -183,20 +261,21 @@ export async function reportPdf(org: Org, r: Report): Promise<Buffer> {
       y += 36;
     }
     s.rows.forEach((row, i) => {
-      if (y + ROW_H > bottom) y = head(newPage());
       const { cells, tone } = rowOf(row);
-      if (tone) doc.roundedRect(PAGE.m, y, CONTENT_W, ROW_H, 6).fill(TONE[tone].bg);
-      else if (i % 2 === 1) doc.roundedRect(PAGE.m, y, CONTENT_W, ROW_H, 6).fill(C.zebra);
-      drawCells(cells, y, ROW_H, false);
-      y += ROW_H;
+      const m = measure(cells, ROW_H, false);
+      if (y + m.h > bottom) y = head(newPage());
+      if (tone) doc.roundedRect(PAGE.m, y, CONTENT_W, m.h, 6).fill(TONE[tone].bg);
+      else if (i % 2 === 1) doc.roundedRect(PAGE.m, y, CONTENT_W, m.h, 6).fill(C.zebra);
+      drawCells(m, y);
+      y += m.h;
     });
     if (s.total && s.rows.length) {
-      const h = s.total.some((c) => typeof c === "object" && !!c.sub) ? 32 : 24;
-      if (y + h + 2 > bottom) y = head(newPage());
+      const m = measure(s.total, 24, true);
+      if (y + m.h + 2 > bottom) y = head(newPage());
       y += 2;
-      doc.roundedRect(PAGE.m, y, CONTENT_W, h, 6).fill("#E0E7FF");
-      drawCells(s.total, y, h, true);
-      y += h;
+      doc.roundedRect(PAGE.m, y, CONTENT_W, m.h, 6).fill("#E0E7FF");
+      drawCells(m, y);
+      y += m.h;
     }
     y += 18;
   }

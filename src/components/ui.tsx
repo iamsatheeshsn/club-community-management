@@ -104,7 +104,7 @@ export function Card({ className, ...rest }: ComponentProps<"div">) {
 
 export function CardHeader({ title, action, className }: { title: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 px-4 pt-4", className)}>
+    <div className={cn("flex break-after-avoid items-center justify-between gap-3 px-4 pt-4", className)}>
       <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
         <span className="h-4 w-1 rounded-full bg-linear-to-b from-brand-500 to-violet-500" />
         {title}
@@ -265,11 +265,11 @@ export function StatusPill({ status, label }: { status: string; label?: string }
   return <Pill tone={tone}>{label ?? text}</Pill>;
 }
 
-export function Avatar({ src, name, size = 36, className }: { src?: string | null; name: string; size?: number; className?: string }) {
+export function Avatar({ src, name, size = 36, className, eager }: { src?: string | null; name: string; size?: number; className?: string; /** load even while hidden (print-only lists) */ eager?: boolean }) {
   const style = { width: size, height: size };
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={thumbUrl(src, size)} alt={name} loading="lazy" decoding="async" style={style} className={cn("shrink-0 rounded-full object-cover ring-2 ring-white", className)} />;
+    return <img src={thumbUrl(src, size)} alt={name} loading={eager ? "eager" : "lazy"} decoding="async" style={style} className={cn("shrink-0 rounded-full object-cover ring-2 ring-white", className)} />;
   }
   const palette = ["bg-violet-100 text-violet-700", "bg-sky-100 text-sky-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-700", "bg-rose-100 text-rose-700"];
   const p = palette[name.length % palette.length];
@@ -290,7 +290,7 @@ export function Table({ children, className }: { children: ReactNode; className?
 }
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <th className={cn("border-b border-line bg-linear-to-b from-slate-50 to-slate-50/40 px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 first:rounded-tl-xl last:rounded-tr-xl", className)}>
+    <th className={cn(children === "Actions" && "col-actions", "border-b border-line bg-linear-to-b from-slate-50 to-slate-50/40 px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 first:rounded-tl-xl last:rounded-tr-xl", className)}>
       {children}
     </th>
   );

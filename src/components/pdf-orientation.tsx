@@ -1,11 +1,11 @@
 import { ChevronDown, FileText, RectangleHorizontal, RectangleVertical } from "lucide-react";
 
-/** "Export PDF" with a choice of page orientation (Landscape first: the member table has room for every column). */
+/** "Export PDF" with a choice of page orientation (Portrait first: it is the default for every PDF). */
 export function PdfOrientationMenu({ href, label = "Export PDF" }: { href: string; label?: string }) {
   const join = href.includes("?") ? "&" : "?";
   const opts = [
-    { value: "landscape", label: "Landscape", hint: "Horizontal · recommended", icon: RectangleHorizontal },
-    { value: "portrait", label: "Portrait", hint: "Vertical", icon: RectangleVertical },
+    { value: "portrait", label: "Portrait", hint: "Vertical · default", icon: RectangleVertical },
+    { value: "landscape", label: "Landscape", hint: "Horizontal · wider columns", icon: RectangleHorizontal },
   ];
   return (
     <details className="group relative">

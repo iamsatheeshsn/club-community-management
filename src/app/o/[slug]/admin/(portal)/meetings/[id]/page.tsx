@@ -3,18 +3,66 @@ import { CalendarDays, CheckCircle2, CircleHelp, Clock, Eye, FileText, MapPin, N
 import { PrintButton } from "@/components/client-bits";
 import { DeactivatedTag, DeactivatedToggle, ReactivateButton, showingDeactivated } from "@/components/deactivated";
 import { InlineAction } from "@/components/form";
+import { People } from "@/components/people";
 import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
 import { Avatar, Card, CardHeader, LinkButton, MiniStat, PageHeader, Pill, StatusPill, Table, Td, Th } from "@/components/ui";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ACTIVE, ONLY_DEACTIVATED } from "@/lib/deactivate";
-import { fmtDate, fmtDateTime, fmtTime } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtTime, todayUTC } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { deleteMeeting, removeMeetingAttachment } from "@/server/meetings";
 
 export const metadata = { title: "Meeting" };
 
 const VIS: Record<string, string> = { COMMITTEE: "This committee", ALL_COMMITTEES: "All committees", ALL_MEMBERS: "All members" };
+
+type Invitee = { id: number; designation: string | null; response: string | null; reason: string | null; viewedAt: Date | null; attended: boolean; member: { name: string; membershipCode: string; photoFileId: number | null } };
+
+/** The Invitees list on screen, and the attended members on the printout. */
+function InviteeTable({ list, noResponse, print }: { list: Invitee[]; noResponse: boolean; print?: boolean }) {
+  return (
+    <Table>
+      <thead>
+        <tr>
+          <Th>Member</Th>
+          <Th>Designation</Th>
+          <Th>Response</Th>
+          <Th>Reason</Th>
+          <Th>Viewed</Th>
+          <Th>Attended</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((i) => (
+          <tr key={i.id}>
+            <Td>
+              <div className="flex items-center gap-3">
+                <Avatar src={fileUrl(i.member.photoFileId)} name={i.member.name} size={32} eager={print} />
+                <div>
+                  <div className="font-semibold">{i.member.name}</div>
+                  <div className="text-xs text-muted">{i.member.membershipCode}</div>
+                </div>
+              </div>
+            </Td>
+            <Td>{i.designation ?? "Member"}</Td>
+            <Td>{i.response ? <StatusPill status={i.response} /> : <span className="text-muted">{noResponse ? "–" : "No response"}</span>}</Td>
+            <Td className="max-w-[220px] truncate text-muted">{i.reason}</Td>
+            <Td className="whitespace-nowrap text-muted">{i.viewedAt ? fmtDateTime(i.viewedAt) : "–"}</Td>
+            <Td>{i.attended ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <span className="text-muted">–</span>}</Td>
+          </tr>
+        ))}
+        {list.length === 0 && (
+          <tr>
+            <Td colSpan={6} className="py-8 text-center text-muted">
+              Nobody in this list.
+            </Td>
+          </tr>
+        )}
+      </tbody>
+    </Table>
+  );
+}
 
 export default async function MeetingView({ params, searchParams }: PageProps<"/o/[slug]/admin/meetings/[id]">) {
   const { slug, id } = await params;
@@ -44,6 +92,10 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
     tab === "accepted" ? by("ACCEPTED") : tab === "rejected" ? by("REJECTED") : tab === "tentative" ? by("TENTATIVE") : tab === "pending" ? by(null) : tab === "attended" ? m.invitees.filter((i) => i.attended) : m.invitees;
   const tentative = m.responseMode === "ACCEPT_REJECT_TENTATIVE";
   const pg = paginate(list, q, 10);
+  const attended = m.invitees.filter((i) => i.attended);
+  const accepted = by("ACCEPTED");
+  // before the meeting day there is no attendance to show yet (same as the member app)
+  const showAttended = attended.length > 0 || m.status === "COMPLETED" || (m.status === "SCHEDULED" && m.date <= todayUTC());
 
   return (
     <>
@@ -95,7 +147,7 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
             <ol className="space-y-3 p-4">
               {m.agendas.map((a) => (
                 <li key={a.id} className="rounded-xl border border-line p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex break-after-avoid flex-wrap items-start justify-between gap-2">
                     <span className="font-semibold">
                       {a.seq}. {a.title}
                     </span>
@@ -113,10 +165,11 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
             )}
           </Card>
 
-          <Card>
+          {/* the printout has a table of the attended members instead (below the counts) */}
+          <Card className="no-print">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
               <h2 className="text-base font-bold">Invitees</h2>
-              <div className="no-print min-w-0 max-w-full">
+              <div className="min-w-0 max-w-full">
                 <Tabs
                   items={[
                     { href: `${base}`, label: "All", active: tab === "all", count: m.invitees.length },
@@ -134,59 +187,45 @@ export default async function MeetingView({ params, searchParams }: PageProps<"/
               </div>
             </div>
             <div className="p-4">
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Member</Th>
-                    <Th>Designation</Th>
-                    <Th>Response</Th>
-                    <Th>Reason</Th>
-                    <Th>Viewed</Th>
-                    <Th>Attended</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pg.items.map((i) => (
-                    <tr key={i.id}>
-                      <Td>
-                        <div className="flex items-center gap-3">
-                          <Avatar src={fileUrl(i.member.photoFileId)} name={i.member.name} size={32} />
-                          <div>
-                            <div className="font-semibold">{i.member.name}</div>
-                            <div className="text-xs text-muted">{i.member.membershipCode}</div>
-                          </div>
-                        </div>
-                      </Td>
-                      <Td>{i.designation ?? "Member"}</Td>
-                      <Td>{i.response ? <StatusPill status={i.response} /> : <span className="text-muted">{m.responseMode === "NONE" ? "–" : "No response"}</span>}</Td>
-                      <Td className="max-w-[220px] truncate text-muted">{i.reason}</Td>
-                      <Td className="whitespace-nowrap text-muted">{i.viewedAt ? fmtDateTime(i.viewedAt) : "–"}</Td>
-                      <Td>{i.attended ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <span className="text-muted">–</span>}</Td>
-                    </tr>
-                  ))}
-                  {list.length === 0 && (
-                    <tr>
-                      <Td colSpan={6} className="py-8 text-center text-muted">
-                        Nobody in this list.
-                      </Td>
-                    </tr>
-                  )}
-                </tbody>
-              </Table>
+              <InviteeTable list={pg.items} noResponse={m.responseMode === "NONE"} />
             <Pagination base={base} params={q} total={pg.total} page={pg.page} size={pg.size} noun="invitees" />
             </div>
           </Card>
         </div>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 print:auto-cols-fr print:grid-flow-col print:grid-cols-none">
             <MiniStat icon={Users} tone="blue" label="Invited" value={m.invitees.length} />
             {m.responseMode !== "NONE" && <MiniStat icon={CheckCircle2} tone="green" label="Accepted" value={by("ACCEPTED").length} />}
             {tentative && <MiniStat icon={CircleHelp} tone="amber" label="Tentative" value={by("TENTATIVE").length} />}
             {m.responseMode !== "NONE" && <MiniStat icon={XCircle} tone="rose" label="Rejected" value={by("REJECTED").length} />}
             <MiniStat icon={Eye} tone="violet" label="Viewed" value={m.invitees.filter((i) => i.viewedAt).length} />
           </div>
-          <Card>
+          {showAttended && (
+            <div className="hidden print:block">
+              <CardHeader title={`Attended Members (${attended.length})`} className="px-0!" />
+              <div className="pt-3">
+                {attended.length > 0 ? <InviteeTable print list={attended} noResponse={m.responseMode === "NONE"} /> : <p className="text-sm text-muted">Attendance has not been marked yet.</p>}
+              </div>
+            </div>
+          )}
+          {showAttended && (
+            <Card className="no-print">
+              <CardHeader title={`Attended By (${attended.length})`} />
+              <div className="p-4 pt-3">
+                {attended.length > 0 ? <People scroll="down" list={attended} label="Members who attended" ring="ring-emerald-300!" /> : <p className="text-sm text-muted">Attendance has not been marked yet.</p>}
+              </div>
+            </Card>
+          )}
+          {m.responseMode !== "NONE" && (
+            <Card className="no-print">
+              <CardHeader title={`Attending (${accepted.length} of ${m.invitees.length})`} />
+              <div className="p-4 pt-3">
+                {accepted.length > 0 ? <People scroll="down" list={accepted} label="Members attending" ring="ring-brand-200!" /> : <p className="text-sm text-muted">No confirmations yet.</p>}
+              </div>
+            </Card>
+          )}
+          <Card className={files.length === 0 ? "no-print" : undefined}>
             <CardHeader title={offAtt ? "Deactivated Attachments" : "Attachments"} action={canEdit && <DeactivatedToggle base={base} showing={offAtt} count={offAttachments.length} keep={{ r: tab === "all" ? undefined : tab }} className="no-print" />} />
             <ul className="space-y-2 p-4">
               {files.length === 0 && <li className="text-sm text-muted">{offAtt ? "No deactivated attachments." : "No attachments."}</li>}

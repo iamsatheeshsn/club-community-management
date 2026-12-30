@@ -123,7 +123,7 @@ export function Pagination({
 /** GET filter bar: children are named inputs/selects; submits to the same URL. */
 export function FilterBar({ base, children, q, qPlaceholder = "Search…", extra }: { base: string; children?: ReactNode; q?: string; qPlaceholder?: string; extra?: ReactNode }) {
   return (
-    <form action={base} method="get" className="flex flex-wrap items-end gap-2.5 px-4 pt-4">
+    <form action={base} method="get" className="no-print flex flex-wrap items-end gap-2.5 px-4 pt-4">
       {q !== undefined && (
         <div className="relative min-w-[220px] flex-1">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />

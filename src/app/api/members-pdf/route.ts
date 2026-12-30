@@ -11,7 +11,7 @@ const STATUS_LABEL: Record<string, string> = { ACTIVE: "Active", PENDING: "Pendi
 const FEE_LABEL: Record<string, string> = { PAID: "Fee paid", UNPAID: "Fee not paid", NONE: "No fee record" };
 
 /** Members › Export: the member list as a PDF with photos, honouring the same filters as the Members page.
- *  ?orientation=landscape (default) | portrait. ?org=<slug> must match the signed-in admin's organization. */
+ *  ?orientation=portrait (default) | landscape. ?org=<slug> must match the signed-in admin's organization. */
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const a = await apiOrgAdmin(url.searchParams.get("org"));
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   if (!a.can("members:view") && !a.can("reports:view")) return new Response("You do not have permission to download the member list.", { status: 403 });
   const org = a.org;
   // Landscape unless Portrait is chosen
-  const orientation = url.searchParams.get("orientation") === "portrait" ? "portrait" : "landscape";
+  const orientation = url.searchParams.get("orientation") === "landscape" ? "landscape" : "portrait";
 
   const q = (k: string) => url.searchParams.get(k)?.trim() || "";
   const search = q("q");

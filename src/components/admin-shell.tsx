@@ -125,7 +125,7 @@ export function AdminShell({
           </button>
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-60 print:pl-0!">
         <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-white/60 bg-white/70 px-4 shadow-[0_1px_0_rgba(15,27,61,0.04)] backdrop-blur-xl sm:px-6">
           <button className="rounded-xl p-2 text-ink hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />

@@ -218,6 +218,9 @@ body {
   pointer-events: none;
 }
 
+/* printouts and "Save as PDF" are portrait */
+@page { size: A4 portrait; }
+
 @media print {
   .no-print { display: none !important; }
   body { background: #fff; }
@@ -226,6 +229,17 @@ body {
   .hero-band { background: none !important; color: #0f1b3d !important; box-shadow: none !important; padding: 0 0 8px !important; border-bottom: 2px solid #0f1b3d; border-radius: 0 !important; }
   .hero-band::before { display: none !important; }
   .hero-band p { color: #475069 !important; }
+  /* tables scroll sideways on screen; on paper they must fit the page instead of being cut off */
+  .thin-scroll { overflow: visible !important; }
+  .data-table { min-width: 0 !important; font-size: 11px; }
+  .data-table th, .data-table td { padding: 6px 4px !important; min-width: 0 !important; white-space: normal !important; overflow-wrap: break-word; }
+  .data-table th { font-size: 9px; letter-spacing: 0; }
+  .data-table tr { break-inside: avoid; }
+  .data-table .col-actions { display: none; }
+}
+/* the buttons under an Actions heading (always the last column) are no use on paper */
+@media print {
+  .data-table:has(.col-actions) tbody td:last-child:not([colspan]) { display: none; }
 }
 
 .portal-bg-pwa { left: 50%; right: auto; width: 100%; max-width: 28rem; transform: translateX(-50%); }

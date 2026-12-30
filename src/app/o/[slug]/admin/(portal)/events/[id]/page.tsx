@@ -121,7 +121,7 @@ export default async function EventView({ params, searchParams }: PageProps<"/o/
           <MiniStat icon={Clock} tone="rose" label="Not Paid" value={g("UNPAID")} sub={toCheck ? `${toCheck} screenshot${toCheck === 1 ? "" : "s"} to check` : undefined} />
           <MiniStat icon={IndianRupee} tone="violet" label="Collected" value={inr(toNum(e.amount) * g("PAID"))} />
           {evDelete && (
-            <Card className="col-span-2 p-4">
+            <Card className="no-print col-span-2 p-4">
               <InlineAction action={deleteEvent.bind(null, slug)} hidden={{ id: e.id }} confirm="Deactivate this event? It will be hidden from members and lists, and its registration income leaves the accounts. Everything is kept and you can reactivate it later." btn="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:underline">
                 <Ban className="h-4 w-4" /> Deactivate event
               </InlineAction>

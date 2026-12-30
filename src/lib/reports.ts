@@ -242,7 +242,7 @@ async function ledger(org: Org, get: Get): Promise<Report> {
         empty: "No entries in this period.",
       },
     ],
-    orientation: "landscape",
+    orientation: "portrait",
     filename: `ledger-${p.slug}${cat ? `-${cat.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`,
   };
 }
@@ -298,7 +298,7 @@ async function transactions(org: Org, get: Get, type: "INCOME" | "EXPENSE"): Pro
         empty: `No ${inc ? "income" : "expense"} entries match these filters.`,
       },
     ],
-    orientation: "landscape",
+    orientation: "portrait",
     filename: `${inc ? "income" : "expense"}-${p.slug}`,
   };
 }
@@ -487,7 +487,7 @@ async function events(org: Org, get: Get): Promise<Report> {
         },
       ],
       headline: free ? { value: num(total), label: "registered" } : { value: money(fee * n("PAID")), label: "collected" },
-      orientation: "landscape",
+      orientation: "portrait",
       filename: `event-collection-${(event.code || event.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
       links: [{ href: `events/${event.id}`, label: "Open event" }],
     };

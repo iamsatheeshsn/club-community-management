@@ -73,6 +73,13 @@ export const clean = (s: string | null | undefined) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** The size (from `size` down to `min`) at which a line fits the width, so long text is printed smaller before it is cut. */
+export function fitSize(doc: PDFKit.PDFDocument, text: string, w: number, font: string, size: number, min = 6, characterSpacing = 0) {
+  doc.font(font);
+  for (let s = size; s > min; s -= 0.25) if (doc.fontSize(s).widthOfString(text, { characterSpacing }) <= w - 2) return s;
+  return min;
+}
+
 /** Text worth printing: still has letters or digits once non-Latin-1 characters are dropped. */
 export const printable = (s: string | null | undefined) => (/[A-Za-z0-9]/.test(clean(s)) ? clean(s) : "");
 
@@ -122,12 +129,12 @@ export async function membersPdf(opts: {
   orientation?: Orientation;
 }): Promise<Buffer> {
   const { org, members, filters } = opts;
-  const { PAGE, CONTENT_W, COLS } = layout(opts.orientation ?? "landscape");
+  const { PAGE, CONTENT_W, COLS } = layout(opts.orientation ?? "portrait");
   const [logo, photos] = await Promise.all([loadImage(org.logoFileId, 160, true), loadPhotos(members)]);
 
   const doc = new PDFDocument({
     size: "A4",
-    layout: opts.orientation ?? "landscape",
+    layout: opts.orientation ?? "portrait",
     margin: PAGE.m,
     bufferPages: true,
     info: { Title: `${clean(org.name)} – Member Directory`, Author: clean(org.name), Creator: "CommunityOS" },
@@ -225,7 +232,7 @@ export async function membersPdf(opts: {
   };
 
   const one = (text: string, x: number, y: number, w: number, font: string, size: number, color: string) =>
-    doc.fillColor(color).font(font).fontSize(size).text(text, x, y, { width: w, height: size + 3, ellipsis: true, lineBreak: false });
+    doc.fillColor(color).font(font).fontSize(fitSize(doc, text, w, font, size)).text(text, x, y, { width: w, height: size + 3, ellipsis: true, lineBreak: false });
 
   const drawRow = (m: PdfMember, i: number, y: number) => {
     if (i % 2 === 1) doc.roundedRect(PAGE.m, y, CONTENT_W, ROW_H, 6).fill(C.zebra);
