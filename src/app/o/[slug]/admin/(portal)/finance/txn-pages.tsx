@@ -11,7 +11,7 @@ import { db } from "@/lib/db";
 import { modeChoices, payModes } from "@/lib/pay-modes";
 import { INCLUDE_DEACTIVATED, ONLY_DEACTIVATED } from "@/lib/deactivate";
 import { dateInput, fmtDate, inr, num, toNum, todayUTC } from "@/lib/format";
-import { fyOptions, periodFrom } from "@/lib/finance-data";
+import { tabFyOptions, tabPeriod } from "@/lib/finance-data";
 import { PeriodFields } from "@/components/period-fields";
 import { nextRefNo } from "@/lib/org";
 import { fileUrl } from "@/lib/storage";
@@ -39,8 +39,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
   const { org, can } = await requireOrgAdmin(slug, "finance");
   const inc = type === "INCOME";
   const base = `/o/${slug}/admin/finance/${seg(type)}`;
-  const period = periodFrom(org, (k) => sp(q, k));
-  const fy = period.fy;
+  const { period, fy } = tabPeriod(org, (k) => sp(q, k));
   const cat = Number(sp(q, "category")) || undefined;
   const mode = sp(q, "mode");
   const search = sp(q, "q") ?? "";
@@ -57,7 +56,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
   const listWhere: Prisma.TransactionWhereInput = { ...where, ...(off ? ONLY_DEACTIVATED : {}) };
   const { page, size, skip, take } = pageOf(q, 10);
   const [opts, categories, total, rows, sums, offCount] = await Promise.all([
-    fyOptions(org),
+    tabFyOptions(org),
     db.financeCategory.findMany({ where: { orgId: org.id, type }, orderBy: { name: "asc" } }),
     db.transaction.count({ where: listWhere }),
     db.transaction.findMany({ where: listWhere, include: { category: true, subCategory: true, member: memberPick }, orderBy: [{ date: "desc" }, { id: "desc" }], skip, take }),
@@ -85,7 +84,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
             <div className="ml-auto flex flex-wrap gap-2">
               {can("finance:delete") && <DeactivatedToggle base={base} showing={off} count={offCount} />}
               <a
-                href={`/api/reports/${seg(type)}?${new URLSearchParams(Object.entries({ org: slug, fy: period.custom ? "" : fy.key, from: period.from ?? "", to: period.to ?? "", category: cat ? String(cat) : "", mode: mode ?? "", q: search }).filter(([, v]) => v))}`}
+                href={`/api/reports/${seg(type)}?${new URLSearchParams(Object.entries({ org: slug, fy, from: period.from ?? "", to: period.to ?? "", category: cat ? String(cat) : "", mode: mode ?? "", q: search }).filter(([, v]) => v))}`}
                 className="flex h-9 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50"
               >
                 <Download className="h-4 w-4" /> Download PDF
@@ -99,7 +98,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
           }
         >
           {off && <input type="hidden" name="deactivated" value="1" />}
-          <PeriodFields fy={fy.key} fyOptions={opts} from={period.from} to={period.to} />
+          <PeriodFields fy={fy} fyOptions={opts} from={period.from} to={period.to} />
           <FilterSelect name="category" label="Category" value={sp(q, "category")} options={[{ value: "", label: "All Categories" }, ...categories.map((c) => ({ value: String(c.id), label: c.name }))]} />
           <FilterSelect
             name="mode"
@@ -112,7 +111,7 @@ export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q:
         <div className="p-4">
           {period.error && <div className="mb-3"><Notice tone="red">{period.error}</Notice></div>}
           {rows.length === 0 ? (
-            <EmptyState icon={Receipt} title={`No ${off ? "deactivated " : ""}${inc ? "income" : "expense"} records`} text="Try a different financial year or filter." />
+            <EmptyState icon={Receipt} title={`No ${off ? "deactivated " : ""}${inc ? "income" : "expense"} records`} text="Try a different financial year, dates or filter." />
           ) : (
             <Table>
               <thead>

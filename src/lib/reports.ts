@@ -137,7 +137,7 @@ async function incomeExpense(org: Org, get: Get): Promise<Report> {
     sections: [section("INCOME"), section("EXPENSE")],
     headline: { value: money(Math.abs(net)), label: net >= 0 ? "net surplus" : "net deficit" },
     orientation: "portrait",
-    filename: `income-vs-expense-${p.custom ? `${day(p.start)}-to-${day(p.end)}` : p.fy.key}`,
+    filename: `income-vs-expense-${p.slug}`,
     links: [{ href: `finance?${periodQs(p)}`, label: "Finance overview" }],
   };
 }
@@ -183,7 +183,7 @@ async function summary(org: Org, get: Get): Promise<Report> {
     ],
     headline: { value: money(l.totals.balance), label: "closing balance" },
     orientation: "portrait",
-    filename: `financial-summary-${p.custom ? `${day(p.start)}-to-${day(p.end)}` : p.fy.key}`,
+    filename: `financial-summary-${p.slug}`,
     links: [{ href: `finance/ledger?${periodQs(p)}`, label: "Full ledger" }],
   };
 }
@@ -213,7 +213,7 @@ async function ledger(org: Org, get: Get): Promise<Report> {
     r.type === "EXPENSE" ? { text: num(r.amount), tone: "red" } : "–",
     ...(l.byCategory ? [] : [{ text: num(r.balance), bold: true }]),
   ]);
-  if (!l.byCategory) rows.unshift({ cells: ["–", fmtDate(p.start), "–", { text: "Opening Balance", bold: true }, `Bank ${money(l.opening.bank)} · Cash ${money(l.opening.cash)}`, "–", "–", { text: num(l.totals.opening), bold: true }], tone: "muted" });
+  if (!l.byCategory) rows.unshift({ cells: ["–", l.openingDate ? fmtDate(l.openingDate) : "–", "–", { text: "Opening Balance", bold: true }, `Bank ${money(l.opening.bank)} · Cash ${money(l.opening.cash)}`, "–", "–", { text: num(l.totals.opening), bold: true }], tone: "muted" });
   const closing = l.rows.length ? toNum(l.rows[l.rows.length - 1].balance) : l.totals.opening;
   return {
     key: "ledger",
@@ -243,7 +243,7 @@ async function ledger(org: Org, get: Get): Promise<Report> {
       },
     ],
     orientation: "landscape",
-    filename: `ledger-${p.custom ? `${day(p.start)}-to-${day(p.end)}` : p.fy.key}${cat ? `-${cat.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`,
+    filename: `ledger-${p.slug}${cat ? `-${cat.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`,
   };
 }
 
@@ -299,7 +299,7 @@ async function transactions(org: Org, get: Get, type: "INCOME" | "EXPENSE"): Pro
       },
     ],
     orientation: "landscape",
-    filename: `${inc ? "income" : "expense"}-${p.custom ? `${day(p.start)}-to-${day(p.end)}` : p.fy.key}`,
+    filename: `${inc ? "income" : "expense"}-${p.slug}`,
   };
 }
 
@@ -551,7 +551,7 @@ async function events(org: Org, get: Get): Promise<Report> {
     ],
     headline: { value: money(collected), label: "collected" },
     orientation: "portrait",
-    filename: `event-collection-${p.custom ? `${day(p.start)}-to-${day(p.end)}` : p.fy.key}`,
+    filename: `event-collection-${p.slug}`,
     links: [{ href: "events", label: "All events" }],
   };
 }
@@ -674,7 +674,7 @@ async function attendance(org: Org, get: Get): Promise<Report> {
     ],
     headline: { value: pct(att, inv), label: "average attendance" },
     orientation: "portrait",
-    filename: `meeting-attendance-${p.custom ? `${day(p.start)}-to-${day(p.end)}` : p.fy.key}`,
+    filename: `meeting-attendance-${p.slug}`,
     links: [{ href: `meetings?status=COMPLETED&from=${day(p.start)}&to=${day(p.end)}`, label: "Completed meetings" }],
   };
 }

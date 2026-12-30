@@ -5,7 +5,7 @@ import { Card, LinkButton, Notice, Table, Td, Th } from "@/components/ui";
 import { db } from "@/lib/db";
 import { requireOrgAdmin } from "@/lib/auth/session";
 import { fmtDate, inr, num, toNum } from "@/lib/format";
-import { fyOptions, ledgerFor, periodFrom } from "@/lib/finance-data";
+import { ledgerFor, tabFyOptions, tabPeriod } from "@/lib/finance-data";
 
 export const metadata = { title: "Ledger" };
 
@@ -13,12 +13,12 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/o
   const { slug } = await params;
   const q = await searchParams;
   const { org, can } = await requireOrgAdmin(slug, "finance");
-  const period = periodFrom(org, (k) => sp(q, k));
+  const { period, fy } = tabPeriod(org, (k) => sp(q, k));
   // Category comes from Settings › Master Data (income and expense categories)
   const categories = await db.financeCategory.findMany({ where: { orgId: org.id }, orderBy: [{ type: "asc" }, { name: "asc" }] });
   const cat = categories.find((c) => c.id === Number(sp(q, "category")));
-  const [opts, l] = await Promise.all([fyOptions(org), ledgerFor(org, period, cat?.id)]);
-  const pdfQs = new URLSearchParams({ org: slug, ...(period.custom ? { from: period.from ?? "", to: period.to ?? "" } : { fy: l.fy.key }), ...(cat ? { category: String(cat.id) } : {}) });
+  const [opts, l] = await Promise.all([tabFyOptions(org), ledgerFor(org, period, cat?.id)]);
+  const pdfQs = new URLSearchParams({ org: slug, fy, ...(period.from ? { from: period.from } : {}), ...(period.to ? { to: period.to } : {}), ...(cat ? { category: String(cat.id) } : {}) });
   const catOptions = [
     { value: "", label: "All Categories" },
     ...categories.map((c) => ({ value: String(c.id), label: `${c.name} · ${c.type === "INCOME" ? "Income" : "Expense"}` })),
@@ -42,7 +42,7 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/o
           </div>
         }
       >
-        <PeriodFields fy={l.fy.key} fyOptions={opts} from={period.from} to={period.to} />
+        <PeriodFields fy={fy} fyOptions={opts} from={period.from} to={period.to} />
         <FilterSelect name="category" label="Category" value={cat ? String(cat.id) : ""} options={catOptions} />
       </FilterBar>
       <div className="p-4">
@@ -68,7 +68,7 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/o
           <tbody>
             {!l.byCategory && <tr className="bg-slate-50/50">
               <Td>–</Td>
-              <Td>{fmtDate(period.start)}</Td>
+              <Td>{l.openingDate ? fmtDate(l.openingDate) : "–"}</Td>
               <Td>–</Td>
               <Td className="font-semibold">Opening Balance</Td>
               <Td className="text-muted">Bank {inr(l.opening.bank)} · Cash {inr(l.opening.cash)}</Td>

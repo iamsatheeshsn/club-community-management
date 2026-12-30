@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CalendarDays, Clock, FileText, MapPin, Users } from "lucide-react";
+import { CalendarDays, Clock, FileText, MapPin, UserCheck, Users } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
 import { Avatar, Notice, StatusPill } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
@@ -12,12 +12,43 @@ import { RespondForm } from "../respond-form";
 
 export const metadata = { title: "Meeting" };
 
+const FIT = 8; // two rows of four
+
+/**
+ * Members as photos with their full name below. Up to eight fit as they are; more become two rows that swipe
+ * sideways, so the page stays short however many members there are.
+ */
+function People({ list, label, ring }: { list: { id: number; member: { name: string; photoFileId: number | null } }[]; label: string; ring: string }) {
+  const swipe = list.length > FIT;
+  return (
+    <>
+      <ul
+        aria-label={label}
+        tabIndex={swipe ? 0 : undefined}
+        className={
+          swipe
+            ? "-mx-4 grid snap-x scroll-px-4 auto-cols-[calc((100%-0.5rem)/3.6)] grid-flow-col grid-rows-2 gap-x-2 gap-y-3 overflow-x-auto overscroll-x-contain px-4 pb-2 pt-1"
+            : "grid grid-cols-4 gap-x-2 gap-y-3 pt-1"
+        }
+      >
+        {list.map((i) => (
+          <li key={i.id} className="flex min-w-0 snap-start flex-col items-center gap-1.5 text-center">
+            <Avatar src={fileUrl(i.member.photoFileId)} name={i.member.name} size={52} className={ring} />
+            <span className="w-full break-words text-[11px] font-medium leading-tight text-ink">{i.member.name.trim()}</span>
+          </li>
+        ))}
+      </ul>
+      {swipe && <p className="mt-1 text-center text-[11px] text-muted">Swipe sideways to see all {list.length}</p>}
+    </>
+  );
+}
+
 export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app/meetings/[id]">) {
   const { slug, id } = await params;
   const { org, member } = await requireMember(slug);
   const m = await db.meeting.findFirst({
     where: { id: Number(id) || 0, orgId: org.id },
-    include: { committee: true, agendas: { orderBy: { seq: "asc" } }, attachments: { where: { deactivatedAt: null } }, invitees: { include: { member: { select: { name: true, photoFileId: true } } } } },
+    include: { committee: true, agendas: { orderBy: { seq: "asc" } }, attachments: { where: { deactivatedAt: null } }, invitees: { include: { member: { select: { name: true, photoFileId: true } } }, orderBy: { member: { name: "asc" } } } },
   });
   if (!m) notFound();
   const me = m.invitees.find((i) => i.memberId === member.id);
@@ -28,6 +59,9 @@ export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app
   const files = await db.fileAsset.findMany({ where: { id: { in: m.attachments.map((a) => a.fileId) } } });
   const canRespond = m.status === "SCHEDULED" && m.date >= todayUTC() && m.responseMode !== "NONE";
   const accepted = m.invitees.filter((i) => i.response === "ACCEPTED");
+  const attended = m.invitees.filter((i) => i.attended);
+  // before the meeting day there is no attendance to show yet
+  const showAttended = attended.length > 0 || m.status === "COMPLETED" || (m.status === "SCHEDULED" && m.date <= todayUTC());
 
   return (
     <>
@@ -109,16 +143,21 @@ export default async function MemberMeeting({ params }: PageProps<"/o/[slug]/app
         </div>
       )}
 
+      {showAttended && (
+        <div className="mt-4 rounded-3xl bg-white p-4 shadow-card ring-1 ring-line/50">
+          <h3 className="mb-2 flex items-center gap-2 font-bold text-navy-900">
+            <UserCheck className="h-5 w-5 text-emerald-600" /> Attended By ({attended.length})
+          </h3>
+          {attended.length > 0 ? <People list={attended} label="Members who attended" ring="ring-emerald-300!" /> : <p className="text-sm text-muted">Attendance has not been marked yet.</p>}
+        </div>
+      )}
+
       <div className="mt-4 rounded-3xl bg-white p-4 shadow-card ring-1 ring-line/50">
         <h3 className="mb-3 flex items-center gap-2 font-bold text-navy-900">
           <Users className="h-5 w-5 text-brand-600" /> Attending ({accepted.length} of {m.invitees.length})
         </h3>
-        <div className="flex flex-wrap gap-2">
-          {accepted.slice(0, 24).map((i) => (
-            <Avatar key={i.id} src={fileUrl(i.member.photoFileId)} name={i.member.name} size={36} />
-          ))}
-          {accepted.length === 0 && <p className="text-sm text-muted">No confirmations yet.</p>}
-        </div>
+        {accepted.length === 0 && <p className="text-sm text-muted">No confirmations yet.</p>}
+        {accepted.length > 0 && <People list={accepted} label="Members attending" ring="ring-brand-200!" />}
       </div>
     </>
   );

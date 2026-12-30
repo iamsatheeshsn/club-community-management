@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /**
- * Financial Year + From Date + To Date for a GET filter bar. From / To narrow the period (and win over the year);
+ * Financial Year (only when fyOptions is given) + From Date + To Date for a GET filter bar. From / To narrow the period (and win over the year);
  * picking another year clears them. The browser blocks a From later than To (min / max), and the server checks
  * it again (periodFrom in src/lib/finance-data.ts).
  */
