@@ -48,7 +48,7 @@ export function TxnForm({
   members?: TxnMember[];
   plans?: FeePlanInfo[];
   modes: PayModeOption[];
-  /** Set on an entry added by a fee, contribution or event payment: category, name and amount are fixed. */
+  /** Set on an entry added by a fee, contribution or event payment: name and amount are fixed. */
   linked?: string;
   attachmentUrl?: string | null;
   cancelHref: string;
@@ -71,7 +71,7 @@ export function TxnForm({
 
   /** Puts the member's fee in the amount, until someone types another amount. */
   const suggest = (next: { categoryId?: string; memberId?: string; date?: string }) => {
-    if (!inc || (amount !== "" && amount !== filled)) return;
+    if (!inc || linked || (amount !== "" && amount !== filled)) return;
     const cat = categories.find((c) => String(c.id) === (next.categoryId ?? categoryId));
     const m = members.find((x) => String(x.id) === (next.memberId ?? memberId));
     const plan = planOn(plans, next.date ?? date);
@@ -105,28 +105,24 @@ export function TxnForm({
                   }}
                 />
               </Field>
-              <Field label={inc ? "Income Category" : "Expense Category"} required={!linked} error={fe.categoryId}>
-                {linked ? (
-                  <Input readOnly value={category?.name ?? ""} className={locked} />
-                ) : (
-                  <Select
-                    name="categoryId"
-                    required
-                    value={categoryId}
-                    onChange={(e) => {
-                      setCategoryId(e.target.value);
-                      setSubId("");
-                      suggest({ categoryId: e.target.value });
-                    }}
-                  >
-                    <option value="">Select category</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </Select>
-                )}
+              <Field label={inc ? "Income Category" : "Expense Category"} required error={fe.categoryId}>
+                <Select
+                  name="categoryId"
+                  required
+                  value={categoryId}
+                  onChange={(e) => {
+                    setCategoryId(e.target.value);
+                    setSubId("");
+                    suggest({ categoryId: e.target.value });
+                  }}
+                >
+                  <option value="">Select category</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
               </Field>
               <Field label={inc ? "Income Sub Category" : "Expense Sub Category"} optional error={fe.subCategoryId}>
                 <Select name="subCategoryId" value={subId} onChange={(e) => setSubId(e.target.value)} disabled={!category?.subs.length}>

@@ -10,6 +10,7 @@ import { payModeLabel } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { modeChoices, payModes } from "@/lib/pay-modes";
 import { INCLUDE_DEACTIVATED, ONLY_DEACTIVATED } from "@/lib/deactivate";
+import { isMembershipFee } from "@/lib/fee-match";
 import { dateInput, fmtDate, inr, num, toNum, todayUTC } from "@/lib/format";
 import { tabFyOptions, tabPeriod } from "@/lib/finance-data";
 import { PeriodFields } from "@/components/period-fields";
@@ -30,9 +31,9 @@ const SOURCE_UNDONE: Record<string, string> = {
   EVENT: "The member’s event registration goes back to Not Paid.",
 };
 const SOURCE_FIXED: Record<string, string> = {
-  MEMBERSHIP_FEE: "This income is a member’s membership fee. You can correct the receipt number, date, mode, receiver and description; the fee is updated too. If the member or the amount is wrong, deactivate this entry and add it again.",
-  CONTRIBUTION: "This income is a member’s contribution. You can correct the receipt number, date, mode, receiver and description; the contribution is updated too. If the member or the amount is wrong, deactivate this entry and add it again as income.",
-  EVENT: "This income is a member’s event payment. You can correct the receipt number, date, mode, receiver and description; the registration is updated too. If the member or the amount is wrong, deactivate this entry and record it again.",
+  MEMBERSHIP_FEE: "This income is a member’s membership fee. You can correct the receipt number, date, category, mode, receiver and description; the date and mode are updated in the fee too. If the member or the amount is wrong, deactivate this entry and add it again.",
+  CONTRIBUTION: "This income is a member’s contribution. You can correct the receipt number, date, category, mode, receiver and description; the date and mode are updated in the contribution too. If the member or the amount is wrong, deactivate this entry and add it again as income.",
+  EVENT: "This income is a member’s event payment. You can correct the receipt number, date, category, mode, receiver and description; the date and mode are updated in the registration too. If the member or the amount is wrong, deactivate this entry and record it again.",
 };
 
 export async function TxnListPage({ slug, type, q }: { slug: string; type: T; q: SP }) {
@@ -245,7 +246,7 @@ export async function TxnEditPage({ slug, type, id }: { slug: string; type: T; i
         type={type}
         action={saveTransaction.bind(null, slug, type, id ?? null)}
         values={values}
-        categories={categories.map((c) => ({ id: c.id, name: c.name, subs: c.subCategories }))}
+        categories={categories.filter((c) => !linked || t!.source === "MEMBERSHIP_FEE" || c.id === t!.categoryId || !isMembershipFee(c.name)).map((c) => ({ id: c.id, name: c.name, subs: c.subCategories }))}
         members={people}
         plans={plans.map((p) => ({ id: p.id, name: p.name, start: dateInput(p.periodStart), end: dateInput(p.periodEnd), amount: toNum(p.amount) }))}
         modes={modes}

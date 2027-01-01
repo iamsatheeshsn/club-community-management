@@ -25,6 +25,7 @@ const logKind = (type: T) => (type === "INCOME" ? "payment" : "finance");
 const common = {
   refNo: zReq("Reference number", 40),
   date: zDate("Date"),
+  categoryId: z.coerce.number({ error: "Select a category" }).int().positive("Select a category"),
   subCategoryId: z.coerce.number({ error: "Select a sub category" }).int().positive("Select a sub category").optional(),
   mode: zReq("Payment mode", 20),
   description: zOpt(4000),
@@ -34,7 +35,6 @@ const common = {
 const autoSchema = z.object(common);
 const schema = z.object({
   ...common,
-  categoryId: z.coerce.number({ error: "Select a category" }).int().positive("Select a category"),
   isMember: z.string().optional(),
   memberId: z.coerce.number({ error: "Select a member" }).int().positive("Select a member").optional(),
   party: z.string().max(160).optional(),
@@ -55,30 +55,33 @@ export async function saveTransaction(slug: string, type: T, id: number | null, 
 
   try {
     if (existing && existing.source !== "MANUAL") {
-      // The payment behind this entry decides its category, member and amount; the rest can be corrected here.
+      // The payment behind this entry decides its member and amount; the rest can be corrected here.
       const p = autoSchema.safeParse(formObject(fd));
       if (!p.success) return fieldErrors(p.error);
       const v = p.data;
-      const sub = await checkSub(v.subCategoryId, existing.categoryId, existing.subCategoryId);
-      if (!sub) return { error: "Invalid sub category.", fieldErrors: { subCategoryId: "Select a sub category of this category" } };
+      const cat = await findCategory(org.id, type, v.categoryId, existing.categoryId);
+      if (!cat) return { error: "Invalid category.", fieldErrors: { categoryId: "Invalid" } };
+      // another payment under Membership Fee would look like a fee without settling the member's fee
+      if (cat.id !== existing.categoryId && existing.source !== "MEMBERSHIP_FEE" && isMembershipFee(cat.name))
+        return { error: "This payment is not a membership fee. Choose another category.", fieldErrors: { categoryId: "Choose another category" } };
+      if (!(await checkSub(v.subCategoryId, cat.id, existing.subCategoryId))) return { error: "Invalid sub category.", fieldErrors: { subCategoryId: "Select a sub category of this category" } };
       if (!(await isModeAllowed(org.id, v.mode, existing?.mode))) return noMode;
       const receivedBy = type === "INCOME" ? (v.receivedBy ?? null) : null;
       const date = parseDateInput(v.date)!;
       await db.transaction.update({
         where: { id: existing.id },
-        data: { refNo: v.refNo, date, subCategoryId: v.subCategoryId ?? null, mode: v.mode, account: await modeAccount(org.id, v.mode), receivedBy, description: v.description ?? null },
+        data: { refNo: v.refNo, date, categoryId: cat.id, subCategoryId: v.subCategoryId ?? null, mode: v.mode, account: await modeAccount(org.id, v.mode), receivedBy, description: v.description ?? null },
       });
       await syncSource(existing, existing, { date, mode: v.mode });
-      await logActivity(org.id, logKind(type), `${word(type)} ${v.refNo} updated: ${inr(existing.amount)} (${existing.party})`, by);
+      await logActivity(org.id, logKind(type), `${word(type)} ${v.refNo} updated: ${cat.name} ${inr(existing.amount)} (${existing.party})`, by);
       txnId = existing.id;
     } else {
       const p = schema.safeParse(formObject(fd));
       if (!p.success) return fieldErrors(p.error);
       const v = p.data;
       if (type === "EXPENSE" && !v.description) return { error: "Description is required for expenses.", fieldErrors: { description: "Required" } };
-      // a category deactivated since then stays valid on the entry that already has it
       const keepsCategory = existing?.categoryId === v.categoryId;
-      const cat = await db.financeCategory.findFirst({ where: { id: v.categoryId, orgId: org.id, type, ...(keepsCategory ? INCLUDE_DEACTIVATED : {}) } });
+      const cat = await findCategory(org.id, type, v.categoryId, existing?.categoryId);
       if (!cat) return { error: "Invalid category.", fieldErrors: { categoryId: "Invalid" } };
       if (!(await checkSub(v.subCategoryId, cat.id, existing?.subCategoryId))) return { error: "Invalid sub category.", fieldErrors: { subCategoryId: "Select a sub category of this category" } };
 
@@ -174,6 +177,11 @@ export async function saveTransaction(slug: string, type: T, id: number | null, 
 function refresh(slug: string) {
   revalidatePath(`/o/${slug}/admin`, "layout");
   revalidatePath(`/o/${slug}/app`, "layout");
+}
+
+/** A category deactivated in Settings stays valid on the entry that already has it. */
+function findCategory(orgId: number, type: T, id: number, current?: number | null) {
+  return db.financeCategory.findFirst({ where: { id, orgId, type, ...(id === current ? INCLUDE_DEACTIVATED : {}) } });
 }
 
 /** No sub category is fine; otherwise it must belong to the category (a deactivated one only if the entry already has it). */
