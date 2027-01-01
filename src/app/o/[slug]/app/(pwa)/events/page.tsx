@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, MapPin } from "lucide-react";
+import { Clock, MapPin } from "lucide-react";
 import { MobileTitle } from "@/components/mobile-shell";
 import { NewDot } from "@/components/new-content";
 import { Tabs, sp, Pagination, paginate } from "@/components/list-tools";
@@ -70,10 +70,11 @@ export default async function MemberEvents({ params, searchParams }: PageProps<"
                   <span className="shrink-0 text-sm font-bold text-brand-700">{toNum(e.amount) ? inr(e.amount) : "Free"}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-                  <span className="flex items-center gap-1">
-                    <CalendarDays className="h-3.5 w-3.5" /> {fmtDate(e.fromDate)}
-                    {e.toDate > e.fromDate && ` – ${fmtDate(e.toDate)}`}
-                  </span>
+                  {(e.regStart || e.regEnd) && (
+                    <span className="flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" /> Registration {fmtDate(e.regStart) || "now"} – {fmtDate(e.regEnd) || "event day"}
+                    </span>
+                  )}
                   {e.venue && (
                     <span className="flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5" /> {e.venue}
