@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { CalendarDays, CheckCircle2, Clock, Download, Hourglass, MapPin, Paperclip, Smartphone } from "lucide-react";
+import { CheckCircle2, Clock, Download, Hourglass, MapPin, Paperclip, Smartphone } from "lucide-react";
 import { CopyButton } from "@/components/client-bits";
 import { MobileTitle } from "@/components/mobile-shell";
 import { Notice } from "@/components/ui";
@@ -52,11 +52,7 @@ export default async function MemberEvent({ params, searchParams }: PageProps<"/
             </div>
             <span className="rounded-xl bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700">{amount ? inr(amount) : "Free"}</span>
           </div>
-          <div className="space-y-1.5 text-sm text-ink">
-            <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-brand-600" /> {fmtDate(e.fromDate, "long")}
-              {e.toDate > e.fromDate && ` – ${fmtDate(e.toDate, "long")}`}
-            </div>
+          <div className="space-y-1.5 text-sm text-ink empty:hidden">
             {e.venue && (
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-brand-600" /> {e.venue}
